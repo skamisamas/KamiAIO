@@ -10,8 +10,7 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
-    "noUnusedLocals": true,
-    "baseUrl": "."
+    "noUnusedLocals": true
   },
   "include": ["src", "modules", "agent", "server", "tools", "tests"]
 }

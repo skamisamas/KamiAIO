@@ -1,0 +1,29 @@
+# ==========================================================
+#  KamiAIO app — config.txt  (Documents/KamiAIO/config.txt)
+#  Edit, then restart KamiAIO.   Format:  key = value
+# ==========================================================
+
+# Local port the app UI runs on (http://127.0.0.1:<port>)
+port = 17321
+
+# Host server address. Leave as is unless the owner tells you.
+# "embedded" = built-in test host (test builds only).
+host_url =
+
+# Where your files go (karaoke songs, audio...). Empty = this folder.
+data_dir =
+
+# Interface language code (file name in lang/ folder: en, vi, zh...)
+lang = en
+
+# Open the browser automatically when the app starts
+open_browser = yes
+# Browser to open: default, chrome, edge, coccoc, or a full path to the browser .exe
+browser = default
+
+# ffmpeg program (empty = the one shipped with KamiAIO)
+ffmpeg_path =
+
+# Audio extracted from videos
+audio_sample_rate = 48000
+mp3_bitrate = 320k
