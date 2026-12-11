@@ -18,8 +18,9 @@ describe('bandlab bridge logic', () => {
   });
 
   test('page messages are validated', () => {
-    expect(parsePageMessage('{"type":"ready","studio":true}')).toEqual({ type: 'ready', studio: true, broken: [] });
-    expect(parsePageMessage('{"type":"ready","studio":false,"broken":["EditorState",3]}')).toEqual({ type: 'ready', studio: false, broken: ['EditorState'] });
+    expect(parsePageMessage('{"type":"ready","studio":true}')).toEqual({ type: 'ready', studio: true, broken: [], project: null });
+    expect(parsePageMessage('{"type":"ready","studio":true,"project":{"id":"rev-42","name":"Beat"}}')).toEqual({ type: 'ready', studio: true, broken: [], project: { id: 'rev-42', name: 'Beat' } });
+    expect(parsePageMessage('{"type":"ready","studio":false,"broken":["EditorState",3]}')).toEqual({ type: 'ready', studio: false, broken: ['EditorState'], project: null });
     expect(parsePageMessage('{"type":"dock","action":"send","index":2}')).toEqual({ type: 'dock', action: 'send', index: 2 });
     expect(parsePageMessage('{"type":"dock","action":"send","index":99}')).toBeNull();
     expect(parsePageMessage('{"type":"dock","action":"send","index":1.5}')).toBeNull();
