@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { PixelMcp } from './pixel-mcp-client.ts';
 
-const OUT = join(import.meta.dir, '..', '..', 'assets', 'ui', 'icons');
+const OUT = join(import.meta.dir, '..', '..', 'app', 'assets', 'ui', 'icons');
 const TMP = '/tmp/pixel-mcp/kami';
 
 export const PAL: Record<string, string> = {
@@ -304,6 +304,43 @@ oo.oooooooooo
 .............
 oo.oooooooooo
 oo.oooooooooo`,
+  },
+  layout: {
+    art: `
+ooooooooooooo
+o.......o...o
+o.......o...o
+o.......o...o
+o.......o...o
+o.......o...o
+o.......o...o
+o.......o...o
+ooooooooooooo`,
+  },
+  grip: {
+    art: `
+oo..oo
+oo..oo
+......
+oo..oo
+oo..oo
+......
+oo..oo
+oo..oo
+......
+oo..oo
+oo..oo`,
+  },
+  window: {
+    art: `
+ooooooooooooo
+oyyyyyyyyyyyo
+ooooooooooooo
+o...........o
+o...........o
+o...........o
+o...........o
+ooooooooooooo`,
   },
   trash: {
     art: `

@@ -107,6 +107,53 @@
     "bandlab": "BandLab",
     "bandlabHint": "Open BandLab in its own browser window, connected to KamiAIO"
   },
+  "studio": {
+    "layout": "Layout",
+    "layoutHint": "Place KamiAIO and BandLab side by side (Ctrl+Alt+1…5)",
+    "layoutTitle": "Window layout",
+    "layoutIntro": "Pick how KamiAIO and BandLab share your screen. KamiAIO moves itself and places the BandLab window for you.",
+    "notOpen": "BandLab is not open yet. KamiAIO will place it as soon as it opens.",
+    "pending": "KamiAIO is placed. BandLab will follow when it opens.",
+    "auto": "Arrange windows automatically when BandLab opens",
+    "oneScreen": "Only one screen found, so KamiAIO used side by side instead.",
+    "layoutFailed": "Could not read your screen size.",
+    "broken": "BandLab has changed its page. Sync and Send may not work until KamiAIO is updated.",
+    "kind": {
+      "bandlab_left": "BandLab left, KamiAIO right",
+      "bandlab_right": "KamiAIO left, BandLab right",
+      "bandlab_top": "BandLab top, KamiAIO bottom",
+      "float": "BandLab full screen + floating bar",
+      "two_screens": "Two screens",
+      "free": "Free (don't move windows)"
+    },
+    "desc": {
+      "bandlab_left": "BandLab takes two thirds of the screen on the left, KamiAIO the right third.",
+      "bandlab_right": "KamiAIO on the left third, BandLab on the right.",
+      "bandlab_top": "BandLab on top, KamiAIO underneath.",
+      "float": "BandLab fills the screen. KamiAIO hides and a small bar stays on top with play, the karaoke line and Send.",
+      "two_screens": "BandLab fills one screen, KamiAIO the other.",
+      "free": "Windows stay where you put them."
+    },
+    "barDrag": "Drag to move the bar",
+    "barPlay": "Play / pause BandLab",
+    "barSend": "Send",
+    "barRestore": "Show KamiAIO again",
+    "barNoLine": "KamiAIO"
+  },
+  "dock": {
+    "title": "KamiAIO",
+    "now": "Now singing",
+    "next": "Next",
+    "files": "Send to this project",
+    "send": "Send",
+    "open": "Open KamiAIO",
+    "empty": "Open a song in KamiAIO to send it from here.",
+    "sending": "Sending…",
+    "sent": "Added to BandLab",
+    "failed": "Could not send the file",
+    "sentToast": "{name} was added to BandLab.",
+    "tracks": "{n} tracks"
+  },
   "menu": {
     "home": "Home",
     "store": "Modules",
@@ -198,7 +245,11 @@
       "- Open a project in Studio. The dot turns green when KamiAIO is connected.",
       "- Karaoke then follows BandLab's playhead, and Send to BandLab puts audio straight into your project as a new track.",
       "- Keep using that window for BandLab. Your normal browser window is not connected."
-    ]
+    ],
+    "bandlabApp": "Open BandLab as an app window",
+    "bandlabAppHint": "BandLab opens in its own window without tabs or address bar, so it sits neatly next to KamiAIO.",
+    "dockOn": "Show the KamiAIO Dock inside BandLab",
+    "dockHint": "A small panel inside BandLab Studio with the karaoke line and quick Send buttons. Drag it anywhere; it remembers its place."
   },
   "modules": {
     "err": {

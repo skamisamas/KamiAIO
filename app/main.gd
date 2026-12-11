@@ -8,6 +8,8 @@ const Auth := preload("res://features/auth/auth.gd")
 const Shell := preload("res://features/shell/shell.gd")
 const Store := preload("res://features/store/store.gd")
 const Settings := preload("res://features/settings/settings.gd")
+const Layouts := preload("res://features/studio/layouts.gd")
+const StudioKeys := preload("res://features/studio/keys.gd")
 
 var stage := ""
 var shell_cleanup: Variant = null
@@ -16,7 +18,8 @@ var screen: Control
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = Ui.cream
-	get_window().min_size = Vector2i(1100, 680)
+	# nhỏ nhất vừa bố cục KamiAIO 1/3 màn hình (khung app tự gọn khi hẹp)
+	get_window().min_size = Vector2i(420, 360)
 	get_window().title = "KamiAIO"
 	var bg := TextureRect.new()
 	var grad := Gradient.new()
@@ -59,6 +62,7 @@ func _boot() -> void:
 	Store.register()
 	Settings.register()
 	Hub.connect_agent()
+	add_child(StudioKeys.new())
 	Session.start_polling()
 	Session.changed.connect(_on_status)
 	await decide(true)
@@ -114,7 +118,7 @@ func decide(force := false) -> void:
 			Auth.render_pin(screen, func() -> void: decide(true), Session.user_name())
 		"app":
 			await Modules.load_all()
-			shell_cleanup = Shell.render(screen)
+			shell_cleanup = Shell.render(screen, [func() -> Control: return Layouts.menu_button()])
 
 func _leave_shell() -> void:
 	if shell_cleanup is Callable:

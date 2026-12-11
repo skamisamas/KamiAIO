@@ -251,7 +251,8 @@ func page_head(children: Array) -> HBoxContainer:
 ## Khung cuộn dọc cho trang: trả về [ScrollContainer, VBox nội dung].
 func scroll_page(margin := Vector4(26, 22, 26, 40)) -> Array:
 	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# cửa sổ rất hẹp: cuộn ngang thay vì đè chữ
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var m := MarginContainer.new()
@@ -519,7 +520,7 @@ func modal(o: Dictionary) -> Modal:
 			a2.on_click = m.close
 		acts.add_child(button(a2))
 	var box := panel([head, body, acts] if acts.get_child_count() else [head, body])
-	box.custom_minimum_size.x = 760 if o.get("wide", false) else 460
+	box.custom_minimum_size.x = mini(760 if o.get("wide", false) else 460, int(get_tree().root.get_visible_rect().size.x) - 24)
 	box.name = "modal"
 	center.add_child(box)
 	m.box = box

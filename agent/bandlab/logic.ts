@@ -22,9 +22,111 @@ export interface SentMark {
 
 /** Tin trang BandLab gửi lên agent (qua binding __kamiSend). */
 export type FromPage =
-  | { type: 'ready'; studio: boolean }
+  | { type: 'ready'; studio: boolean; broken: string[] }
   | { type: 'transport'; state: PlayState }
-  | { type: 'result'; id: string; ok: boolean; error?: string };
+  | { type: 'result'; id: string; ok: boolean; error?: string }
+  | { type: 'dock'; action: 'send'; index: number }
+  | { type: 'dock'; action: 'open' };
+
+/** Một file module đưa lên Dock (đường dẫn tương đối trong thư mục module). */
+export interface DockFile {
+  module: string;
+  path: string;
+  name: string;
+}
+
+/** Trạng thái Dock app gửi xuống agent. */
+export interface DockState {
+  enabled: boolean;
+  owner: string;
+  line: string;
+  next: string;
+  files: DockFile[];
+  /** chữ của Dock theo ngôn ngữ app (trang không có i18n) */
+  labels: Record<string, string>;
+}
+
+/** Phần trang BandLab được thấy: không có đường dẫn trên máy. */
+export interface DockView {
+  enabled: boolean;
+  owner: string;
+  line: string;
+  next: string;
+  files: { name: string }[];
+  labels: Record<string, string>;
+}
+
+export const EMPTY_DOCK: DockState = { enabled: false, owner: '', line: '', next: '', files: [], labels: {} };
+export const DOCK_LABEL_KEYS = ['title', 'now', 'next', 'files', 'send', 'open', 'empty', 'sending', 'sent', 'failed', 'tracks'] as const;
+export const DOCK_MAX_FILES = 6;
+
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
+
+/** Làm sạch trạng thái Dock từ app (giới hạn độ dài, bỏ file sai dạng). */
+export function sanitizeDock(raw: unknown): DockState {
+  if (!raw || typeof raw !== 'object') return { ...EMPTY_DOCK, files: [], labels: {} };
+  const r = raw as Record<string, unknown>;
+  const files: DockFile[] = [];
+  for (const f of Array.isArray(r.files) ? r.files : []) {
+    if (files.length >= DOCK_MAX_FILES || !f || typeof f !== 'object') continue;
+    const o = f as Record<string, unknown>;
+    const module = str(o.module, 40);
+    const path = str(o.path, 300);
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(module) || !path || path.includes('..')) continue;
+    files.push({ module, path, name: str(o.name, 80) || path.split('/').pop()! });
+  }
+  const labels: Record<string, string> = {};
+  const rl = r.labels && typeof r.labels === 'object' ? (r.labels as Record<string, unknown>) : {};
+  for (const k of DOCK_LABEL_KEYS) if (str(rl[k], 60)) labels[k] = str(rl[k], 60);
+  return { enabled: r.enabled === true, owner: str(r.owner, 40), line: str(r.line, 200), next: str(r.next, 200), files, labels };
+}
+
+export function dockView(d: DockState): DockView {
+  return { enabled: d.enabled, owner: d.owner, line: d.line, next: d.next, files: d.files.map((f) => ({ name: f.name })), labels: { ...d.labels } };
+}
+
+export type WindowState = 'normal' | 'maximized' | 'minimized' | 'fullscreen';
+export interface WindowBounds {
+  left?: number;
+  top?: number;
+  width?: number;
+  height?: number;
+  windowState?: WindowState;
+}
+
+/** Đọc yêu cầu đặt cửa sổ BandLab: số nguyên trong giới hạn; null nếu sai. */
+export function parseLayout(raw: unknown): WindowBounds | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const states: WindowState[] = ['normal', 'maximized', 'minimized', 'fullscreen'];
+  const state = (r.state ?? 'normal') as WindowState;
+  if (!states.includes(state)) return null;
+  if (state !== 'normal') return { windowState: state };
+  const n = (v: unknown, lo: number, hi: number) => {
+    const x = Number(v);
+    return Number.isFinite(x) && x >= lo && x <= hi ? Math.round(x) : null;
+  };
+  const left = n(r.left, -20000, 20000);
+  const top = n(r.top, -20000, 20000);
+  const width = n(r.width, 200, 20000);
+  const height = n(r.height, 150, 20000);
+  if (left === null || top === null || width === null || height === null) return null;
+  return { left, top, width, height, windowState: 'normal' };
+}
+
+/** Lệnh mở trình duyệt: hồ sơ riêng, CDP cổng ngẫu nhiên (chỉ 127.0.0.1), BandLab dạng app nếu app = true. */
+export function browserArgs(o: { exe: string; profileDir: string; app: boolean; extra?: string[]; url?: string }): string[] {
+  const url = o.url ?? BANDLAB_STUDIO;
+  return [
+    o.exe,
+    '--remote-debugging-port=0',
+    `--user-data-dir=${o.profileDir}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    ...(o.extra ?? []),
+    o.app ? `--app=${url}` : url,
+  ];
+}
 
 /** Có nên gửi trạng thái mới không: đổi phát/dừng, tua, đổi bpm, hoặc tới hạn nhắc lại. */
 export function shouldSend(last: SentMark | null, cur: PlayState, nowMs: number): boolean {
@@ -47,7 +149,16 @@ export function parsePageMessage(payload: string): FromPage | null {
     return null;
   }
   if (!m || typeof m !== 'object') return null;
-  if (m.type === 'ready') return { type: 'ready', studio: m.studio === true };
+  if (m.type === 'ready') {
+    const broken = Array.isArray(m.broken) ? m.broken.filter((x): x is string => typeof x === 'string').slice(0, 20).map((x) => x.slice(0, 60)) : [];
+    return { type: 'ready', studio: m.studio === true, broken };
+  }
+  if (m.type === 'dock') {
+    if (m.action === 'open') return { type: 'dock', action: 'open' };
+    const i = Number(m.index);
+    if (m.action === 'send' && Number.isInteger(i) && i >= 0 && i < DOCK_MAX_FILES) return { type: 'dock', action: 'send', index: i };
+    return null;
+  }
   if (m.type === 'transport') {
     const s = m.state as Record<string, unknown> | undefined;
     const t = Number(s?.timeSec);

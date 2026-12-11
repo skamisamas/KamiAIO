@@ -1,5 +1,8 @@
 # Khung app: thanh trên (logo, BandLab, mạng, tài khoản, khoá), menu bên (dựng từ manifest module), vùng nội dung.
+# Cửa sổ hẹp (< COMPACT px, vd. bố cục KamiAIO 1/3 màn hình): menu bên chỉ còn icon, thanh trên rút gọn.
 extends RefCounted
+
+const COMPACT := 1000
 
 const CORE_MENU := [
 	{route = "home", label = "menu.home", icon = "home", order = 0, section = "main"},
@@ -22,8 +25,8 @@ static func menu_items() -> Array:
 	items.sort_custom(func(a, b): return a.order < b.order)
 	return items
 
-## Dựng khung; trả hàm dọn dẹp.
-static func render(root: Control) -> Callable:
+## Dựng khung; trả hàm dọn dẹp. extras: nút thêm cho thanh trên (main.gd ghép từ feature khác).
+static func render(root: Control, extras: Array = []) -> Callable:
 	Ui.clear(root)
 	var brand := str(Session.app_config().get("brandName", "KamiAIO"))
 	var layout := Ui.col([], 0)
@@ -37,11 +40,17 @@ static func render(root: Control) -> Callable:
 	top.custom_minimum_size.y = 72
 	var logo: Control = Ui.image("res://assets/ui/brand/logo-wide.png", 2.0) if brand == "KamiAIO" else Ui.raw(brand, "H2")
 	logo.tooltip_text = brand
+	var logo_small: Control = Ui.image("res://assets/ui/brand/k.png", 1.0) if brand == "KamiAIO" else Ui.raw(brand.left(2), "H2")
+	logo_small.tooltip_text = brand
+	logo_small.visible = false
 	var bl_dot := Ui.dot(false)
 	var bl_btn := Ui.button({label = "shell.bandlab", icon = "plug", variant = "white", size = "sm", title = "shell.bandlabHint", name = "bandlab", on_click = func() -> void:
-		var r := await Api.post("/api/bandlab/open", {})
+		var r := await Studio.open_bandlab()
 		if not r.ok:
 			Ui.toast(r.key, "error")})
+	var extra_nodes: Array = []
+	for e in extras:
+		extra_nodes.append((e as Callable).call())
 	var net_dot := Ui.dot(true)
 	var net_label := Ui.text("shell.online", {}, "Small")
 	var user_label := Ui.raw(Session.user_name(), "Small")
@@ -49,7 +58,8 @@ static func render(root: Control) -> Callable:
 		Sfx.play("lock")
 		await Api.post("/api/auth/lock", {})
 		await Session.refresh()})
-	top.add_child(Ui.row([logo, Ui.spacer(), Ui.row([bl_dot, bl_btn], 6), Ui.row([net_dot, net_label], 6), Ui.row([Ui.icon("user"), user_label], 6), lock], 14))
+	var user_box := Ui.row([Ui.icon("user"), user_label], 6)
+	top.add_child(Ui.row([logo, logo_small, Ui.spacer()] + extra_nodes + [Ui.row([bl_dot, bl_btn], 6), Ui.row([net_dot, net_label], 6), user_box, lock], 14))
 	layout.add_child(top)
 
 	# ---- thân ----
@@ -79,14 +89,20 @@ static func render(root: Control) -> Callable:
 	content.name = "content"
 	body.add_child(content)
 
-	var state := {cleanup = null}
+	var state := {cleanup = null, compact = false}
 
 	var draw_menu := func() -> void:
 		Ui.clear(side)
 		var section := ""
 		var active := Router.route
 		for it in menu_items():
-			if it.section != section:
+			if it.section != section and state.compact:
+				section = it.section
+				if side.get_child_count():
+					var gap := Control.new()
+					gap.custom_minimum_size.y = 10
+					side.add_child(gap)
+			elif it.section != section:
 				section = it.section
 				var st := Ui.text("menu.section." + section, {}, "SmallMuted")
 				st.text = st.text.to_upper()
@@ -99,8 +115,9 @@ static func render(root: Control) -> Callable:
 			var is_active: bool = active == r or (r.contains("/") and active.begins_with(r.split("/")[0] + "/"))
 			var b := Button.new()
 			b.theme_type_variation = "SideItemActive" if is_active else "SideItem"
-			b.text = I18n.t(it.label)
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.text = "" if state.compact else I18n.t(it.label)
+			b.tooltip_text = I18n.t(it.label)
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER if state.compact else HORIZONTAL_ALIGNMENT_LEFT
 			b.custom_minimum_size.y = 44
 			b.icon = _icon_tex(it.icon)
 			b.name = "menu_" + r.replace("/", "_")
@@ -130,6 +147,27 @@ static func render(root: Control) -> Callable:
 	var draw_bandlab := func(_l: Array = []) -> void:
 		Ui.set_dot(bl_dot, Hub.connector_names().has("bandlab"))
 
+	# cửa sổ hẹp → gọn
+	var buttons: Array = [bl_btn] + extra_nodes.filter(func(n: Variant) -> bool: return n is Button)
+	var set_compact := func() -> void:
+		var c: bool = root.get_viewport_rect().size.x < COMPACT
+		if c == state.compact:
+			return
+		state.compact = c
+		side_scroll.custom_minimum_size.x = 64 if c else 236
+		logo.visible = not c
+		logo_small.visible = c
+		net_label.visible = not c
+		user_box.visible = not c
+		for b in buttons:
+			var btn := b as Button
+			if not btn.has_meta("full"):
+				btn.set_meta("full", btn.text)
+			btn.text = "" if c else str(btn.get_meta("full"))
+		draw_menu.call()
+	root.get_viewport().size_changed.connect(set_compact)
+	set_compact.call()
+
 	Router.register("home", func(page: Control, _p: Dictionary) -> Variant:
 		_render_home(page)
 		return null)
@@ -147,6 +185,8 @@ static func render(root: Control) -> Callable:
 		Modules.modules_changed.disconnect(render_route)
 		Session.changed.disconnect(draw_status)
 		Hub.sources_changed.disconnect(draw_bandlab)
+		if root.get_viewport().size_changed.is_connected(set_compact):
+			root.get_viewport().size_changed.disconnect(set_compact)
 
 static func _icon_tex(name: String) -> Texture2D:
 	var img := Ui.icon_texture(name).get_image()

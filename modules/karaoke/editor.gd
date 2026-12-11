@@ -9,6 +9,7 @@ const Display := preload("display.gd")
 const Player := preload("player.gd")
 const Popout := preload("popout.gd")
 const Library := preload("library.gd")
+const Dock := preload("dock.gd")
 
 const TABS := [["lyrics", "karaoke.tab.lyrics", "lyrics"], ["sync", "karaoke.tab.sync", "keyboard"], ["media", "karaoke.tab.media", "note"], ["display", "karaoke.tab.display", "video"]]
 
@@ -20,7 +21,7 @@ var tab := "lyrics"
 var player: PanelContainer
 var preview: Control
 var body := VBoxContainer.new()
-var tabs_row := HBoxContainer.new()
+var tabs_row := HFlowContainer.new()
 var save_state: Label
 var save_timer := Timer.new()
 var on_frame: Array = []
@@ -28,6 +29,9 @@ var tap_key := Callable()
 # canh giờ
 var st: Variant = null
 var tap_mode := "line"
+# KamiAIO Dock
+var _dock_line := -2
+var _dock_wav := ""
 
 func setup(s, params: Dictionary) -> VBoxContainer:
 	sdk = s
@@ -71,7 +75,8 @@ func setup(s, params: Dictionary) -> VBoxContainer:
 	add_child(frame)
 	player = Player.new().setup(sdk)
 	add_child(player)
-	tabs_row.add_theme_constant_override("separation", 8)
+	tabs_row.add_theme_constant_override("h_separation", 8)
+	tabs_row.add_theme_constant_override("v_separation", 8)
 	add_child(tabs_row)
 	body.add_theme_constant_override("separation", 12)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -81,12 +86,25 @@ func setup(s, params: Dictionary) -> VBoxContainer:
 	_draw_tabs()
 	_draw_body()
 	tree_exiting.connect(_on_exit)
+	tree_entered.connect(func() -> void:
+		get_viewport().size_changed.connect(_on_resize)
+		_on_resize())
+	_dock_files()
 	return self
+
+## WAV mới (nhập video / mở bài) → lên Dock
+func _dock_files() -> void:
+	var w := str(song.media.get("wav", ""))
+	if w != _dock_wav:
+		_dock_wav = w
+		Dock.remember(sdk, folder, song)
 
 func _abs(rel: String) -> String:
 	return sdk.files.path_of(folder + "/" + rel) if rel != "" else ""
 
 func _on_exit() -> void:
+	if not song.is_empty():
+		sdk.dock.set_line("", "")
 	if not save_timer.is_stopped():
 		save_timer.stop()
 		Song.save_song(sdk.files, folder, song)
@@ -95,6 +113,8 @@ func _on_exit() -> void:
 func changed(now := false) -> void:
 	save_state.text = sdk.t("karaoke.song.unsaved")
 	_refresh_preview()
+	_dock_files()
+	_dock_line = -2
 	if now:
 		_save_now()
 	else:
@@ -119,6 +139,10 @@ func _process(_d: float) -> void:
 		return
 	var t := lyric_time()
 	preview.update(t, player.playing())
+	var dl: Array = Dock.line_at(song.lyrics.lines, t)
+	if dl[0] != _dock_line:
+		_dock_line = dl[0]
+		sdk.dock.set_line(dl[1], dl[2])
 	for f: Callable in on_frame:
 		f.call(t)
 
@@ -154,14 +178,28 @@ func _draw_body() -> void:
 		"media": _draw_media()
 		_: _draw_display()
 
-func _cols(left: Array, right: Array) -> HBoxContainer:
+## Hai cột; cửa sổ hẹp (bố cục KamiAIO 1/3 màn hình) thì xếp chồng.
+func _cols(left: Array, right: Array) -> BoxContainer:
 	var a: VBoxContainer = ui.col(left, 10)
 	var b: VBoxContainer = ui.col(right, 10)
 	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	a.size_flags_stretch_ratio = 1.0
-	b.size_flags_stretch_ratio = 1.0
-	return ui.row([a, b], 22)
+	var box := BoxContainer.new()
+	box.add_theme_constant_override("separation", 22)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.vertical = _narrow()
+	box.add_child(a)
+	box.add_child(b)
+	return box
+
+func _narrow() -> bool:
+	return get_viewport_rect().size.x < 1000 if is_inside_tree() else false
+
+func _on_resize() -> void:
+	var n := _narrow()
+	for c in body.get_children():
+		if c is BoxContainer and not (c is VBoxContainer) and not (c is HBoxContainer):
+			(c as BoxContainer).vertical = n
 
 # ================= Lời =================
 var _table: VBoxContainer

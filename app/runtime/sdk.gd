@@ -7,6 +7,7 @@
 #   sdk.connectors  gửi lệnh tới connector (BandLab), mở BandLab
 #   sdk.nav         chuyển trang trong module
 #   sdk.storage     lưu tuỳ chọn nhỏ của module
+#   sdk.dock        đưa câu karaoke / file lên KamiAIO Dock trong BandLab (manifest phải có "dock")
 extends RefCounted
 
 const FileSpace := preload("res://shared/files.gd")
@@ -23,6 +24,7 @@ var transport: TransportApi
 var connectors: ConnectorsApi
 var nav: NavApi
 var storage: StorageApi
+var dock: DockApi
 var _subs: Array = []
 
 func _init(m: Dictionary, module_dir: String) -> void:
@@ -36,6 +38,7 @@ func _init(m: Dictionary, module_dir: String) -> void:
 	connectors = ConnectorsApi.new()
 	nav = NavApi.new(id)
 	storage = StorageApi.new(id)
+	dock = DockApi.new(self)
 
 func t(key: String, params: Dictionary = {}) -> String:
 	return I18n.t(key, params)
@@ -200,7 +203,7 @@ class ConnectorsApi extends RefCounted:
 	func open(target: String) -> Dictionary:
 		if target != "bandlab":
 			return {ok = false, error = "err.notFound"}
-		var r := await Api.post("/api/bandlab/open", {})
+		var r := await Studio.open_bandlab()
 		return {ok = r.ok, error = r.key}
 
 # ---------------------------------------------------------------- nav
@@ -224,3 +227,25 @@ class StorageApi extends RefCounted:
 		return Prefs.get_value(key, def, _section)
 	func set_value(key: String, value: Variant) -> void:
 		Prefs.set_value(key, value, _section)
+
+# ---------------------------------------------------------------- dock
+class DockApi extends RefCounted:
+	var _sdk
+	func _init(s) -> void:
+		_sdk = s
+	func _allowed(what: String) -> bool:
+		var d: Variant = _sdk.manifest.get("dock")
+		return d is Dictionary and bool(d.get(what, false))
+	func _owner() -> String:
+		return I18n.t(str(_sdk.manifest.get("name", _sdk.id)))
+	## câu karaoke đang hát + câu sau (hiện trong Dock và thanh nổi)
+	func set_line(text: String, next := "") -> void:
+		if _allowed("lines"):
+			Studio.set_dock_line(_sdk.id, _owner(), text, next)
+	## file gửi nhanh vào BandLab từ Dock: [{path (tương đối trong thư mục module), name}], tối đa 6
+	func set_files(files: Array) -> void:
+		if _allowed("files"):
+			Studio.set_dock_files(_sdk.id, _owner(), files)
+	## Dock đang bật trong Cài đặt
+	func enabled() -> bool:
+		return Studio.dock_on()

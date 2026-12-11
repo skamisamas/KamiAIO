@@ -12,7 +12,17 @@ const OUT = join(import.meta.dir, 'out');
 const GODOT = process.env.GODOT ?? 'godot';
 const SCRIPT = process.env.KAMI_E2E_SCRIPT ?? join(ROOT, 'tests', 'godot', 'e2e.gd');
 
-export async function runApp(opts: { script?: string; prepare?: (home: string) => void } = {}): Promise<boolean> {
+export interface RunOptions {
+  script?: string;
+  prepare?: (home: string) => void;
+  /** chạy trên màn hình đang có ($DISPLAY, vd. cả bài test chạy dưới xvfb-run cùng trình duyệt) thay vì xvfb riêng */
+  inheritDisplay?: boolean;
+  /** việc chạy song song với app (vd. nối Playwright vào trình duyệt agent mở); trả danh sách lỗi */
+  during?: (ctx: { home: string; agentUrl: string; done: () => boolean }) => Promise<string[]>;
+  timeoutSec?: number;
+}
+
+export async function runApp(opts: RunOptions = {}): Promise<boolean> {
   mkdirSync(OUT, { recursive: true });
   const tmp = mkdtempSync(join(tmpdir(), 'kami-e2e-'));
   const home = join(tmp, 'Documents', 'KamiAIO');
@@ -41,26 +51,35 @@ export async function runApp(opts: { script?: string; prepare?: (home: string) =
   const result = join(OUT, 'result.txt');
   rmSync(result, { force: true });
   try {
-    const p = Bun.spawn(['xvfb-run', '-a', '-s', '-screen 0 1366x800x24', 'timeout', '220', GODOT, '--path', join(ROOT, 'app'), '--rendering-driver', 'opengl3', '--resolution', '1366x800', '--audio-driver', 'Dummy'], {
+    const limit = String(opts.timeoutSec ?? 220);
+    const godot = ['timeout', limit, GODOT, '--path', join(ROOT, 'app'), '--rendering-driver', 'opengl3', '--resolution', '1366x800', '--audio-driver', 'Dummy'];
+    const cmd = opts.inheritDisplay && process.env.DISPLAY ? godot : ['xvfb-run', '-a', '-s', '-screen 0 1366x800x24', ...godot];
+    const p = Bun.spawn(cmd, {
       env: { ...process.env, KAMI_AGENT_URL: agent.url, KAMI_E2E: opts.script ?? SCRIPT, KAMI_SHOTS: OUT, KAMI_E2E_HOME: home, KAMI_E2E_FIXTURES: fixtures },
       stdout: 'pipe',
       stderr: 'pipe',
     });
-    const timer = setTimeout(() => p.kill(), 240_000);
+    const timer = setTimeout(() => p.kill(), (Number(limit) + 20) * 1000);
+    let finished = false;
+    const side = opts.during ? opts.during({ home, agentUrl: agent.url, done: () => finished }).catch((e) => [String(e)]) : Promise.resolve([] as string[]);
     const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
     clearTimeout(timer);
     await p.exited;
+    finished = true;
+    const sideProblems = await side;
     const lines = `${out}\n${err}`.split('\n').filter((l) => /^(ok|FAIL)|e2e done|SCRIPT ERROR|ERROR:|at: /.test(l));
     console.log(lines.join('\n'));
     const res = existsSync(result) ? readFileSync(result, 'utf8') : 'no result (app crashed?)';
     const scriptErrors = lines.filter((l) => l.startsWith('SCRIPT ERROR'));
-    if (res !== 'OK' || scriptErrors.length) {
+    if (sideProblems.length) console.error(`\ntest side problems:\n- ${sideProblems.join('\n- ')}`);
+    if (res !== 'OK' || scriptErrors.length || sideProblems.length) {
       console.error(`\n--- app output (tail) ---\n${`${out}\n${err}`.split('\n').slice(-60).join('\n')}`);
       console.error(`\ne2e FAILED:\n${res}\n${scriptErrors.join('\n')}`);
       return false;
     }
     return true;
   } finally {
+    agent.bandlab.killBrowser();
     agent.stop();
     rmSync(tmp, { recursive: true, force: true });
   }

@@ -35,6 +35,8 @@ const waitFor = async <T>(fn: () => T | Promise<T>, ms = 30_000, what = 'conditi
 };
 
 mkdirSync(OUT, { recursive: true });
+// trình quản lý cửa sổ (nếu có) để phóng to / viền cửa sổ giống máy thật
+const wm = process.env.DISPLAY && Bun.which('openbox') ? Bun.spawn(['openbox'], { stdout: 'ignore', stderr: 'ignore' }) : null;
 const sim = startSim(DUMP);
 const tmp = mkdtempSync(join(tmpdir(), 'kami-bl-'));
 const home = join(tmp, 'Documents', 'KamiAIO');
@@ -122,6 +124,58 @@ try {
   await waitFor(async () => !(await ng<boolean>("i.get('EditorState').isPlaying")), 10_000, 'paused');
   check(true, 'pause command pauses BandLab');
 
+  // ---- 0.4.0 Studio Link: chế độ app, đặt cửa sổ, KamiAIO Dock ----
+  check(agent.bandlab.lastArgs.at(-1) === '--app=https://www.bandlab.com/studio', 'BandLab opens as an app window (--app)');
+  const placed = await api('POST', '/api/bandlab/layout', { left: 20, top: 10, width: 900, height: 700 });
+  const got = await api('GET', '/api/bandlab/layout');
+  const gb = got.body.bounds ?? {};
+  check(placed.status === 200 && gb.left === 20 && gb.top === 10 && gb.width === 900 && gb.height === 700, `KamiAIO places the BandLab window (${JSON.stringify(gb)})`);
+  check((await api('POST', '/api/bandlab/layout', { left: 0, top: 0, width: 5, height: 700 })).status === 400, 'a bad window size is refused');
+  const maxed = await api('POST', '/api/bandlab/layout', { state: 'maximized' });
+  if (wm) {
+    const st = await waitFor(async () => ((await api('GET', '/api/bandlab/layout')).body.bounds?.windowState === 'maximized' ? 'maximized' : null), 5_000, 'maximized').catch(() => 'normal');
+    check(maxed.status === 200 && st === 'maximized', `BandLab window maximized (${st})`);
+  } else console.log('skip maximize check (no window manager; install openbox)');
+  await api('POST', '/api/bandlab/layout', { left: 0, top: 0, width: 1100, height: 760 });
+
+  const dockState = (enabled: boolean) => ({
+    type: 'dock',
+    state: {
+      enabled, owner: 'Karaoke', line: 'Sing along with Kami', next: 'Every word lights up',
+      files: [{ module: 'karaoke', path: 'Demo Song/Demo Song.wav', name: 'Demo Song.wav' }],
+      labels: { now: 'Now singing', next: 'Next', send: 'Send', sent: 'Added to BandLab', open: 'Open KamiAIO' },
+    },
+  });
+  type DockSnap = { visible: boolean; line: string; next: string; files: string[]; status: string };
+  const dock = () => bl.evaluate('window.__kamiDockTest.snapshot()') as Promise<DockSnap>;
+  ws.send(JSON.stringify(dockState(true)));
+  const d1 = await waitFor(async () => {
+    const d = await dock();
+    return d.visible && d.line === 'Sing along with Kami' ? d : null;
+  }, 10_000, 'dock shows the line');
+  check(d1.next === 'Every word lights up' && d1.files[0] === 'Demo Song.wav', 'Dock shows the karaoke line, the next line and the song file');
+  const pageView = await bl.evaluate('JSON.stringify(window.__kamiDockTest.view)');
+  check(!String(pageView).includes('Demo Song/Demo Song.wav'), 'BandLab page never sees file paths on this computer');
+  await bl.screenshot({ path: join(OUT, 'bl-dock.png') });
+  const beforeDock = await ng<number>("i.get('EditorRevision').current.tracks.length");
+  check(await bl.evaluate('window.__kamiDockTest.clickSend(0)') === true, 'Send button in the Dock can be pressed');
+  const sent = await waitFor(() => inbox.find((m) => m.type === 'dockSent'), 90_000, 'dock send result');
+  check(sent.ok === true, `Send from the Dock ok (${sent.error ?? ''})`);
+  check((await ng<number>("i.get('EditorRevision').current.tracks.length")) === beforeDock + 1, 'Send from the Dock adds a track in Studio');
+  const d2 = await waitFor(async () => {
+    const d = await dock();
+    return d.status.startsWith('Added to BandLab') ? d : null;
+  }, 5_000, 'dock status');
+  check(!!d2, 'Dock says the file was added');
+  await bl.screenshot({ path: join(OUT, 'bl-dock-sent.png') });
+  await bl.evaluate(`window.__kamiSend(JSON.stringify({ type: 'dock', action: 'open' }))`);
+  await waitFor(() => inbox.find((m) => m.type === 'focus'), 5_000, 'focus request');
+  check(true, '"Open KamiAIO" in the Dock reaches the app');
+  ws.send(JSON.stringify(dockState(false)));
+  await waitFor(async () => !(await dock()).visible, 5_000, 'dock hidden');
+  check(true, 'Dock hides when turned off in Settings');
+  check((await api('GET', '/api/bandlab')).body.broken?.length === 0, 'BandLab page has every service KamiAIO needs');
+
   // mở lại khi trình duyệt đang chạy: không mở thêm trình duyệt, chỉ đưa tab lên
   const again = await api('POST', '/api/bandlab/open', {});
   check(again.body.ok === true, 'open again reuses the running browser');
@@ -134,6 +188,7 @@ try {
   agent.bandlab.killBrowser();
   agent.stop();
   sim.stop();
+  wm?.kill();
 }
 
 if (problems.length) {

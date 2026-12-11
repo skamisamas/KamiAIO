@@ -53,20 +53,29 @@ static func _render(page: Control) -> Variant:
 	# ---- BandLab ----
 	var bl_dot := Ui.dot(false)
 	var bl_text := Ui.raw("", "Small")
+	var bl_broken := Ui.wrapl(Ui.text("studio.broken", {}, "BadgeRed"))
 	var draw_bl := func(_l: Array = []) -> void:
 		if not is_instance_valid(bl_text):
 			return
 		var on := Hub.connector_names().has("bandlab")
 		Ui.set_dot(bl_dot, on)
 		bl_text.text = I18n.t("settings.bandlabOn" if on else "settings.bandlabOff")
+		bl_broken.visible = not Studio.broken.is_empty()
 	Hub.sources_changed.connect(draw_bl)
+	Studio.broken_changed.connect(draw_bl)
 	draw_bl.call()
 	grid.add_child(_section("settings.bandlabTitle", "plug", [
 		Ui.row([bl_dot, Ui.wrapl(bl_text)], 8),
+		bl_broken,
 		Ui.button({label = "settings.bandlabOpen", icon = "plug", variant = "white", size = "sm", name = "openBandlab", on_click = func() -> void:
-			var r := await Api.post("/api/bandlab/open", {})
+			var r := await Studio.open_bandlab()
 			if not r.ok:
 				Ui.toast(r.key, "error")}),
+		Ui.checkbox({label = "settings.bandlabApp", checked = Studio.app_mode(), on_change = func(v: bool) -> void: Studio.set_option("bandlab_app", v)}),
+		Ui.para("settings.bandlabAppHint", {}, "Small"),
+		Ui.checkbox({label = "settings.dockOn", checked = Studio.dock_on(), on_change = func(v: bool) -> void: Studio.set_option("dock_on", v)}),
+		Ui.para("settings.dockHint", {}, "Small"),
+		Ui.checkbox({label = "studio.auto", checked = Studio.auto_layout(), on_change = func(v: bool) -> void: Studio.set_option("layout_auto", v)}),
 		Ui.guide("settings.bandlabGuide"),
 	]))
 
@@ -108,6 +117,8 @@ static func _render(page: Control) -> Variant:
 	return func() -> void:
 		if Hub.sources_changed.is_connected(draw_bl):
 			Hub.sources_changed.disconnect(draw_bl)
+		if Studio.broken_changed.is_connected(draw_bl):
+			Studio.broken_changed.disconnect(draw_bl)
 
 static func _change_password() -> void:
 	var old := Ui.field({label = "settings.oldPassword", secret = true})

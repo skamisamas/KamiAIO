@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { browserCandidates, chunks, findBrowser, isBandlabUrl, mimeOf, parseDevToolsActivePort, parsePageMessage, shouldSend, trackName } from '../../agent/bandlab/logic.ts';
+import { BANDLAB_STUDIO, browserArgs, browserCandidates, chunks, DOCK_MAX_FILES, dockView, findBrowser, isBandlabUrl, mimeOf, parseDevToolsActivePort, parseLayout, parsePageMessage, sanitizeDock, shouldSend, trackName } from '../../agent/bandlab/logic.ts';
 import { pageScript } from '../../agent/bandlab/bundle.ts';
 
 describe('bandlab bridge logic', () => {
@@ -18,7 +18,13 @@ describe('bandlab bridge logic', () => {
   });
 
   test('page messages are validated', () => {
-    expect(parsePageMessage('{"type":"ready","studio":true}')).toEqual({ type: 'ready', studio: true });
+    expect(parsePageMessage('{"type":"ready","studio":true}')).toEqual({ type: 'ready', studio: true, broken: [] });
+    expect(parsePageMessage('{"type":"ready","studio":false,"broken":["EditorState",3]}')).toEqual({ type: 'ready', studio: false, broken: ['EditorState'] });
+    expect(parsePageMessage('{"type":"dock","action":"send","index":2}')).toEqual({ type: 'dock', action: 'send', index: 2 });
+    expect(parsePageMessage('{"type":"dock","action":"send","index":99}')).toBeNull();
+    expect(parsePageMessage('{"type":"dock","action":"send","index":1.5}')).toBeNull();
+    expect(parsePageMessage('{"type":"dock","action":"open"}')).toEqual({ type: 'dock', action: 'open' });
+    expect(parsePageMessage('{"type":"dock","action":"eval"}')).toBeNull();
     expect(parsePageMessage('{"type":"transport","state":{"playing":true,"timeSec":"3.5","bpm":0}}')).toEqual({ type: 'transport', state: { playing: true, timeSec: 3.5, bpm: undefined } });
     expect(parsePageMessage('{"type":"transport","state":{"timeSec":"x"}}')).toBeNull();
     expect(parsePageMessage('{"type":"result","id":"c1","ok":false,"error":"no"}')).toEqual({ type: 'result', id: 'c1', ok: false, error: 'no' });
@@ -63,5 +69,54 @@ describe('bandlab bridge logic', () => {
     expect(js.startsWith('(()=>{')).toBe(true);
     expect(js).not.toMatch(/\bimport\s*[{(*]/);
     expect(js.length).toBeLessThan(20_000);
+  });
+
+  test('dock state is cleaned before it reaches BandLab', () => {
+    const d = sanitizeDock({
+      enabled: true,
+      owner: 'Karaoke',
+      line: 'Hello\u0000 world',
+      next: 'x'.repeat(500),
+      files: [
+        { module: 'karaoke', path: 'Demo/Demo.wav', name: 'Demo.wav' },
+        { module: 'Bad Id', path: 'a.wav' },
+        { module: 'karaoke', path: '../config.txt' },
+        { module: 'karaoke', path: 'b.wav' },
+        'nope',
+      ],
+      labels: { send: 'Gửi', evil: '<img>', open: 5 },
+    });
+    expect(d.enabled).toBe(true);
+    expect(d.line).toBe('Hello  world');
+    expect(d.next.length).toBe(200);
+    expect(d.files).toEqual([
+      { module: 'karaoke', path: 'Demo/Demo.wav', name: 'Demo.wav' },
+      { module: 'karaoke', path: 'b.wav', name: 'b.wav' },
+    ]);
+    expect(d.labels).toEqual({ send: 'Gửi' });
+    // trang chỉ thấy tên file, không thấy đường dẫn trên máy
+    expect(JSON.stringify(dockView(d))).not.toContain('Demo/Demo.wav');
+    expect(dockView(d).files).toEqual([{ name: 'Demo.wav' }, { name: 'b.wav' }]);
+    expect(sanitizeDock(null).enabled).toBe(false);
+    expect(sanitizeDock({ files: Array.from({ length: 20 }, (_, i) => ({ module: 'k', path: `${i}.wav` })) }).files.length).toBe(DOCK_MAX_FILES);
+  });
+
+  test('window layout requests are checked', () => {
+    expect(parseLayout({ left: 10.4, top: 0, width: 900, height: 700 })).toEqual({ left: 10, top: 0, width: 900, height: 700, windowState: 'normal' });
+    expect(parseLayout({ state: 'maximized' })).toEqual({ windowState: 'maximized' });
+    expect(parseLayout({ state: 'fullscreen', left: 1 })).toEqual({ windowState: 'fullscreen' });
+    expect(parseLayout({ state: 'weird' })).toBeNull();
+    expect(parseLayout({ left: 0, top: 0, width: 50, height: 700 })).toBeNull();
+    expect(parseLayout({ left: 'a', top: 0, width: 900, height: 700 })).toBeNull();
+    expect(parseLayout(null)).toBeNull();
+  });
+
+  test('browser opens BandLab as an app window with its own profile', () => {
+    const a = browserArgs({ exe: 'chrome.exe', profileDir: 'C:\\p', app: true });
+    expect(a[0]).toBe('chrome.exe');
+    expect(a).toContain('--remote-debugging-port=0');
+    expect(a).toContain('--user-data-dir=C:\\p');
+    expect(a.at(-1)).toBe(`--app=${BANDLAB_STUDIO}`);
+    expect(browserArgs({ exe: 'c', profileDir: 'p', app: false, extra: ['--x'] }).slice(-2)).toEqual(['--x', BANDLAB_STUDIO]);
   });
 });

@@ -44,7 +44,7 @@ function allowed(from: string, to: string): boolean {
 }
 
 const CORE_AUTOLOADS = ['Prefs', 'I18n', 'Sfx', 'Ui'];
-const RUNTIME_AUTOLOADS = ['Agent', 'Api', 'Hub', 'Session', 'Router', 'Modules'];
+const RUNTIME_AUTOLOADS = ['Agent', 'Api', 'Hub', 'Session', 'Router', 'Modules', 'Studio'];
 const ALL_AUTOLOADS = [...CORE_AUTOLOADS, ...RUNTIME_AUTOLOADS];
 
 function walkGd(dir: string, out: string[] = []): string[] {

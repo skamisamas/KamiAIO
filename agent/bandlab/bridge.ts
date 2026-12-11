@@ -4,8 +4,22 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Subprocess } from 'bun';
 import type { CommandResult } from '../../src/shared/contracts.ts';
-import { BANDLAB_STUDIO, chunks, findBrowser, isBandlabUrl, parseDevToolsActivePort, parsePageMessage, type PlayState } from './logic.ts';
+import {
+  BANDLAB_STUDIO,
+  browserArgs,
+  chunks,
+  dockView,
+  EMPTY_DOCK,
+  findBrowser,
+  isBandlabUrl,
+  parseDevToolsActivePort,
+  parsePageMessage,
+  type DockState,
+  type PlayState,
+  type WindowBounds,
+} from './logic.ts';
 import { pageScript } from './bundle.ts' with { type: 'macro' };
+import { BL } from './selectors.ts';
 
 const PAGE_JS: string = pageScript();
 
@@ -18,6 +32,10 @@ export interface BridgeOptions {
   extraArgs?: string[];
   onConnected(up: boolean): void;
   onTransport(state: PlayState): void;
+  /** tên dịch vụ BandLab không thấy (BandLab đổi giao diện); [] = ổn */
+  onBroken?(broken: string[]): void;
+  /** bấm trong Dock: gửi file thứ index / mở KamiAIO */
+  onDock?(action: 'send' | 'open', index: number): void;
   log?(msg: string): void;
 }
 
@@ -39,10 +57,20 @@ export class BandlabBridge {
   private results = new Map<string, (r: CommandResult) => void>();
   private up = false;
   private timer: ReturnType<typeof setInterval>;
+  private ticks = 0;
+  private dock: DockState = { ...EMPTY_DOCK, files: [], labels: {} };
   browserName = '';
+  /** lệnh mở trình duyệt lần cuối (test kiểm chế độ app) */
+  lastArgs: string[] = [];
+  /** dịch vụ BandLab không thấy */
+  broken: string[] = [];
 
   constructor(private o: BridgeOptions) {
-    this.timer = setInterval(() => this.checkUp(), 1000);
+    this.timer = setInterval(() => {
+      this.checkUp();
+      // nhắc Dock mỗi 5 s (chấm xanh = app còn nối)
+      if (++this.ticks % 5 === 0 && this.dock.enabled) void this.pushDock();
+    }, 1000);
     // trình duyệt BandLab còn mở từ lần trước → nối lại luôn
     void this.connectExisting();
   }
@@ -64,22 +92,16 @@ export class BandlabBridge {
   }
 
   /** Mở BandLab Studio: dùng trình duyệt đang mở nếu có, không thì khởi động. */
-  async open(): Promise<{ ok: boolean; error?: string; browser?: string }> {
+  async open(opts: { app?: boolean } = {}): Promise<{ ok: boolean; error?: string; browser?: string; app?: boolean }> {
+    const app = opts.app !== false;
     if (!this.running && !(await this.connectExisting())) {
       const b = findBrowser(this.o.browser, process.env, existsSync, process.platform);
       if (!b) return { ok: false, error: 'err.noBrowser' };
       mkdirSync(this.o.profileDir, { recursive: true });
       rmSync(this.portFile(), { force: true });
-      const args = [
-        b.path,
-        '--remote-debugging-port=0',
-        `--user-data-dir=${this.o.profileDir}`,
-        '--no-first-run',
-        '--no-default-browser-check',
-        ...(this.o.extraArgs ?? []),
-        BANDLAB_STUDIO,
-      ];
-      this.log(`start ${b.name}`);
+      const args = browserArgs({ exe: b.path, profileDir: this.o.profileDir, app, extra: this.o.extraArgs });
+      this.lastArgs = args;
+      this.log(`start ${b.name}${app ? ' (app window)' : ''}`);
       this.proc = Bun.spawn(args, { stdout: 'ignore', stderr: 'ignore' });
       this.browserName = b.name;
       const deadline = Date.now() + 20_000;
@@ -88,10 +110,10 @@ export class BandlabBridge {
         if (existsSync(this.portFile())) await this.connectExisting();
       }
       if (!this.running) return { ok: false, error: 'err.browserStart' };
-      return { ok: true, browser: this.browserName };
+      return { ok: true, browser: this.browserName, app };
     }
-    await this.focus();
-    return { ok: true, browser: this.browserName };
+    await this.focus(app);
+    return { ok: true, browser: this.browserName, app };
   }
 
   /** Nối CDP qua file DevToolsActivePort của hồ sơ. */
@@ -146,6 +168,7 @@ export class BandlabBridge {
     this.pending.clear();
     for (const done of this.results.values()) done({ ok: false, error: 'err.noConnector' });
     this.results.clear();
+    this.setBroken([]);
     this.checkUp();
     this.log('browser closed');
   }
@@ -221,6 +244,7 @@ export class BandlabBridge {
         await this.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE_JS }, sid);
         await this.send('Runtime.evaluate', { expression: PAGE_JS }, sid);
         this.log(`injected into ${new URL(t.url).pathname}`);
+        void this.pushDock(sid);
       } catch (e) {
         this.log(`attach failed: ${(e as Error).message}`);
       } finally {
@@ -235,8 +259,14 @@ export class BandlabBridge {
     if (!s || !m) return;
     s.seen = Date.now();
     if (m.type === 'ready') {
+      const was = s.studio;
       s.studio = m.studio;
+      if (m.studio) this.setBroken([]);
+      else if (m.broken.length) this.setBroken(m.broken);
       this.checkUp();
+      if (m.studio && !was) void this.pushDock(sid);
+    } else if (m.type === 'dock') {
+      this.o.onDock?.(m.action, m.action === 'send' ? m.index : -1);
     } else if (m.type === 'transport') {
       s.studio = true;
       this.checkUp();
@@ -265,14 +295,99 @@ export class BandlabBridge {
     }
   }
 
-  private async focus() {
+  private setBroken(list: string[]) {
+    if (list.join(',') === this.broken.join(',')) return;
+    this.broken = list;
+    if (list.length) this.log(`BandLab changed: missing ${list.join(', ')}`);
+    this.o.onBroken?.(list);
+  }
+
+  private async focus(newWindow = false) {
     try {
       const sid = this.best() ?? [...this.sessions.keys()].at(-1);
       const s = sid ? this.sessions.get(sid) : undefined;
       if (s) await this.send('Target.activateTarget', { targetId: s.targetId });
-      else await this.send('Target.createTarget', { url: BANDLAB_STUDIO });
+      else await this.send('Target.createTarget', { url: BANDLAB_STUDIO, newWindow });
     } catch (e) {
       this.log(`focus failed: ${(e as Error).message}`);
+    }
+  }
+
+  // ---------------------------------------------------------------- Dock
+  get dockState(): DockState {
+    return this.dock;
+  }
+
+  setDock(d: DockState) {
+    this.dock = d;
+    void this.pushDock();
+  }
+
+  /** đưa dữ liệu Dock (không có đường dẫn trên máy) vào trang Studio */
+  private async pushDock(only?: string) {
+    const js = `window.__kamiDock && window.__kamiDock(${JSON.stringify(dockView(this.dock))})`;
+    for (const sid of only ? [only] : [...this.sessions.keys()]) {
+      await this.send('Runtime.evaluate', { expression: js }, sid).catch(() => undefined);
+    }
+  }
+
+  /** dòng trạng thái ngắn trong Dock (kết quả gửi file) */
+  async dockStatus(text: string) {
+    const js = `window.__kamiDockStatus && window.__kamiDockStatus(${JSON.stringify(text.slice(0, 120))})`;
+    for (const sid of this.sessions.keys()) await this.send('Runtime.evaluate', { expression: js }, sid).catch(() => undefined);
+  }
+
+  /** playhead hiện tại của Studio (giây) — để Dock gửi file vào đúng chỗ */
+  async playhead(): Promise<number> {
+    const sid = this.best();
+    if (!sid) return 0;
+    try {
+      const r = await this.send('Runtime.evaluate', { expression: `(() => { try { return Number(angular.element(document).injector().get(${JSON.stringify(BL.services.state)}).crTime) || 0 } catch { return 0 } })()`, returnByValue: true }, sid);
+      const v = Number((r.result as { value?: unknown } | undefined)?.value);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  // ---------------------------------------------------------------- cửa sổ
+  private async windowId(): Promise<{ windowId: number; bounds: WindowBounds } | null> {
+    const sid = this.best() ?? [...this.sessions.keys()].at(-1);
+    const s = sid ? this.sessions.get(sid) : undefined;
+    if (!s) return null;
+    const r = await this.send('Browser.getWindowForTarget', { targetId: s.targetId });
+    return { windowId: Number(r.windowId), bounds: r.bounds as WindowBounds };
+  }
+
+  /** Vị trí / cỡ cửa sổ BandLab (toạ độ màn hình theo DIP). */
+  async getWindow(): Promise<{ ok: boolean; bounds?: WindowBounds; error?: string }> {
+    try {
+      const w = await this.windowId();
+      return w ? { ok: true, bounds: w.bounds } : { ok: false, error: 'err.noConnector' };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+  }
+
+  /** Đặt cửa sổ BandLab: bounds (normal) hoặc phóng to / toàn màn / thu nhỏ. */
+  async setWindow(b: WindowBounds): Promise<{ ok: boolean; bounds?: WindowBounds; error?: string }> {
+    try {
+      const w = await this.windowId();
+      if (!w) return { ok: false, error: 'err.noConnector' };
+      if (b.windowState === 'normal') {
+        // đang phóng to / toàn màn thì phải về normal trước rồi mới đặt được cỡ
+        if (w.bounds.windowState && w.bounds.windowState !== 'normal') await this.send('Browser.setWindowBounds', { windowId: w.windowId, bounds: { windowState: 'normal' } });
+        await this.send('Browser.setWindowBounds', { windowId: w.windowId, bounds: { left: b.left, top: b.top, width: b.width, height: b.height } });
+      } else {
+        if (w.bounds.windowState === 'minimized' || (w.bounds.windowState !== 'normal' && b.windowState !== w.bounds.windowState)) {
+          await this.send('Browser.setWindowBounds', { windowId: w.windowId, bounds: { windowState: 'normal' } });
+        }
+        await this.send('Browser.setWindowBounds', { windowId: w.windowId, bounds: { windowState: b.windowState } });
+      }
+      if (b.windowState !== 'minimized') await this.focus();
+      return await this.getWindow();
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
     }
   }
 

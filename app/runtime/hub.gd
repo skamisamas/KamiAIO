@@ -8,6 +8,12 @@ signal transport(state: Variant)
 signal sources_changed(list: Array)
 signal job(info: Dictionary)
 signal online_changed(online: bool)
+## dịch vụ BandLab không thấy (BandLab đổi giao diện); [] = ổn
+signal bandlab_broken(list: Array)
+## người dùng bấm "Mở KamiAIO" trong Dock
+signal focus_requested
+## kết quả Send từ Dock {ok, error, name}
+signal dock_sent(r: Dictionary)
 
 class Waiter extends RefCounted:
 	signal done(result: Dictionary)
@@ -22,6 +28,7 @@ var _connectors: Array = []
 var _pending := {}
 var _seq := 0
 var selected_source := LOCAL
+var _dock: Variant = null
 
 func _ready() -> void:
 	selected_source = str(Prefs.get_value("transport_source", LOCAL))
@@ -49,6 +56,8 @@ func _process(delta: float) -> void:
 			_connecting = false
 			_retry = 0.0
 			_send({type = "hello", role = "ui", name = "app"})
+			if _dock != null:
+				_send({type = "dock", state = _dock})
 		while _ws.get_available_packet_count() > 0:
 			_on_message(_ws.get_packet().get_string_from_utf8())
 	elif st == WebSocketPeer.STATE_CLOSED:
@@ -87,6 +96,12 @@ func _on_message(text: String) -> void:
 			job.emit(m.job)
 		"status":
 			online_changed.emit(bool(m.online))
+		"bandlab":
+			bandlab_broken.emit(m.get("broken", []) if m.get("broken") is Array else [])
+		"focus":
+			focus_requested.emit()
+		"dockSent":
+			dock_sent.emit({ok = bool(m.get("ok", false)), error = str(m.get("error", "")) if m.get("error") != null else "", name = str(m.get("name", ""))})
 		"result":
 			_finish(str(m.id), {ok = bool(m.get("ok", false)), error = str(m.get("error", "")) if m.get("error") != null else ""})
 
@@ -108,6 +123,15 @@ func select(src: String) -> void:
 
 func current() -> Variant:
 	return _states.get(selected_source)
+
+## trạng thái mới nhất của một nguồn (vd "bandlab"), null nếu chưa có
+func state_of(src: String) -> Variant:
+	return _states.get(src)
+
+## Dữ liệu KamiAIO Dock gửi xuống agent (agent làm sạch rồi đưa vào trang BandLab). Gửi lại khi nối lại.
+func send_dock(state: Dictionary) -> void:
+	_dock = state
+	_send({type = "dock", state = state})
 
 func publish_local(playing: bool, time_sec: float) -> void:
 	_accept({source = LOCAL, playing = playing, time_sec = time_sec, bpm = null, sent_at = now()})

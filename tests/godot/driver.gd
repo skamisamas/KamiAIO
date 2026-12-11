@@ -90,6 +90,16 @@ func shot_window(w: Window, name: String) -> void:
 	img.save_png(out_dir.path_join("%s.png" % name))
 	shots += 1
 
+## Chụp cả màn hình (mọi cửa sổ: app, BandLab, thanh nổi) bằng ffmpeg x11grab — chỉ dùng trong e2e trên X11.
+func shot_screen(name: String) -> void:
+	await wait(0.4)
+	var disp := OS.get_environment("DISPLAY")
+	var sz := DisplayServer.screen_get_size(0)
+	var out: Array = []
+	var code := OS.execute("ffmpeg", ["-v", "error", "-y", "-f", "x11grab", "-video_size", "%dx%d" % [sz.x, sz.y], "-i", disp, "-frames:v", "1", out_dir.path_join("%s.png" % name)], out, true)
+	check(code == 0, "screen captured: " + name)
+	shots += 1
+
 ## Chữ tràn: Label (không tự xuống dòng) rộng hơn khung cha đang cắt nội dung.
 func _check_overflow(n: Node, shot_name: String) -> void:
 	if n is Button and (n as Control).is_visible_in_tree():

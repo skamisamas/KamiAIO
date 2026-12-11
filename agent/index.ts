@@ -17,7 +17,7 @@ import { ModuleStore } from './modules.ts';
 import { LangStore } from './lang.ts';
 import { openFolder } from './open.ts';
 import { BandlabBridge } from './bandlab/bridge.ts';
-import { CONNECTOR_NAME } from './bandlab/logic.ts';
+import { CONNECTOR_NAME, parseLayout, sanitizeDock } from './bandlab/logic.ts';
 
 interface WsData {
   role: 'ui' | 'connector' | 'unknown';
@@ -102,8 +102,30 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     extraArgs: (process.env.KAMI_BROWSER_ARGS ?? '').split('\n').map((x) => x.trim()).filter(Boolean),
     onConnected: () => broadcast({ type: 'connectors', list: connectorList() }),
     onTransport: (st) => broadcast({ type: 'transport', state: { ...st, source: CONNECTOR_NAME, sentAt: Date.now() } }),
+    onBroken: (broken) => broadcast({ type: 'bandlab', broken }),
+    onDock: (action, index) => {
+      if (action === 'open') broadcast({ type: 'focus' });
+      else void dockSend(index);
+    },
     log: (m) => console.log(m),
   });
+  /** Send từ Dock: file của module (chỉ trong thư mục module) vào Studio ở playhead hiện tại. */
+  const dockSend = async (index: number) => {
+    const d = bandlab.dockState;
+    const f = d.files[index];
+    const done = async (ok: boolean, error?: string) => {
+      await bandlab.dockStatus(ok ? `${d.labels.sent ?? 'Sent'}: ${f?.name ?? ''}` : `${d.labels.failed ?? 'Could not send'}${error && !error.startsWith('err.') ? ` (${error})` : ''}`);
+      broadcast({ type: 'dockSent', ok, error, name: f?.name });
+    };
+    if (!f) return done(false, 'err.notFound');
+    if (ready()) return done(false, 'err.unauthorized');
+    const abs = space(f.module)?.resolve(f.path);
+    if (!abs || !existsSync(abs) || statSync(abs).isDirectory()) return done(false, 'err.notFound');
+    const file = new Uint8Array(await Bun.file(abs).arrayBuffer());
+    const time = await bandlab.playhead();
+    const r = await bandlab.command(`d${Date.now().toString(36)}`, 'importFile', { name: abs.split(/[\\/]/).pop() ?? 'audio.wav', time }, file);
+    return done(r.ok, r.error);
+  };
   const bandlabSince = { at: 0 };
   const connectorList = () => {
     const list = [...sockets].filter((w) => w.data.role === 'connector').map((w) => ({ name: w.data.name, since: w.data.since }));
@@ -348,12 +370,27 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     if (p === '/api/connectors') return json(connectorList());
 
     // ---- BandLab (trình duyệt thật của máy, tiêm script qua CDP) ----
-    if (p === '/api/bandlab' && method === 'GET') return json({ running: bandlab.running, connected: bandlab.connected, browser: bandlab.browserName });
+    if (p === '/api/bandlab' && method === 'GET') return json({ running: bandlab.running, connected: bandlab.connected, browser: bandlab.browserName, broken: bandlab.broken });
     if (p === '/api/bandlab/open' && method === 'POST') {
       const nr = ready();
       if (nr) return nr;
-      const r = await bandlab.open();
+      const body = (await req.json().catch(() => ({}))) as { app?: unknown };
+      const r = await bandlab.open({ app: body?.app !== false });
       return r.ok ? json(r) : err(503, 'bandlab', r.error ?? 'err.server');
+    }
+    if (p === '/api/bandlab/layout') {
+      if (method === 'GET') {
+        const r = await bandlab.getWindow();
+        return r.ok ? json(r) : err(409, 'bandlab', r.error ?? 'err.noConnector');
+      }
+      if (method === 'POST') {
+        const nr = ready();
+        if (nr) return nr;
+        const b = parseLayout(await req.json().catch(() => null));
+        if (!b) return err(400, 'bad_request');
+        const r = await bandlab.setWindow(b);
+        return r.ok ? json(r) : err(409, 'bandlab', r.error ?? 'err.noConnector');
+      }
     }
 
     void port;
@@ -404,8 +441,10 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
           ws.data.role = msg.role === 'connector' ? 'connector' : 'ui';
           ws.data.name = String(msg.name ?? '').slice(0, 40);
           ws.send(JSON.stringify({ type: 'status', online: host.state.online } satisfies WsMessage));
-          if (ws.data.role === 'ui') ws.send(JSON.stringify({ type: 'connectors', list: connectorList() } satisfies WsMessage));
-          else broadcast({ type: 'connectors', list: connectorList() });
+          if (ws.data.role === 'ui') {
+            ws.send(JSON.stringify({ type: 'connectors', list: connectorList() } satisfies WsMessage));
+            ws.send(JSON.stringify({ type: 'bandlab', broken: bandlab.broken } satisfies WsMessage));
+          } else broadcast({ type: 'connectors', list: connectorList() });
           return;
         }
         if (msg.type === 'transport' && ws.data.role === 'connector' && msg.state && typeof msg.state.timeSec === 'number') {
@@ -421,6 +460,10 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
           const w = waiting.get(msg.id);
           waiting.delete(msg.id);
           if (w) replyResult(w.ws, msg.id, !!msg.ok, typeof msg.error === 'string' ? msg.error.slice(0, 300) : undefined);
+          return;
+        }
+        if (msg.type === 'dock' && ws.data.role === 'ui') {
+          bandlab.setDock(sanitizeDock(msg.state));
           return;
         }
         if (msg.type === 'ping') ws.send(JSON.stringify({ type: 'ping' } satisfies WsMessage));

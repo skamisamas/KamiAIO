@@ -3,11 +3,13 @@ extends RefCounted
 
 const Library := preload("library.gd")
 const Editor := preload("editor.gd")
+const Dock := preload("dock.gd")
 
 var sdk
 
 func activate(s) -> Dictionary:
 	sdk = s
+	Dock.push_files(sdk)
 	return {
 		home = func(page: Control, _p: Dictionary) -> Variant: return Library.render(sdk, page),
 		song = func(page: Control, p: Dictionary) -> Variant:

@@ -27,6 +27,7 @@ func _init() -> void:
 	tap(L, Tap)
 	song(L, Song)
 	shared(V, Ver)
+	layout(load("res://shared/layout.gd"))
 	print("%d checks, %d failed" % [count, fails])
 	quit(1 if fails else 0)
 
@@ -130,3 +131,62 @@ func shared(V: GDScript, Ver: GDScript) -> void:
 	eq(V.check_pin("258014"), "", "good pin")
 	eq(Ver.compare("0.3.0", "0.2.9"), 1, "version compare")
 	eq(Ver.compare("1.0.0", "1.0.0"), 0, "version equal")
+
+func layout(Lay: GDScript) -> void:
+	var one := [{rect = Rect2i(0, 0, 1366, 728), scale = 1.0}]
+	var r: Dictionary = Lay.compute("bandlab_left", one)
+	ok(r.ok, "layout ok")
+	eq(r.bandlab, Rect2i(0, 0, 911, 728), "bandlab left 2/3")
+	eq(r.app, Rect2i(911, 0, 455, 728), "app right 1/3")
+	eq(r.app_mode, "normal", "app normal")
+	r = Lay.compute("bandlab_right", one)
+	eq(r.app, Rect2i(0, 0, 455, 728), "app left")
+	eq(r.bandlab, Rect2i(455, 0, 911, 728), "bandlab right")
+	r = Lay.compute("bandlab_top", one)
+	eq(r.bandlab, Rect2i(0, 0, 1366, 364), "bandlab top: half on a short screen (app keeps room)")
+	eq(r.app, Rect2i(0, 364, 1366, 364), "app bottom keeps the rest")
+	# app không nhỏ hơn APP_MIN khi màn nhỏ
+	r = Lay.compute("bandlab_left", [{rect = Rect2i(0, 0, 1024, 700), scale = 1.0}])
+	eq(r.app.size.x, 420, "app keeps min width")
+	r = Lay.compute("bandlab_top", [{rect = Rect2i(0, 0, 1920, 1040), scale = 1.0}])
+	eq(r.bandlab.size.y, 620, "bandlab top gives way to the app")
+	eq(r.app.size.y, 420, "app keeps min height")
+	# thanh tác vụ ở trên / bên trái: vùng làm việc lệch gốc
+	r = Lay.compute("bandlab_left", [{rect = Rect2i(0, 40, 1920, 1040), scale = 1.0}])
+	eq(r.bandlab, Rect2i(0, 40, 1280, 1040), "work area offset (taskbar on top)")
+	eq(r.app, Rect2i(1280, 40, 640, 1040), "app follows work area")
+	# DPI 150%: BandLab tính theo DIP, app theo px thật
+	r = Lay.compute("bandlab_left", [{rect = Rect2i(0, 0, 2880, 1680), scale = 1.5}])
+	eq(r.bandlab, Rect2i(0, 0, 1280, 1120), "bandlab in DIP at 150%")
+	eq(r.app, Rect2i(1920, 0, 960, 1680), "app in real pixels at 150%")
+	# viền vô hình của trình duyệt
+	r = Lay.compute("bandlab_left", one, 0, {frame = 7})
+	eq(r.bandlab, Rect2i(-7, 0, 925, 735), "browser invisible frame")
+	# thanh nổi
+	r = Lay.compute("float", one)
+	eq(r.bandlab_state, "maximized", "float: bandlab maximized")
+	eq(r.app_mode, "minimized", "float: app minimized")
+	eq(r.bar, Rect2i(343, 648, 680, 64), "float bar bottom centre above taskbar")
+	r = Lay.compute("float", [{rect = Rect2i(0, 0, 3840, 2080), scale = 2.0}])
+	eq(r.bar.size, Vector2i(1360, 128), "bar scales with DPI")
+	# hai màn hình
+	var two := [{rect = Rect2i(0, 0, 1920, 1040), scale = 1.0}, {rect = Rect2i(1920, 0, 2560, 1400), scale = 1.25}]
+	r = Lay.compute("two_screens", two, 0)
+	eq(r.bandlab_screen, 1, "two screens: bandlab on the other screen")
+	eq(r.bandlab, Rect2i(1536, 0, 2048, 1120), "two screens: other screen in DIP")
+	eq(r.app, Rect2i(0, 0, 1920, 1040), "two screens: app fills its screen")
+	eq(r.app_mode, "maximized", "two screens: app maximized")
+	r = Lay.compute("two_screens", two, 1)
+	eq(r.bandlab_screen, 0, "two screens: bandlab goes to the main screen")
+	r = Lay.compute("two_screens", one)
+	eq(r.fallback, "bandlab_left", "one screen falls back to side by side")
+	eq(r.app, Rect2i(911, 0, 455, 728), "fallback layout")
+	# tự do / sai
+	r = Lay.compute("free", one)
+	ok(r.ok and r.app_mode == "keep" and r.bandlab_state == "keep", "free changes nothing")
+	ok(not Lay.compute("nope", one).ok, "unknown layout")
+	ok(not Lay.compute("bandlab_left", []).ok, "no screens")
+	eq(Lay.compute("bandlab_left", one, 5).app_screen, 0, "bad screen index clamped")
+	eq(Lay.client_rect(Rect2i(911, 0, 455, 728), Vector2i(1, 31), Vector2i(2, 32)), Rect2i(912, 31, 453, 696), "client rect inside frame")
+	eq(Lay.screen_at(two, Vector2i(2000, 10)), 1, "screen at point")
+	eq(Lay.screen_at(two, Vector2i(-5, 10)), -1, "no screen at point")

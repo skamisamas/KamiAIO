@@ -39,6 +39,8 @@ export interface ModuleManifest {
   paid?: boolean;
   /** khoá i18n của hướng dẫn */
   guide?: string;
+  /** module đưa gì lên KamiAIO Dock trong trang BandLab (sdk.dock) */
+  dock?: { lines?: boolean; files?: boolean };
 }
 
 /** Mục trong kho module của host. */
@@ -88,7 +90,15 @@ export type WsMessage =
   | { type: 'command'; target: string; command: string; args?: unknown; id?: string }
   /** kết quả một lệnh (connector → agent → đúng UI đã gửi) */
   | { type: 'result'; id: string; ok: boolean; error?: string; data?: unknown }
-  /** giữ kết nối (service worker của extension) */
+  /** app → agent: dữ liệu KamiAIO Dock trong trang BandLab (agent làm sạch) */
+  | { type: 'dock'; state: unknown }
+  /** agent → app: tên dịch vụ BandLab không thấy ([] = ổn) */
+  | { type: 'bandlab'; broken: string[] }
+  /** agent → app: người dùng bấm "Mở KamiAIO" trong Dock */
+  | { type: 'focus' }
+  /** agent → app: kết quả Send từ Dock */
+  | { type: 'dockSent'; ok: boolean; error?: string; name?: string }
+  /** giữ kết nối */
   | { type: 'ping' };
 
 /** Kết quả lệnh gửi tới connector. error: khoá i18n hoặc chữ lỗi của connector. */

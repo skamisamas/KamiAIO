@@ -10,6 +10,7 @@
     { "section": "main", "order": 10, "label": "karaoke.menu", "route": "home" }
   ],
   "needs": { "connectors": ["bandlab"], "tools": ["ffmpeg"] },
+  "dock": { "lines": true, "files": true },
   "paid": false,
   "guide": "karaoke.guide.body"
 }
