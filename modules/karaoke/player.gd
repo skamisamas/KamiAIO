@@ -54,8 +54,20 @@ func setup(s) -> PanelContainer:
 	audio.volume_db = linear_to_db(maxf(0.0001, _vol.value / 100.0))
 	_vol_icon = sdk.ui.icon("volume")
 	_note = sdk.ui.raw("", "Small")
-	var r: HBoxContainer = sdk.ui.row([_play_btn, _time, _seek, _vol_icon, _vol, _src_box, _note], 12)
-	add_child(r)
+	# cửa sổ hẹp (bố cục KamiAIO 1/3 màn hình): âm lượng + nguồn xuống dòng dưới
+	var main_row: HBoxContainer = sdk.ui.row([_play_btn, _time, _seek], 12)
+	main_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var extra: HBoxContainer = sdk.ui.row([_vol_icon, _vol, _src_box, _note], 12)
+	var box := BoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	box.add_child(main_row)
+	box.add_child(extra)
+	add_child(box)
+	var fit := func() -> void:
+		box.vertical = get_viewport_rect().size.x < 1000
+	tree_entered.connect(func() -> void:
+		get_viewport().size_changed.connect(fit)
+		fit.call())
 	_offs.append(sdk.transport.subscribe(func(st: Variant) -> void: state = st))
 	_offs.append(sdk.transport.on_sources(func(_l: Array) -> void: _draw_sources()))
 	_draw_sources()

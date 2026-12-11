@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — Studio Link (2026-12-11)
+- BandLab opens as its own app window (no tabs or address bar). You can turn this off in Settings.
+- Layout menu: BandLab left / right / top next to KamiAIO, BandLab full screen with a small floating bar, or two screens. Shortcuts Ctrl+Alt+1…5 (Ctrl+Alt+0 = free). KamiAIO remembers your layout and arranges the windows when BandLab opens.
+- Floating bar (always on top): play / pause BandLab, the karaoke line, Send the song, back to split view.
+- KamiAIO Dock inside BandLab Studio: the line being sung and the next one, Send the song's WAV at the playhead, Open KamiAIO. Drag it, fold it, or turn it off in Settings.
+- KamiAIO tells you when BandLab changes its page and sync may stop working.
+- The app fits narrow windows: icon-only menu, shorter top bar.
+
 ## 0.3.0 — Native (2026-12-11)
 - KamiAIO is now a real Windows app (Godot): no more web pages or browser plugin.
 - BandLab opens in your own Chrome / Edge / Cốc Cốc with a separate KamiAIO profile; KamiAIO connects to it directly.

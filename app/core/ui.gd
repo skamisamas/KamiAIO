@@ -182,6 +182,14 @@ func row(children: Array = [], sep := 10) -> HBoxContainer:
 	_add(r, children)
 	return r
 
+## Hàng tự xuống dòng khi hẹp (nút phụ trong thẻ).
+func flow(children: Array = [], sep := 8) -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", sep)
+	f.add_theme_constant_override("v_separation", sep)
+	_add(f, children)
+	return f
+
 func col(children: Array = [], sep := 10) -> VBoxContainer:
 	var c := VBoxContainer.new()
 	c.add_theme_constant_override("separation", sep)

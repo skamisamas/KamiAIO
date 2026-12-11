@@ -133,7 +133,7 @@ static func render(root: Control, extras: Array = []) -> Callable:
 			(state.cleanup as Callable).call()
 		state.cleanup = null
 		Ui.clear(content)
-		var page: Array = Ui.scroll_page()
+		var page: Array = Ui.scroll_page(Vector4(8, 14, 8, 40) if state.compact else Vector4(26, 22, 26, 40))
 		(page[0] as Control).set_anchors_preset(Control.PRESET_FULL_RECT)
 		content.add_child(page[0])
 		var render: Callable = Router.routes.get(Router.route, Router.routes.get("home"))
@@ -154,7 +154,9 @@ static func render(root: Control, extras: Array = []) -> Callable:
 		if c == state.compact:
 			return
 		state.compact = c
-		side_scroll.custom_minimum_size.x = 64 if c else 236
+		side_scroll.custom_minimum_size.x = 56 if c else 236
+		for k in ["margin_left", "margin_right"]:
+			side_m.add_theme_constant_override(k, 4 if c else 10)
 		logo.visible = not c
 		logo_small.visible = c
 		net_label.visible = not c
@@ -164,7 +166,8 @@ static func render(root: Control, extras: Array = []) -> Callable:
 			if not btn.has_meta("full"):
 				btn.set_meta("full", btn.text)
 			btn.text = "" if c else str(btn.get_meta("full"))
-		draw_menu.call()
+		if state.get("ready", false):
+			render_route.call()
 	root.get_viewport().size_changed.connect(set_compact)
 	set_compact.call()
 
@@ -177,6 +180,7 @@ static func render(root: Control, extras: Array = []) -> Callable:
 	Hub.sources_changed.connect(draw_bandlab)
 	draw_status.call(Session.status)
 	draw_bandlab.call()
+	state.ready = true
 	render_route.call()
 	return func() -> void:
 		if state.cleanup is Callable and (state.cleanup as Callable).is_valid():

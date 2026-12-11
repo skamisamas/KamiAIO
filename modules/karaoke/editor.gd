@@ -65,7 +65,12 @@ func setup(s, params: Dictionary) -> VBoxContainer:
 	var artist_in = ui.field({label = "karaoke.song.artist", value = song.artist, on_input = func(v: String) -> void:
 		song.artist = v
 		changed()})
-	add_child(ui.row([title_in, artist_in], 14))
+	var names := BoxContainer.new()
+	names.add_theme_constant_override("separation", 14)
+	names.add_child(title_in)
+	names.add_child(artist_in)
+	names.set_meta("flex", true)
+	add_child(names)
 	var frame := PanelContainer.new()
 	frame.theme_type_variation = "Slot"
 	preview = Display.new()
@@ -188,6 +193,7 @@ func _cols(left: Array, right: Array) -> BoxContainer:
 	box.add_theme_constant_override("separation", 22)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.vertical = _narrow()
+	box.set_meta("flex", true)
 	box.add_child(a)
 	box.add_child(b)
 	return box
@@ -197,8 +203,8 @@ func _narrow() -> bool:
 
 func _on_resize() -> void:
 	var n := _narrow()
-	for c in body.get_children():
-		if c is BoxContainer and not (c is VBoxContainer) and not (c is HBoxContainer):
+	for c in get_children() + body.get_children():
+		if c is BoxContainer and c.has_meta("flex"):
 			(c as BoxContainer).vertical = n
 
 # ================= Lời =================

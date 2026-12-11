@@ -16,15 +16,24 @@ App Godot (`app/runtime/agent.gd`) tự chạy agent khi mở và tắt nó khi 
 - Mất mạng quá `offline_grace_sec` → `/api/status.online = false` → app khoá.
 
 ## BandLab (`bandlab/`)
-- `logic.ts` thuần (unit test): tìm trình duyệt (`KAMI_BROWSER` → config `browser` → Chrome / Edge / Cốc Cốc), đọc
-  `DevToolsActivePort`, kiểm thông điệp từ trang, khi nào gửi transport, chia file thành khúc base64 2 MB.
+- `selectors.ts` — **mọi** tên BandLab KamiAIO dựa vào (dịch vụ AngularJS, tên trạng thái Studio). BandLab đổi → sửa ở đây.
+  Thiếu tên nào: trang báo `ready {studio:false, broken:[…]}` → Dock ẩn, app báo "BandLab đã đổi giao diện".
+- `logic.ts` thuần (unit test): tìm trình duyệt (`KAMI_BROWSER` → config `browser` → Chrome / Edge / Cốc Cốc), lệnh mở
+  (`browserArgs`, `--app=` khi mở dạng app), đọc `DevToolsActivePort`, kiểm thông điệp từ trang (cả tin Dock), khi nào gửi
+  transport, làm sạch dữ liệu Dock (`sanitizeDock`, `dockView` bỏ đường dẫn), kiểm yêu cầu đặt cửa sổ (`parseLayout`),
+  chia file thành khúc base64 2 MB.
+- `dock.ts` — KamiAIO Dock trong trang Studio: Shadow DOM đóng, dựng bằng `createElement` + `textContent`, không gọi mạng;
+  thu gọn / kéo, nhớ vị trí (`localStorage.kamiDock`); bấm Send / "Mở KamiAIO" → `__kamiSend {type:'dock'}`.
 - `page.ts` — script tiêm vào BandLab (chỉ khung trên cùng): đọc `EditorState` / `EditorRevision` / `EditorPlayback` của
   Angular, gửi `ready` (2 s / lần) và `transport` qua `__kamiSend`; nhận lệnh qua `__kamiRun`: `importFile` (đếm track trước /
-  sau vì BandLab nuốt lỗi), `play`, `pause`, `seek`.
+  sau vì BandLab nuốt lỗi), `play`, `pause`, `seek`; `__kamiDock(view)` / `__kamiDockStatus(text)` cho Dock. Chỉ đọc playhead,
+  đang phát, bpm, số track.
 - `bundle.ts` — macro dựng `page.ts` thành IIFE lúc build (gọi `bun build` bằng `Bun.spawnSync`).
 - `bridge.ts` — `BandlabBridge`: mở trình duyệt thật với profile riêng `~/.kami/browser` + `--remote-debugging-port=0`
   (cổng chỉ ở 127.0.0.1), nối CDP, gắn vào trang BandLab, tiêm script, connector `bandlab` = có trang Studio báo `ready`
-  trong 6 s gần nhất. Mở lại → dùng lại trình duyệt đang chạy và đưa tab lên trước.
+  trong 6 s gần nhất. Mở lại → dùng lại trình duyệt đang chạy và đưa tab lên trước. Cửa sổ: `Browser.getWindowForTarget` +
+  `Browser.setWindowBounds` (về `normal` trước khi đặt cỡ). Dock: giữ trạng thái, đẩy vào trang khi đổi / trang mới / 5 s một
+  lần; Send từ Dock đọc file trong thư mục module (như `importFile`) và đưa vào ở playhead hiện tại.
 
 ## File
 `config.ts` · `build-info.ts` (host mặc định khi build) · `hostlink.ts` (token, heartbeat) · `files.ts` (FileSpace) ·
@@ -43,9 +52,10 @@ App Godot (`app/runtime/agent.gd`) tự chạy agent khi mở và tắt nó khi 
 | GET/POST | /api/store · /api/store/order · /api/store/order/:code | kho + mua (SePay) |
 | POST | /api/tools/extract-audio | `{ module, input, outDir, baseName, video? }` → job; kết quả `{wav, mp3, ogv?, duration}` |
 | GET | /api/jobs/:id · /api/connectors | |
-| GET | /api/bandlab | `{running, connected, browser}` |
-| POST | /api/bandlab/open | mở / đưa lên trước cửa sổ BandLab (lỗi: `err.noBrowser`, `err.browserStart`) |
-| WS | /ws | `hello {role: ui, name}`, `transport`, `connectors`, `status`, `job`, `command {target, command, args, id}` → `result {id, ok, error}`, `ping` |
+| GET | /api/bandlab | `{running, connected, browser, broken}` (`broken` = dịch vụ BandLab không thấy) |
+| POST | /api/bandlab/open | `{app?}` (mặc định true: `--app`) mở / đưa lên trước cửa sổ BandLab (lỗi: `err.noBrowser`, `err.browserStart`) |
+| GET/POST | /api/bandlab/layout | đọc / đặt cửa sổ BandLab: `{left, top, width, height}` (DIP) hoặc `{state: maximized\|fullscreen\|minimized\|normal}` |
+| WS | /ws | `hello {role: ui, name}`, `transport`, `connectors`, `status`, `job`, `command {target, command, args, id}` → `result {id, ok, error}`, `ping`; app → agent `dock {state}`; agent → app `bandlab {broken}`, `focus`, `dockSent {ok, error, name}` |
 
 ## config.txt
 Xem `config.example.txt`: port, host_url (`embedded` = host thử chạy kèm), data_dir, lang, browser (default / đường dẫn

@@ -1,6 +1,6 @@
 // Cổng kiểm trước khi commit / bàn giao. Chạy: node tools/pipeline/gate.mjs g0
 //   g0 = typecheck + ranh giới lớp + i18n + tài liệu + unit test (Bun) + app Godot (script, module, unit GDScript) + build
-//   g1 = g0 + e2e (app Godot dưới xvfb + BandLab giả lập, chụp ảnh vào tests/e2e/out)
+//   g1 = g0 + e2e (app Godot dưới xvfb, BandLab giả lập, app + BandLab xếp cửa sổ thật; ảnh vào tests/e2e/out)
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +16,14 @@ const steps = [
   ['godot', 'bun', ['tools/check-godot.ts']],
   ['build', 'bun', ['tools/build.ts']],
 ];
-if (level === 'g1') steps.push(['e2e app', 'bun', ['tests/e2e/run.ts']], ['e2e bandlab', 'xvfb-run', ['-a', 'bun', 'tests/e2e/bandlab.ts']]);
+const XVFB = ['-a', '-s', '-screen 0 1366x800x24', 'bun'];
+if (level === 'g1') {
+  steps.push(
+    ['e2e app', 'bun', ['tests/e2e/run.ts']],
+    ['e2e bandlab', 'xvfb-run', [...XVFB, 'tests/e2e/bandlab.ts']],
+    ['e2e studio', 'xvfb-run', [...XVFB, 'tests/e2e/studio.ts']],
+  );
+}
 
 let failed = 0;
 for (const [name, cmd, args] of steps) {

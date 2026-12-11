@@ -33,7 +33,7 @@ static func _render(page: Control) -> Variant:
 			Ui.toast("settings.saved", "ok")
 			Router.restart()}))
 		lang_box.add_child(Ui.para("settings.languageHint", {}, "Small"))
-		lang_box.add_child(Ui.row([
+		lang_box.add_child(Ui.flow([
 			Ui.button({label = "settings.reloadLang", icon = "sync", variant = "white", size = "sm", on_click = func() -> void:
 				await Session.load_lang(I18n.code)
 				Ui.toast("settings.reloaded", "ok")
@@ -91,12 +91,12 @@ static func _render(page: Control) -> Variant:
 	# ---- tài khoản ----
 	var u: Dictionary = st.get("user", {}) if st.get("user") is Dictionary else {}
 	grid.add_child(_section("settings.accountTitle", "user", [
-		Ui.row([Ui.raw(str(u.get("username", ""))), Ui.raw(str(u.get("email", "")), "SmallMuted")], 8),
-		Ui.row([
+		Ui.flow([Ui.raw(str(u.get("username", ""))), Ui.raw(str(u.get("email", "")), "SmallMuted")], 8),
+		Ui.flow([
 			Ui.button({label = "settings.changePassword", variant = "white", size = "sm", on_click = _change_password}),
 			Ui.button({label = "settings.changePin", variant = "white", size = "sm", on_click = _change_pin}),
 		], 8),
-		Ui.row([
+		Ui.flow([
 			Ui.button({label = "shell.lock", icon = "lock", variant = "white", size = "sm", on_click = func() -> void:
 				await Api.post("/api/auth/lock", {})
 				await Session.refresh()}),

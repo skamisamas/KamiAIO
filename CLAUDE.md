@@ -77,12 +77,22 @@
 - CDP: sau khi điều hướng phải có `Page.enable` trước `Runtime.enable` và tiêm lại khi `Runtime.executionContextCreated`
   (isDefault); page script chỉ chạy ở khung trên cùng.
 - `xvfb-run` không giết con khi bị kill → e2e bọc godot trong `timeout`.
+- Xvfb không có trình quản lý cửa sổ → trình duyệt không phóng to được và cửa sổ không có thanh tiêu đề → e2e chạy
+  `openbox` (apt) trên cùng màn hình. App + trình duyệt phải chung `$DISPLAY` → `tests/e2e/studio.ts` chạy cả bài dưới
+  `xvfb-run` và app Godot dùng màn hình kế thừa (`inheritDisplay`).
+- Trang BandLab chưa có cookie bị chuyển sang `accounts.bandlab.com` → trang lỗi `chrome-error://` (URL không còn
+  "bandlab.com"): test lấy trang đầu tiên của trình duyệt, không lọc theo URL.
+- CDP `Browser.setWindowBounds` không đặt được cỡ khi cửa sổ đang phóng to / toàn màn → về `normal` trước.
+- Cửa sổ Godot: `position` / `size` là vùng khách (không gồm thanh tiêu đề) → dùng `window_get_*_with_decorations` để khít.
+- Ảnh chụp cả màn hình (ffmpeg x11grab) thấy cửa sổ khác đè lên → kiểm vị trí cả hai cửa sổ trước khi kết luận lỗi vẽ.
 
 ## 5. Trạng thái hiện tại
-- Bản **0.3.0 "Native"** — app viết lại bằng Godot (không còn giao diện web / plugin trình duyệt); agent chạy ngầm, mở
+- Bản **0.4.0 "Studio Link"** — BandLab mở dạng cửa sổ app (`--app`), menu Bố cục 5 kiểu (2/3 trái / phải, trên-dưới,
+  toàn màn + thanh nổi luôn trên cùng, hai màn hình) + phím Ctrl+Alt+0..5, tự xếp khi BandLab mở; KamiAIO Dock trong trang
+  BandLab (câu karaoke, Send file, "Mở KamiAIO"); `sdk.dock`; báo khi BandLab đổi giao diện; khung app gọn khi hẹp.
+- 0.3.0 "Native" — app viết lại bằng Godot (không còn giao diện web / plugin trình duyệt); agent chạy ngầm, mở
   BandLab trong trình duyệt thật và tiêm script qua CDP; module Karaoke viết lại bằng GDScript (lời chạy màu từng chữ, video
-  nền Theora, cửa sổ ghim luôn trên cùng, canh giờ bằng tap, Send to BandLab); bộ cài NSIS `KamiAIO-Setup-0.3.0.exe`
-  (kèm ffmpeg LGPL, chưa ký).
+  nền Theora, cửa sổ ghim luôn trên cùng, canh giờ bằng tap, Send to BandLab); bộ cài NSIS (kèm ffmpeg LGPL, chưa ký).
 - 0.2.0 "Connector" (plugin, đã bỏ), 0.1.0 "Foundation" (host, agent, hệ module, Karaoke bản web).
 - Chưa có: máy chủ thật (đang dùng host thử chạy kèm `host_url = embedded`), ký app (cần khoá của chủ), thử trên Windows +
   bandlab.com thật (mạng phiên chặn bandlab.com). Lộ trình tới 1.0.0: xem `HANDOFF.md` mục 0.

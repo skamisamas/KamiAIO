@@ -2,8 +2,10 @@
 
 - `unit/` — `bun test tests/unit`: logic thuần TS, host (đăng ký, PIN khoá, kho, SePay HMAC / API key / chống lặp / thiếu
   tiền, rate limit), agent (Host/Origin, ngôn ngữ, token không lộ, module + khoá PIN, ffmpeg tách tiếng từ mp4 thật,
-  connector qua WS), `bandlab.test.ts` (logic cầu BandLab: khi nào gửi transport, tìm trình duyệt, chia khúc, page script).
-- `godot/unit.gd` — test GDScript thuần (lời LRC / SRT, tap, song.json, validate, version):
+  connector qua WS), `bandlab.test.ts` (logic cầu BandLab: khi nào gửi transport, tìm trình duyệt, chia khúc, page script,
+  tin Dock, làm sạch dữ liệu Dock, yêu cầu đặt cửa sổ, lệnh mở `--app`).
+- `godot/unit.gd` — test GDScript thuần (lời LRC / SRT, tap, song.json, validate, version, tính bố cục cửa sổ
+  `shared/layout.gd`: chia 2/3, trên/dưới, vùng làm việc lệch, DPI 150 %, viền vô hình, thanh nổi, hai màn hình):
   `godot --headless --path app --script ../tests/godot/unit.gd`.
 - `godot/load_modules.gd` — biên dịch mọi script module (bắt lỗi cú pháp).
 - `godot/driver.gd` + `godot/e2e.gd` — lái app thật: tìm nút theo tên node, bấm, gõ, chờ, chụp ảnh, kiểm chữ bị cắt /
@@ -13,4 +15,11 @@
   **Xem ảnh bằng mắt** sau mỗi lần sửa giao diện.
 - `e2e/bandlab.ts` — agent mở Chromium với BandLab Studio giả lập (`tools/bandlab-sim/`), tiêm script qua CDP: connector
   hiện, importFile ra track mới, tua / phát / dừng, đồng hồ khớp. Ảnh `out/bl-*.png`. Không có dump thì bỏ qua.
-  Chạy: `xvfb-run -a bun tests/e2e/bandlab.ts`.
+  0.4.0: mở dạng `--app`, đặt / phóng to cửa sổ qua `/api/bandlab/layout`, Dock hiện câu + file, Send từ Dock thêm track,
+  "Mở KamiAIO", tắt Dock. Ảnh `out/bl-dock*.png`.
+  Chạy: `xvfb-run -a -s "-screen 0 1366x800x24" bun tests/e2e/bandlab.ts` (có `openbox` thì kiểm cả phóng to).
+- `e2e/studio.ts` + `godot/studio.gd` — app Godot + agent + Chromium (Studio giả lập) trên **cùng một màn hình ảo** có
+  `openbox`: mở BandLab từ app, phát bài karaoke → Dock trong trang hiện câu đang hát, xếp từng bố cục (kiểm vị trí cả hai
+  cửa sổ), thanh nổi (luôn trên cùng, Send), về chia màn, hai màn hình → chia cạnh nhau, phím Ctrl+Alt+3, khung gọn khi hẹp.
+  Ảnh cả màn hình bằng `ffmpeg -f x11grab`: `out/2*.png`.
+  Chạy: `xvfb-run -a -s "-screen 0 1366x800x24" bun tests/e2e/studio.ts` (cần dump + Chromium + `openbox`).
