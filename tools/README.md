@@ -9,4 +9,4 @@
 | `bun tools/check-docs.ts` | tài liệu bắt buộc |
 | `bun tools/bump.ts <x.y.z> "<tên>" "<ghi chú>"…` | nâng bản ở package.json + app-version.ts + CHANGELOG.md + CAP-NHAT.txt (chỉ phiên chính) |
 | `bun tools/publish-module.ts <id> <data_dir>` | chép gói module lên host thật |
-| `python3 tools/icons/pixel-icons.py` | vẽ lại icon pixel tạm (bảng màu BookLite) |
+| `bun tools/icons/make-icons.ts` · `make-brand.ts` | vẽ icon / dấu K bằng pixel-mcp (xem `tools/icons/README.md`) |

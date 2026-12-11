@@ -8,7 +8,7 @@
 - Deploy không đụng `config.txt` và `data/` trên máy chủ. Sửa cấu hình máy chủ chỉ thay đúng dòng cần (`setConfigLine`).
 - **Máy chủ quyết tiền / quyền**: giá lấy từ config máy chủ, quyền module do host cấp; không tin số liệu client gửi lên.
 - **Ký app** bằng đúng khoá của chủ (không có trong repo). Không tạo khoá mới.
-- **Hình ảnh**: chỉ dùng FullAsset (`assets/ui/`), thiếu thì MagicPixel hoặc tự vẽ pixel theo bảng màu BookLite (`tools/icons/pixel-icons.py`). Không ảnh người thật, không ảnh có bản quyền.
+- **Hình ảnh**: chỉ dùng FullAsset (`assets/ui/`), thiếu thì vẽ bằng pixel-mcp (`tools/icons/`, bảng màu BookLite) hoặc MagicPixel. Không ảnh người thật, không ảnh có bản quyền.
 - Không tạo pull request trừ khi được bảo. Không ghi tên model vào commit / code.
 - **Chỉ phiên chính tăng phiên bản** (`bun tools/bump.ts`).
 - Chỉ hỏi chủ khi thật sự phải để chủ quyết: tiền, máy chủ thật, khoá ký, nội dung nhạy cảm.
@@ -47,8 +47,12 @@
 - `tsconfig` của TS 7 không còn `baseUrl`.
 - e2e không nằm trong typecheck (Playwright cài toàn cục, không có kiểu).
 - Đăng nhập lại giữ nguyên trang đang mở (hash), không về Home.
+- Bun chỉ gắn icon/tên vào exe (`--windows-icon`) khi build **trên Windows**; build chéo từ Linux thì exe không có icon.
+- pixel-mcp: `quantize_palette` chỉ thật sự giảm màu khi `convert_to_indexed: true`; vẽ viền **trước** khi giảm màu, nếu không màu viền bị đổi sang màu gần nhất.
+- Cùng commit Aseprite: mạng chặn tải zip GitHub → clone libjpeg-turbo và trỏ SOURCE_DIR.
 
 ## 5. Trạng thái hiện tại
 - Bản **0.1.0 "Foundation"** — xong: host, agent, giao diện, hệ module, module Karaoke (nguồn "Local audio"), build `.exe` (chưa ký), e2e chụp ảnh.
 - Chưa có: plugin trình duyệt BandLab (0.2.0), máy chủ thật (đang dùng host thử chạy kèm `host_url = embedded`), ký app, ffmpeg.exe trong gói (chủ tự bỏ vào `ffmpeg/`).
-- Icon tự vẽ (mic, lyrics, folder…) là **tạm**: MagicPixel hết credit, chủ cần quyết mua.
+- Icon thiếu (mic, lyrics, folder…) vẽ lại bằng pixel-mcp + Aseprite không giao diện (`tools/icons/README.md`).
+- Dấu K trên thanh trên / favicon / `kamiaio.ico` là **tạm** (thu từ logo chủ gửi). Logo chính thức: chủ làm bằng GPT theo `docs/ux/logo-prompt.md`.

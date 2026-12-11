@@ -8,7 +8,8 @@
   - đọc `angular.element(document).injector().get('EditorState')` → `crTime`, `isPlaying`; BPM từ `EditorRevision`;
   - gửi `{type:'transport', state}` lên `ws://127.0.0.1:17321/ws` với `hello {role:'connector', name:'bandlab'}`;
   - nhận lệnh `importFile {url, name, time}` → tải file từ agent → `EditorImporter.importFile(...)` (hoặc phát sự kiện `MixEditor:importFile`).
-- Chủ cần quyết: máy chủ thật (VPS — GitHub Pages chỉ là web tĩnh, không chạy được đăng nhập / SePay), khoá ký app, mua credit MagicPixel cho icon.
+- Icon: vẽ bằng pixel-mcp (`tools/icons/`). Logo chính thức chờ chủ làm bằng GPT (`docs/ux/logo-prompt.md`) → chạy `make-brand.ts` với ảnh đó.
+- Chủ cần quyết: máy chủ thật (VPS — GitHub Pages chỉ là web tĩnh, không chạy được đăng nhập / SePay), khoá ký app.
 
 ## 1. Cách chạy
 ```
@@ -29,4 +30,4 @@ bun tests/e2e/run.ts        # ảnh vào tests/e2e/out
 - Cửa sổ lời "ghim trên cùng" = Document Picture-in-Picture; dự phòng: cửa sổ popup.
 
 ## 3. Lịch sử phiên
-- Phiên 1: đọc BandLab (chỉ đọc), viết PLAN, làm toàn bộ 0.1.0.
+- Phiên 1: đọc BandLab (chỉ đọc), viết PLAN, làm toàn bộ 0.1.0. Sau đó: icon bằng pixel-mcp, dấu K tạm, prompt logo GPT.

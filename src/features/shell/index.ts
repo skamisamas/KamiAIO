@@ -48,7 +48,7 @@ export function renderShell(root: HTMLElement): () => void {
   const top = h(
     'header',
     { class: 'topbar' },
-    h('div', { class: 'brand' }, h('div', { class: 'brand-logo' }, icon('note', 2)), h('span', { class: 'brand-name' }, brand)),
+    h('div', { class: 'brand' }, h('div', { class: 'brand-logo' }, h('img', { class: 'brand-mark', attrs: { src: '/assets/ui/brand/k-32.png', alt: '', draggable: 'false' } })), h('span', { class: 'brand-name' }, brand)),
     h('div', { class: 'spacer' }),
     h('span', { class: 'pill-status' }, netDot, netLabel),
     h('span', { class: 'pill-status' }, icon('user', 2), userLabel),

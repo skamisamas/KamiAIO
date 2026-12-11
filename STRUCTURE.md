@@ -15,7 +15,7 @@ KamiAIO/
 ├─ agent/                  máy chủ nội bộ = KamiAIO.exe (UI, file, ffmpeg, WS, cầu nối host)
 ├─ server/                 host tổng (tài khoản, PIN, kho module, SePay) + config.example.txt
 ├─ lang/                   ngôn ngữ app (en.json)
-├─ assets/ui/              ảnh FullAsset (đã đổi tên), icons/, font/, sfx/
+├─ assets/ui/              ảnh FullAsset (đã đổi tên), icons/, brand/ (dấu K, .ico), font/, sfx/
 ├─ tools/                  build · bump · check-i18n · check-boundaries · check-docs · publish-module · pipeline/gate.mjs · icons/
 ├─ tests/
 │  ├─ unit/                bun test (shared, server, agent)

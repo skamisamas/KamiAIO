@@ -79,8 +79,12 @@ export async function build(): Promise<void> {
     const target = arg('target') ?? 'bun-windows-x64';
     const host = arg('host') ?? 'embedded';
     const exe = join(OUT, target.includes('windows') ? 'KamiAIO.exe' : 'KamiAIO');
+    // Bun chỉ cho gắn icon / tên / phiên bản vào exe khi build trên chính Windows.
+    const winOpts = target.includes('windows') && process.platform === 'win32'
+      ? [`--windows-icon=${join(ROOT, 'assets', 'ui', 'brand', 'kamiaio.ico')}`, '--windows-title=KamiAIO', `--windows-version=${VERSION}.0`, '--windows-description=KamiAIO']
+      : [];
     const p = Bun.spawnSync(
-      ['bun', 'build', '--compile', `--target=${target}`, '--minify', `--define`, `process.env.KAMI_DEFAULT_HOST=${JSON.stringify(host)}`, join(ROOT, 'agent', 'index.ts'), '--outfile', exe],
+      ['bun', 'build', '--compile', `--target=${target}`, '--minify', ...winOpts, `--define`, `process.env.KAMI_DEFAULT_HOST=${JSON.stringify(host)}`, join(ROOT, 'agent', 'index.ts'), '--outfile', exe],
       { stdout: 'inherit', stderr: 'inherit' },
     );
     if (p.exitCode !== 0) throw new Error('exe build failed');
