@@ -16,6 +16,10 @@ export const BL = {
   studioState: 'mixEditor',
   /** đường dẫn trang Studio (dự phòng khi không đọc được $state) */
   studioPath: '/studio',
+  /** tham số URL mang mã project (thử lần lượt); không có thì lấy đoạn sau /studio/ */
+  projectParams: ['revId', 'songId', 'projectId'],
+  /** đuôi tiêu đề trang cần bỏ để ra tên project ("Tên bài | BandLab Studio") */
+  titleSuffix: '\\s*[|\\-–—]\\s*BandLab.*$',
 } as const;
 
 /** các dịch vụ bắt buộc phải có ở trang Studio */

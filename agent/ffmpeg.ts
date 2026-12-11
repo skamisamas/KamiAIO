@@ -51,28 +51,79 @@ export async function convertVideo(bin: string, input: string, out: string, onPr
 }
 
 async function run(bin: string, rest: string[], onProgress: (f: number) => void): Promise<{ ok: boolean; duration: number | null; error?: string }> {
+  const r = await runFfmpeg(bin, rest, { onProgress });
+  return { ok: r.ok, duration: r.duration, error: r.error };
+}
+
+export interface RunResult {
+  ok: boolean;
+  duration: number | null;
+  error?: string;
+  /** đoạn cuối stderr (đọc số đo loudnorm / ebur128) */
+  tail: string;
+}
+
+/** Chạy ffmpeg, báo tiến độ theo "time=" / độ dài (hoặc duration cho trước), giữ đoạn cuối stderr. */
+export async function runFfmpeg(bin: string, rest: string[], o: { onProgress?: (f: number) => void; cwd?: string; duration?: number | null; tailChars?: number } = {}): Promise<RunResult> {
   const args = [bin, '-hide_banner', '-y', ...rest];
   let proc;
   try {
-    proc = Bun.spawn(args, { stdout: 'ignore', stderr: 'pipe' });
+    proc = Bun.spawn(args, { stdout: 'ignore', stderr: 'pipe', cwd: o.cwd });
   } catch (e) {
-    return { ok: false, duration: null, error: String(e) };
+    return { ok: false, duration: null, error: String(e), tail: '' };
   }
-  let duration: number | null = null;
+  let duration: number | null = o.duration ?? null;
   let tail = '';
+  const keep = o.tailChars ?? 4000;
   const dec = new TextDecoder();
   for await (const chunk of proc.stderr) {
     const s = dec.decode(chunk, { stream: true });
-    tail = (tail + s).slice(-4000);
+    tail = (tail + s).slice(-keep);
     duration ??= parseDuration(tail);
     const t = parseProgressTime(s);
-    if (t !== null && duration) onProgress(Math.min(0.99, t / duration));
+    if (t !== null && duration) o.onProgress?.(Math.min(0.99, t / duration));
   }
   const code = await proc.exited;
   if (code !== 0) {
     const noAudio = /does not contain any stream|matches no streams/i.test(tail);
-    return { ok: false, duration, error: noAudio ? 'karaoke.err.noAudio' : tail.split('\n').slice(-3).join(' ').slice(0, 300) };
+    return { ok: false, duration, error: noAudio ? 'karaoke.err.noAudio' : tail.split('\n').slice(-3).join(' ').slice(0, 300), tail };
   }
-  onProgress(1);
-  return { ok: true, duration };
+  o.onProgress?.(1);
+  return { ok: true, duration, tail };
+}
+
+/** Độ dài file (giây) đọc từ thông tin ffmpeg in ra. */
+export async function probeDuration(bin: string, input: string): Promise<number | null> {
+  try {
+    const p = Bun.spawn([bin, '-hide_banner', '-i', input], { stdout: 'ignore', stderr: 'pipe' });
+    const text = await new Response(p.stderr).text();
+    await p.exited;
+    return parseDuration(text);
+  } catch {
+    return null;
+  }
+}
+
+/** Đọc PCM float mono từ stdout của ffmpeg. */
+export async function decodePcm(bin: string, args: string[]): Promise<Float32Array | null> {
+  try {
+    const p = Bun.spawn([bin, '-hide_banner', ...args], { stdout: 'pipe', stderr: 'ignore' });
+    const buf = await new Response(p.stdout).arrayBuffer();
+    if ((await p.exited) !== 0) return null;
+    return new Float32Array(buf, 0, Math.floor(buf.byteLength / 4));
+  } catch {
+    return null;
+  }
+}
+
+/** Danh sách bộ mã của ffmpeg (để chọn bộ mã hình). */
+export async function listEncoders(bin: string): Promise<string> {
+  try {
+    const p = Bun.spawn([bin, '-hide_banner', '-encoders'], { stdout: 'pipe', stderr: 'ignore' });
+    const t = await new Response(p.stdout).text();
+    await p.exited;
+    return t;
+  } catch {
+    return '';
+  }
 }

@@ -13,6 +13,7 @@ import { HostLink, sessionFilePath } from './hostlink.ts';
 import { FileSpace } from './files.ts';
 import { Jobs } from './jobs.ts';
 import { convertVideo, extractAudio, ffmpegAvailable } from './ffmpeg.ts';
+import { checkAudioRequest, runAudio, ToolError } from './tooljobs.ts';
 import { ModuleStore } from './modules.ts';
 import { LangStore } from './lang.ts';
 import { openFolder } from './open.ts';
@@ -44,6 +45,12 @@ export interface AgentHandle {
   stop(): void;
   cfg: AgentConfig;
   bandlab: BandlabBridge;
+}
+
+/** Font BoldPixels cho video karaoke: cạnh bản cài (fonts/) hoặc trong mã nguồn app (dev). */
+function fontFile(installDir: string): string | null {
+  for (const f of [join(installDir, 'fonts', 'boldpixels.ttf'), join(import.meta.dir, '..', 'app', 'assets', 'ui', 'font', 'boldpixels.ttf')]) if (existsSync(f)) return f;
+  return null;
 }
 
 export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
@@ -103,6 +110,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     onConnected: () => broadcast({ type: 'connectors', list: connectorList() }),
     onTransport: (st) => broadcast({ type: 'transport', state: { ...st, source: CONNECTOR_NAME, sentAt: Date.now() } }),
     onBroken: (broken) => broadcast({ type: 'bandlab', broken }),
+    onProject: (project) => broadcast({ type: 'project', project }),
     onDock: (action, index) => {
       if (action === 'open') broadcast({ type: 'focus' });
       else void dockSend(index);
@@ -364,13 +372,39 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
       })();
       return json(job, 202);
     }
+    if (p === '/api/tools/audio' && method === 'POST') {
+      const nr = ready();
+      if (nr) return nr;
+      if (!hasFfmpeg) return err(503, 'no_ffmpeg', 'err.noFfmpeg');
+      const b = await body<Record<string, unknown>>(req);
+      const fs = space(String(b.module ?? ''));
+      if (!fs) return err(403, 'forbidden');
+      let r;
+      try {
+        r = checkAudioRequest(fs, b);
+      } catch (e) {
+        return err(400, 'bad_request', e instanceof ToolError ? e.message : 'tools.err.badRequest');
+      }
+      const job = jobs.create(`audio-${r.op}`);
+      void (async () => {
+        jobs.update(job.id, { state: 'running' });
+        try {
+          const res = await runAudio({ ffmpeg: cfg.ffmpegPath, fontFile: fontFile(cfg.installDir), mp3Bitrate: cfg.mp3Bitrate }, r, (f) => jobs.update(job.id, { progress: f }));
+          if (typeof res.output === 'string') res.output = fs.rel(res.output);
+          jobs.update(job.id, { state: 'done', progress: 1, result: res });
+        } catch (e) {
+          jobs.update(job.id, { state: 'error', message: e instanceof ToolError ? e.message : String((e as Error).message ?? e).slice(0, 300) });
+        }
+      })();
+      return json(job, 202);
+    }
     const jm = p.match(/^\/api\/jobs\/([a-z0-9]+)$/);
     if (jm) return jobs.get(jm[1]!) ? json(jobs.get(jm[1]!)) : err(404, 'not_found');
 
     if (p === '/api/connectors') return json(connectorList());
 
     // ---- BandLab (trình duyệt thật của máy, tiêm script qua CDP) ----
-    if (p === '/api/bandlab' && method === 'GET') return json({ running: bandlab.running, connected: bandlab.connected, browser: bandlab.browserName, broken: bandlab.broken });
+    if (p === '/api/bandlab' && method === 'GET') return json({ running: bandlab.running, connected: bandlab.connected, browser: bandlab.browserName, broken: bandlab.broken, project: bandlab.project });
     if (p === '/api/bandlab/open' && method === 'POST') {
       const nr = ready();
       if (nr) return nr;
@@ -444,6 +478,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
           if (ws.data.role === 'ui') {
             ws.send(JSON.stringify({ type: 'connectors', list: connectorList() } satisfies WsMessage));
             ws.send(JSON.stringify({ type: 'bandlab', broken: bandlab.broken } satisfies WsMessage));
+            ws.send(JSON.stringify({ type: 'project', project: bandlab.project } satisfies WsMessage));
           } else broadcast({ type: 'connectors', list: connectorList() });
           return;
         }

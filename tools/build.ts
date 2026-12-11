@@ -4,6 +4,7 @@
 //   modules/<id>/        module dựng sẵn (main.gd + script + manifest + lang)
 //   packages/            gói module .kpkg.json (cho host / kho module)
 //   lang/                ngôn ngữ app
+//   fonts/               BoldPixels (agent dùng cho video karaoke MP4)
 //   ffmpeg/              ffmpeg.exe bản LGPL (BtbN) + giấy phép                [--ffmpeg]
 //   licenses/            giấy phép Godot, Bun, BoldPixels, ffmpeg
 //   config.example.txt, kamiaio.ico, README.txt, CAP-NHAT.txt
@@ -37,7 +38,8 @@ function sh(cmd: string[], what: string, cwd = ROOT): void {
   if (p.exitCode !== 0) throw new Error(`${what} failed (${cmd[0]} exit ${p.exitCode})`);
 }
 
-/** Module: chép nguồn (không .uid / .import) vào modules/<id> và đóng gói .kpkg.json. */
+/** Module: chép nguồn (không .uid / .import) vào modules/<id> (chỉ module cài sẵn) và đóng gói .kpkg.json (mọi module).
+ *  Manifest `"builtin": false` = chỉ bán / tặng qua kho, không có sẵn trong bản cài. */
 function buildModules(): void {
   for (const d of ['modules', 'packages']) rmSync(join(OUT, d), { recursive: true, force: true });
   mkdirSync(join(OUT, 'packages'), { recursive: true });
@@ -52,8 +54,10 @@ function buildModules(): void {
     for (const f of walkFiles(src)) {
       if (/\.(uid|import)$/.test(f) || f.endsWith('README.md')) continue;
       const data = readFileSync(join(src, f));
-      mkdirSync(join(dst, f, '..'), { recursive: true });
-      writeFileSync(join(dst, f), data);
+      if (manifest.builtin !== false) {
+        mkdirSync(join(dst, f, '..'), { recursive: true });
+        writeFileSync(join(dst, f), data);
+      }
       files[f] = data.toString('base64');
     }
     writeFileSync(join(OUT, 'packages', `${id}-${manifest.version}.kpkg.json`), JSON.stringify({ manifest, files }));
@@ -125,6 +129,8 @@ export async function build(): Promise<void> {
   rmSync(join(OUT, 'licenses'), { recursive: true, force: true });
   cpSync(join(ROOT, 'tools', 'installer', 'licenses'), join(OUT, 'licenses'), { recursive: true });
   cpSync(join(ROOT, 'app', 'assets', 'ui', 'font', 'LICENSE-BoldPixels.txt'), join(OUT, 'licenses', 'BoldPixels.txt'));
+  mkdirSync(join(OUT, 'fonts'), { recursive: true });
+  cpSync(join(ROOT, 'app', 'assets', 'ui', 'font', 'boldpixels.ttf'), join(OUT, 'fonts', 'boldpixels.ttf'));
   if (installer || flag('ffmpeg')) await fetchFfmpeg();
   else if (!existsSync(join(OUT, 'ffmpeg', 'ffmpeg.exe'))) {
     mkdirSync(join(OUT, 'ffmpeg'), { recursive: true });

@@ -1,5 +1,7 @@
 // Logic thuần cho cầu nối BandLab (không DOM, không mạng) — unit test ở tests/unit/bandlab.test.ts.
 // Không import node:* — trang BandLab (page.ts) cũng dùng file này.
+import { BL } from './selectors.ts';
+
 const join = (...p: string[]) => p.join('\\');
 
 /** tên connector mà app thấy */
@@ -22,11 +24,48 @@ export interface SentMark {
 
 /** Tin trang BandLab gửi lên agent (qua binding __kamiSend). */
 export type FromPage =
-  | { type: 'ready'; studio: boolean; broken: string[] }
+  | { type: 'ready'; studio: boolean; broken: string[]; project?: Project | null }
   | { type: 'transport'; state: PlayState }
   | { type: 'result'; id: string; ok: boolean; error?: string }
   | { type: 'dock'; action: 'send'; index: number }
   | { type: 'dock'; action: 'open' };
+
+/** Project BandLab đang mở (mã lấy từ URL, tên từ tiêu đề trang). */
+export interface Project {
+  id: string;
+  name: string;
+}
+
+/** Project từ địa chỉ + tiêu đề trang Studio; null nếu không phải trang một project. */
+export function projectFrom(href: string, title: string): Project | null {
+  let u: URL;
+  try {
+    u = new URL(href);
+  } catch {
+    return null;
+  }
+  if (!u.pathname.startsWith(BL.studioPath)) return null;
+  let id = '';
+  for (const k of BL.projectParams) {
+    const v = u.searchParams.get(k);
+    if (v) {
+      id = v;
+      break;
+    }
+  }
+  if (!id) id = decodeURIComponent(u.pathname.slice(BL.studioPath.length).split('/').filter(Boolean)[0] ?? '');
+  return cleanProject({ id, name: title.replace(new RegExp(BL.titleSuffix, 'i'), '') });
+}
+
+/** Làm sạch project từ trang (không tin được): mã chỉ chữ / số / - _, tên ≤ 80 ký tự, không ký tự điều khiển. */
+export function cleanProject(p: unknown): Project | null {
+  if (!p || typeof p !== 'object') return null;
+  const o = p as Record<string, unknown>;
+  const id = typeof o.id === 'string' ? o.id.trim() : '';
+  if (!/^[A-Za-z0-9_-]{3,64}$/.test(id)) return null;
+  const name = (typeof o.name === 'string' ? o.name : '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80);
+  return { id, name };
+}
 
 /** Một file module đưa lên Dock (đường dẫn tương đối trong thư mục module). */
 export interface DockFile {
@@ -151,7 +190,7 @@ export function parsePageMessage(payload: string): FromPage | null {
   if (!m || typeof m !== 'object') return null;
   if (m.type === 'ready') {
     const broken = Array.isArray(m.broken) ? m.broken.filter((x): x is string => typeof x === 'string').slice(0, 20).map((x) => x.slice(0, 60)) : [];
-    return { type: 'ready', studio: m.studio === true, broken };
+    return { type: 'ready', studio: m.studio === true, broken, project: cleanProject(m.project) };
   }
   if (m.type === 'dock') {
     if (m.action === 'open') return { type: 'dock', action: 'open' };

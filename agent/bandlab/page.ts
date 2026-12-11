@@ -3,7 +3,7 @@
 // Gửi lên agent: window.__kamiSend(JSON) (Runtime.addBinding). Nhận: agent gọi window.__kamiRun / __kamiChunk / __kamiDock.
 // Mọi tên dịch vụ BandLab ở selectors.ts; thiếu tên nào → báo "broken" (Dock ẩn, app báo BandLab đã đổi giao diện).
 import { Dock } from './dock.ts';
-import { mimeOf, shouldSend, trackName, type DockView, type FromPage, type PlayState, type SentMark } from './logic.ts';
+import { mimeOf, projectFrom, shouldSend, trackName, type DockView, type FromPage, type PlayState, type SentMark } from './logic.ts';
 import { BL, REQUIRED_SERVICES } from './selectors.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -138,7 +138,7 @@ function tick() {
   // nhắc agent "trang còn sống" mỗi 2 s (agent tính connector theo tin này)
   if (now - lastReady > 2000) {
     lastReady = now;
-    post({ type: 'ready', studio, broken });
+    post({ type: 'ready', studio, broken, project: studio ? projectFrom(location.href, document.title) : null });
   }
   if (!inj || !studio) {
     dock.tick(false, null, null);

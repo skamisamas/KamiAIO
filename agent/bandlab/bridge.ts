@@ -17,6 +17,7 @@ import {
   type DockState,
   type PlayState,
   type WindowBounds,
+  type Project,
 } from './logic.ts';
 import { pageScript } from './bundle.ts' with { type: 'macro' };
 import { BL } from './selectors.ts';
@@ -34,6 +35,7 @@ export interface BridgeOptions {
   onTransport(state: PlayState): void;
   /** tên dịch vụ BandLab không thấy (BandLab đổi giao diện); [] = ổn */
   onBroken?(broken: string[]): void;
+  onProject?(project: Project | null): void;
   /** bấm trong Dock: gửi file thứ index / mở KamiAIO */
   onDock?(action: 'send' | 'open', index: number): void;
   log?(msg: string): void;
@@ -64,6 +66,8 @@ export class BandlabBridge {
   lastArgs: string[] = [];
   /** dịch vụ BandLab không thấy */
   broken: string[] = [];
+  /** project của tab Studio đang dùng */
+  project: Project | null = null;
 
   constructor(private o: BridgeOptions) {
     this.timer = setInterval(() => {
@@ -265,6 +269,8 @@ export class BandlabBridge {
       else if (m.broken.length) this.setBroken(m.broken);
       this.checkUp();
       if (m.studio && !was) void this.pushDock(sid);
+      if (this.best() === sid) this.setProject(m.project ?? null);
+      else if (!this.best()) this.setProject(null);
     } else if (m.type === 'dock') {
       this.o.onDock?.(m.action, m.action === 'send' ? m.index : -1);
     } else if (m.type === 'transport') {
@@ -291,8 +297,15 @@ export class BandlabBridge {
     const up = this.running && this.best() !== null;
     if (up !== this.up) {
       this.up = up;
+      if (!up) this.setProject(null);
       this.o.onConnected(up);
     }
+  }
+
+  private setProject(p: Project | null) {
+    if ((p?.id ?? '') === (this.project?.id ?? '') && (p?.name ?? '') === (this.project?.name ?? '')) return;
+    this.project = p;
+    this.o.onProject?.(p);
   }
 
   private setBroken(list: string[]) {

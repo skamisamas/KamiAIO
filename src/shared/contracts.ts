@@ -41,6 +41,8 @@ export interface ModuleManifest {
   guide?: string;
   /** module đưa gì lên KamiAIO Dock trong trang BandLab (sdk.dock) */
   dock?: { lines?: boolean; files?: boolean };
+  /** false = chỉ có trên kho (không cài sẵn trong bản cài) */
+  builtin?: boolean;
 }
 
 /** Mục trong kho module của host. */
@@ -94,6 +96,7 @@ export type WsMessage =
   | { type: 'dock'; state: unknown }
   /** agent → app: tên dịch vụ BandLab không thấy ([] = ổn) */
   | { type: 'bandlab'; broken: string[] }
+  | { type: 'project'; project: { id: string; name: string } | null }
   /** agent → app: người dùng bấm "Mở KamiAIO" trong Dock */
   | { type: 'focus' }
   /** agent → app: kết quả Send từ Dock */
