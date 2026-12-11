@@ -1,0 +1,19 @@
+{
+  "name": "kamiaio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun tools/build.ts",
+    "dev:host": "bun server/index.ts",
+    "dev:agent": "bun agent/index.ts",
+    "test": "bun test tests/unit",
+    "e2e": "bun tests/e2e/run.ts",
+    "gate": "node tools/pipeline/gate.mjs g0",
+    "bump": "bun tools/bump.ts"
+  },
+  "devDependencies": {
+    "bun-types": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}
