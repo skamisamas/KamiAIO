@@ -1,0 +1,67 @@
+# ==========================================================
+#  KamiAIO HOST — config.txt
+#  Copy this file to "config.txt" next to it and edit.
+#  config.txt holds secrets: NEVER commit it, never put it in a zip.
+#  Format:  key = value      (lines starting with # are comments)
+# ==========================================================
+
+# ---- Network ----
+port = 8787
+# Public address of this host (what users' apps connect to). Change domain here only.
+public_url = http://127.0.0.1:8787
+# Folder for database + published modules (relative to this file)
+data_dir = data
+
+# ---- Brand / menu (sent to every app) ----
+brand_name = KamiAIO
+support_url =
+announcement =
+# Menu order of modules: id:order (smaller = higher). Negative = hidden from menu.
+menu_order = karaoke:10
+# Modules every new account gets for free
+default_modules = karaoke
+
+# ---- App rules ----
+# How often apps check in (seconds) and how long they may stay offline before locking
+heartbeat_sec = 30
+offline_grace_sec = 90
+# Oldest app version allowed to log in
+min_app_version = 0.1.0
+# Session length (days) and how long a PIN unlock lasts (hours)
+session_days = 30
+pin_unlock_hours = 12
+# Wrong PIN tries before a temporary lock, and lock length (minutes)
+pin_max_fail = 5
+pin_lock_minutes = 15
+# Allow new registrations
+allow_register = yes
+
+# ---- Rate limit ----
+rate_limit_count = 40
+rate_limit_window_sec = 10
+auth_limit_per_min = 10
+
+# ---- Module prices (VND). 0 = free ----
+# module.<id>.price = 49000
+module.karaoke.price = 0
+
+# ---- Admin accounts (usernames, comma separated) ----
+admin_users =
+
+# ---- SePay (payments) — secrets! ----
+# Webhook auth — fill ONE (HMAC recommended). These are secrets.
+# HMAC-SHA256 secret (SePay sends X-SePay-Signature + X-SePay-Timestamp)
+sepay_webhook_secret =
+# or API key (SePay sends "Authorization: Apikey <key>")
+sepay_webhook_key =
+# Receiving bank account for VietQR
+sepay_bank =
+sepay_account_number =
+sepay_account_name =
+# Payment code = prefix + digits. MUST match "Cấu trúc mã thanh toán" on my.sepay.vn
+# (prefix 2-5 letters, type "Số nguyên", length = order_digits)
+order_prefix = KAMI
+order_digits = 8
+# Text some banks require before the code (VietinBank personal: SEVQR). Usually empty.
+sepay_des_prefix =
+order_expire_minutes = 30
