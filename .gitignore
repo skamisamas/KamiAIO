@@ -11,3 +11,7 @@ tools/bandlab-sim/.cache/
 # bản dump BandLab (dữ liệu tài khoản của chủ) không bao giờ vào repo
 bandlab-dump/
 *.bandlab.com.zip
+# Godot
+app/.godot/
+*.import
+tests/godot/out/

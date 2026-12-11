@@ -16,7 +16,7 @@ export interface InstalledModule {
 export function validManifest(m: unknown): m is ModuleManifest {
   const x = m as ModuleManifest;
   return (
-    !!x && isValidModuleId(x.id) && isValidVersion(x.version) && typeof x.entry === 'string' && /^[\w./-]+\.js$/.test(x.entry) &&
+    !!x && isValidModuleId(x.id) && isValidVersion(x.version) && typeof x.entry === 'string' && /^[\w./-]+\.gd$/.test(x.entry) &&
     !x.entry.includes('..') && Array.isArray(x.menu) && typeof x.name === 'string'
   );
 }

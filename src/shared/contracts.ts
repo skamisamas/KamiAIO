@@ -31,7 +31,7 @@ export interface ModuleManifest {
   description: string;
   /** tên icon trong bộ asset */
   icon: string;
-  /** file js (ESM) trong thư mục module */
+  /** file GDScript (main.gd) trong thư mục module: func activate(sdk) -> {route: Callable} */
   entry: string;
   minApp: string;
   menu: ModuleMenuEntry[];

@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { cfgBool, cfgInt, cfgStr, parseConfig, setConfigLine } from '../src/shared/configtxt.ts';
+import { cfgInt, cfgStr, parseConfig, setConfigLine } from '../src/shared/configtxt.ts';
 import { DEFAULT_HOST_URL } from './build-info.ts';
 
 export interface AgentConfig {
@@ -16,7 +16,6 @@ export interface AgentConfig {
   port: number;
   hostUrl: string;
   lang: string;
-  openBrowser: boolean;
   browser: string;
   ffmpegPath: string;
   audioSampleRate: number;
@@ -32,11 +31,11 @@ export function documentsDir(): string {
   return home;
 }
 
-/** Thư mục cài đặt: cạnh file exe (bản build) hoặc dist/ trong repo (dev). */
+/** Thư mục cài đặt: cạnh KamiAIO-agent.exe (bản build) hoặc dist/KamiAIO trong repo (dev). */
 export function findInstallDir(): string {
   if (process.env.KAMI_INSTALL_DIR) return resolve(process.env.KAMI_INSTALL_DIR);
   const exeDir = dirname(process.execPath);
-  if (existsSync(join(exeDir, 'app', 'index.html'))) return exeDir;
+  if (existsSync(join(exeDir, 'lang', 'en.json'))) return exeDir;
   const repoDist = resolve(dirname(new URL(import.meta.url).pathname), '..', 'dist', 'KamiAIO');
   return repoDist;
 }
@@ -62,7 +61,6 @@ export function loadAgentConfig(): AgentConfig {
     port: cfgInt(m, 'port', 17321, 1024, 65535),
     hostUrl: (process.env.KAMI_HOST_URL || cfgStr(m, 'host_url', '') || DEFAULT_HOST_URL).replace(/\/+$/, ''),
     lang: cfgStr(m, 'lang', 'en').toLowerCase(),
-    openBrowser: process.env.KAMI_NO_BROWSER ? false : cfgBool(m, 'open_browser', true),
     browser: cfgStr(m, 'browser', 'default'),
     ffmpegPath: ff || (existsSync(bundledFfmpeg) ? bundledFfmpeg : 'ffmpeg'),
     audioSampleRate: cfgInt(m, 'audio_sample_rate', 48000, 8000, 192000),

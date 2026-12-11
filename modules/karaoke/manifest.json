@@ -1,11 +1,11 @@
 {
   "id": "karaoke",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "karaoke.name",
   "description": "karaoke.description",
   "icon": "mic",
-  "entry": "index.js",
-  "minApp": "0.2.0",
+  "entry": "main.gd",
+  "minApp": "0.3.0",
   "menu": [
     { "section": "main", "order": 10, "label": "karaoke.menu", "route": "home" }
   ],

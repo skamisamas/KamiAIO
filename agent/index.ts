@@ -1,7 +1,8 @@
-// KamiAIO agent — chương trình chạy trên máy người dùng (đóng thành KamiAIO.exe).
-// Phục vụ giao diện app, module, ngôn ngữ; giữ kết nối host; quản lý file; chạy ffmpeg; WebSocket cho plugin.
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
-import { extname, join, normalize, sep } from 'node:path';
+// KamiAIO agent — tiến trình chạy ngầm cạnh app KamiAIO.exe (đóng thành KamiAIO-agent.exe).
+// API cho app: tài khoản (giữ token, chuyển tiếp lên host), module, ngôn ngữ, ffmpeg, WebSocket nguồn thời gian,
+// cầu nối BandLab (mở trình duyệt thật + tiêm script qua CDP, xem bandlab/).
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
+import { join, normalize } from 'node:path';
 import type { ServerWebSocket } from 'bun';
 import type { AgentStatus, WsMessage } from '../src/shared/contracts.ts';
 import { VERSION } from '../src/shared/app-version.ts';
@@ -9,13 +10,14 @@ import { safeName } from '../src/shared/validate.ts';
 import { isValidModuleId } from '../src/shared/version.ts';
 import { loadAgentConfig, saveConfigValue, type AgentConfig } from './config.ts';
 import { HostLink, sessionFilePath } from './hostlink.ts';
-import { FileSpace, serveFile } from './files.ts';
+import { FileSpace } from './files.ts';
 import { Jobs } from './jobs.ts';
 import { extractAudio, ffmpegAvailable } from './ffmpeg.ts';
 import { ModuleStore } from './modules.ts';
 import { LangStore } from './lang.ts';
-import { openFolder, openUrl } from './open.ts';
-import { Tickets, parseFileReadUrl } from './tickets.ts';
+import { openFolder } from './open.ts';
+import { BandlabBridge } from './bandlab/bridge.ts';
+import { CONNECTOR_NAME } from './bandlab/logic.ts';
 
 interface WsData {
   role: 'ui' | 'connector' | 'unknown';
@@ -41,6 +43,7 @@ export interface AgentHandle {
   url: string;
   stop(): void;
   cfg: AgentConfig;
+  bandlab: BandlabBridge;
 }
 
 export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
@@ -75,7 +78,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
   }
 
   const host = new HostLink(hostUrl, sessionFilePath(cfg.homeDir));
-  const modules = new ModuleStore(join(cfg.installDir, 'app', 'modules'), join(cfg.homeDir, 'modules'), join(kamiDir, 'modules.json'));
+  const modules = new ModuleStore(join(cfg.installDir, 'modules'), join(cfg.homeDir, 'modules'), join(kamiDir, 'modules.json'));
   const langs = new LangStore(join(cfg.installDir, 'lang'), join(cfg.homeDir, 'lang'), () =>
     modules.list(host.state.owned).map((m) => join(m.dir, 'lang')),
   );
@@ -92,35 +95,53 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     const s = JSON.stringify(msg);
     for (const ws of sockets) if (role === 'all' || ws.data.role === role) ws.send(s);
   };
-  const connectorList = () => [...sockets].filter((w) => w.data.role === 'connector').map((w) => ({ name: w.data.name, since: w.data.since }));
   const jobs = new Jobs((job) => broadcast({ type: 'job', job }));
-  const tickets = new Tickets();
+  const bandlab = new BandlabBridge({
+    profileDir: join(kamiDir, 'browser'),
+    browser: cfg.browser,
+    extraArgs: (process.env.KAMI_BROWSER_ARGS ?? '').split('\n').map((x) => x.trim()).filter(Boolean),
+    onConnected: () => broadcast({ type: 'connectors', list: connectorList() }),
+    onTransport: (st) => broadcast({ type: 'transport', state: { ...st, source: CONNECTOR_NAME, sentAt: Date.now() } }),
+    log: (m) => console.log(m),
+  });
+  const bandlabSince = { at: 0 };
+  const connectorList = () => {
+    const list = [...sockets].filter((w) => w.data.role === 'connector').map((w) => ({ name: w.data.name, since: w.data.since }));
+    if (bandlab.connected) list.unshift({ name: CONNECTOR_NAME, since: (bandlabSince.at ||= Date.now()) });
+    else bandlabSince.at = 0;
+    return list;
+  };
   /** id lệnh → socket UI đã gửi (để trả kết quả đúng chỗ) */
   const waiting = new Map<string, { ws: ServerWebSocket<WsData>; at: number }>();
-  const extensionDir = join(cfg.installDir, 'extension');
   const replyResult = (ws: ServerWebSocket<WsData>, id: string | undefined, ok: boolean, error?: string) => {
-    if (id) ws.send(JSON.stringify({ type: 'result', id, ok, error } satisfies WsMessage));
+    if (id && sockets.has(ws)) ws.send(JSON.stringify({ type: 'result', id, ok, error } satisfies WsMessage));
   };
-  /** Lệnh từ UI → connector. url file của module được đổi thành vé /dl/ (plugin không đọc được file khác). */
-  const relayCommand = (from: ServerWebSocket<WsData>, msg: Extract<WsMessage, { type: 'command' }>, port: number) => {
+  /** Lệnh từ app → connector. BandLab: agent tự đọc file (chỉ trong thư mục của module) rồi đưa vào trang. */
+  const relayCommand = async (from: ServerWebSocket<WsData>, msg: Extract<WsMessage, { type: 'command' }>) => {
+    const id = msg.id ?? `c${Date.now().toString(36)}`;
+    if (msg.target === CONNECTOR_NAME) {
+      const a = (msg.args && typeof msg.args === 'object' ? msg.args : {}) as Record<string, unknown>;
+      let file: Uint8Array | undefined;
+      let args: Record<string, unknown> = a;
+      if (msg.command === 'importFile') {
+        if (ready()) return replyResult(from, msg.id, false, 'err.unauthorized');
+        const fs = space(String(a.module ?? ''));
+        const abs = fs?.resolve(String(a.path ?? ''));
+        if (!abs || !existsSync(abs) || statSync(abs).isDirectory()) return replyResult(from, msg.id, false, 'err.notFound');
+        file = new Uint8Array(await Bun.file(abs).arrayBuffer());
+        args = { name: String(a.name ?? abs.split(/[\\/]/).pop() ?? 'audio.wav'), time: Math.max(0, Number(a.time) || 0) };
+      }
+      const r = await bandlab.command(id, msg.command, args, file);
+      return replyResult(from, msg.id, r.ok, r.error);
+    }
     const targets = [...sockets].filter((s) => s.data.role === 'connector' && s.data.name === msg.target);
     if (!targets.length) return replyResult(from, msg.id, false, 'err.noConnector');
-    let args = msg.args;
-    if (args && typeof args === 'object' && 'url' in args) {
-      const f = parseFileReadUrl((args as { url: unknown }).url);
-      const fs = f && !ready() ? space(f.mod) : null;
-      const abs = f && fs ? fs.resolve(f.path) : null;
-      if (!abs || !existsSync(abs) || statSync(abs).isDirectory()) return replyResult(from, msg.id, false, 'err.notFound');
-      const name = abs.split(/[\\/]/).pop() ?? 'file';
-      args = { ...(args as object), url: `http://127.0.0.1:${port}/dl/${tickets.issue(abs, name)}` };
-    }
     if (msg.id) {
       const now = Date.now();
       for (const [k, v] of waiting) if (now - v.at > 10 * 60_000) waiting.delete(k);
       waiting.set(msg.id, { ws: from, at: now });
     }
-    // gửi cho connector mới nhất (một tab BandLab đang mở)
-    targets.at(-1)!.send(JSON.stringify({ ...msg, args } satisfies WsMessage));
+    targets.at(-1)!.send(JSON.stringify(msg satisfies WsMessage));
   };
   host.onChange(() => broadcast({ type: 'status', online: host.state.online }));
 
@@ -153,7 +174,6 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     return new FileSpace(cfg.dataDir, mod);
   };
 
-  const appDir = join(cfg.installDir, 'app');
   const allowedHosts = (port: number) => new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 
   async function handleApi(req: Request, url: URL, port: number): Promise<Response> {
@@ -190,14 +210,10 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     if (lm && method === 'GET') return json(langs.dict(lm[1]!.toLowerCase()));
 
     if (p === '/api/settings' && method === 'POST') {
-      const b = await body<{ lang?: string; openBrowser?: boolean }>(req);
+      const b = await body<{ lang?: string }>(req);
       if (typeof b.lang === 'string' && langs.list().some((l) => l.code === b.lang)) {
         cfg.lang = b.lang;
         saveConfigValue(cfg, 'lang', b.lang);
-      }
-      if (typeof b.openBrowser === 'boolean') {
-        cfg.openBrowser = b.openBrowser;
-        saveConfigValue(cfg, 'open_browser', b.openBrowser ? 'yes' : 'no');
       }
       return json({ ok: true });
     }
@@ -242,7 +258,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
           source: m.source,
           enabled: m.enabled,
           allowed: m.allowed,
-          base: `/modules/${m.manifest.id}/`,
+          dir: m.dir,
         })),
       );
     }
@@ -291,55 +307,6 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
       return json(r.body, r.status || 503);
     }
 
-    // ---- file theo module ----
-    const fm = p.match(/^\/api\/files\/([a-z][a-z0-9-]{1,31})\/(list|read|write|mkdir|delete|rename|open|unique)$/);
-    if (fm) {
-      const nr = ready();
-      if (nr) return nr;
-      const fs = space(fm[1]!);
-      if (!fs) return err(403, 'forbidden', 'err.forbidden');
-      fs.ensure();
-      const rel = url.searchParams.get('path') ?? '';
-      switch (fm[2]) {
-        case 'list': {
-          const l = fs.list(rel);
-          return l ? json({ root: fs.root, entries: l }) : err(400, 'bad_path');
-        }
-        case 'read': {
-          const abs = fs.resolve(rel);
-          if (!abs || !existsSync(abs) || statSync(abs).isDirectory()) return err(404, 'not_found');
-          return serveFile(abs, req);
-        }
-        case 'write': {
-          if (method !== 'PUT' && method !== 'POST') return err(405, 'method');
-          const abs = fs.resolve(rel);
-          if (!abs || abs === fs.root) return err(400, 'bad_path');
-          const len = Number(req.headers.get('content-length') ?? '0');
-          if (len > 8 * 1024 ** 3) return err(413, 'too_large');
-          mkdirSync(join(abs, '..'), { recursive: true });
-          const n = await Bun.write(abs, new Response(req.body));
-          return json({ ok: true, path: fs.rel(abs), size: n });
-        }
-        case 'mkdir': {
-          const abs = fs.mkdir(rel);
-          return abs ? json({ ok: true, path: fs.rel(abs) }) : err(400, 'bad_path');
-        }
-        case 'delete':
-          return json({ ok: fs.remove(rel) });
-        case 'rename':
-          return json({ ok: fs.rename(rel, url.searchParams.get('to') ?? '') });
-        case 'unique':
-          return json({ name: fs.uniqueName(rel, url.searchParams.get('name') ?? 'untitled') });
-        case 'open': {
-          const abs = fs.resolve(rel);
-          if (!abs) return err(400, 'bad_path');
-          mkdirSync(abs, { recursive: true });
-          openFolder(abs);
-          return json({ ok: true, folder: abs });
-        }
-      }
-    }
-
     // ---- công cụ ----
     if (p === '/api/tools/extract-audio' && method === 'POST') {
       const nr = ready();
@@ -370,25 +337,18 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     if (jm) return jobs.get(jm[1]!) ? json(jobs.get(jm[1]!)) : err(404, 'not_found');
 
     if (p === '/api/connectors') return json(connectorList());
-    if (p === '/api/extension' && method === 'GET') return json({ path: extensionDir, exists: existsSync(join(extensionDir, 'manifest.json')) });
-    if (p === '/api/extension/open' && method === 'POST') {
-      if (!existsSync(extensionDir)) return err(404, 'not_found');
-      openFolder(extensionDir);
-      return json({ ok: true });
+
+    // ---- BandLab (trình duyệt thật của máy, tiêm script qua CDP) ----
+    if (p === '/api/bandlab' && method === 'GET') return json({ running: bandlab.running, connected: bandlab.connected, browser: bandlab.browserName });
+    if (p === '/api/bandlab/open' && method === 'POST') {
+      const nr = ready();
+      if (nr) return nr;
+      const r = await bandlab.open();
+      return r.ok ? json(r) : err(503, 'bandlab', r.error ?? 'err.server');
     }
+
     void port;
     return err(404, 'not_found');
-  }
-
-  const MIME: Record<string, string> = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.json': 'application/json' };
-
-  function serveStatic(root: string, rel: string): Response | null {
-    const clean = normalize(decodeURIComponent(rel)).replace(/^([/\\])+/, '');
-    if (clean.startsWith('..') || clean.includes(`..${sep}`)) return null;
-    const abs = join(root, clean);
-    if (!abs.startsWith(root) || !existsSync(abs) || statSync(abs).isDirectory()) return null;
-    const type = MIME[extname(abs)];
-    return new Response(Bun.file(abs), { headers: type ? { 'content-type': type, 'cache-control': 'no-cache' } : { 'cache-control': 'no-cache' } });
   }
 
   const server = Bun.serve<WsData, never>({
@@ -403,20 +363,10 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
       if (!allowedHosts(port!).has(req.headers.get('host') ?? '')) return new Response('bad host', { status: 421 });
       const origin = req.headers.get('origin');
       const sameOrigin = !origin || origin === `http://127.0.0.1:${port}` || origin === `http://localhost:${port}`;
-      const extOrigin = !!origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin);
 
-      // vé tải file cho plugin (xem tickets.ts)
-      const dl = url.pathname.match(/^\/dl\/([A-Za-z0-9_-]{43})$/);
-      if (dl && req.method === 'GET') {
-        const tk = tickets.take(dl[1]!);
-        if (!tk || !existsSync(tk.abs)) return new Response('gone', { status: 410 });
-        const r = serveFile(tk.abs, new Request(req.url));
-        r.headers.set('content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(tk.name)}`);
-        r.headers.set('cache-control', 'no-store');
-        return r;
-      }
       if (url.pathname === '/ws') {
-        if (!sameOrigin && !extOrigin) return new Response('forbidden', { status: 403 });
+        // trang web lạ (kể cả BandLab) không được nối; app KamiAIO nối không có Origin
+        if (!sameOrigin) return new Response('forbidden', { status: 403 });
         return srv.upgrade(req, { data: { role: 'unknown', name: '', since: Date.now() } }) ? undefined : new Response('upgrade failed', { status: 400 });
       }
       if (url.pathname.startsWith('/api/')) {
@@ -428,14 +378,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
           return err(500, 'server_error', 'err.server');
         }
       }
-      const mod = url.pathname.match(/^\/modules\/([a-z][a-z0-9-]{1,31})\/(.+)$/);
-      if (mod) {
-        const m = modules.get(mod[1]!, host.state.owned);
-        if (!m || !m.allowed) return new Response('not found', { status: 404 });
-        return serveStatic(m.dir, mod[2]!) ?? new Response('not found', { status: 404 });
-      }
-      if (req.method !== 'GET') return new Response('method', { status: 405 });
-      return serveStatic(appDir, url.pathname === '/' ? 'index.html' : url.pathname) ?? serveStatic(appDir, 'index.html') ?? new Response('KamiAIO UI missing', { status: 500 });
+      return new Response('not found', { status: 404 });
     },
     websocket: {
       open(ws) {
@@ -462,13 +405,13 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
         }
         if (msg.type === 'command' && ws.data.role === 'ui') {
           // lệnh từ module gửi tới plugin (vd: nhập file vào BandLab)
-          relayCommand(ws, msg, server.port!);
+          void relayCommand(ws, msg);
           return;
         }
         if (msg.type === 'result' && ws.data.role === 'connector' && typeof msg.id === 'string') {
           const w = waiting.get(msg.id);
           waiting.delete(msg.id);
-          if (w && sockets.has(w.ws)) w.ws.send(JSON.stringify({ type: 'result', id: msg.id, ok: !!msg.ok, error: typeof msg.error === 'string' ? msg.error.slice(0, 300) : undefined } satisfies WsMessage));
+          if (w) replyResult(w.ws, msg.id, !!msg.ok, typeof msg.error === 'string' ? msg.error.slice(0, 300) : undefined);
           return;
         }
         if (msg.type === 'ping') ws.send(JSON.stringify({ type: 'ping' } satisfies WsMessage));
@@ -487,7 +430,9 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     port: server.port!,
     url,
     cfg,
+    bandlab,
     stop() {
+      bandlab.stop();
       host.stop();
       server.stop(true);
       embeddedStop?.();
@@ -506,17 +451,36 @@ async function existingInstance(port: number): Promise<boolean> {
   }
 }
 
+/** Chạy dưới app desktop: app tắt (kể cả bị tắt ngang) thì agent cũng tắt. */
+function watchParent(pid: number) {
+  setInterval(() => {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      process.exit(0);
+    }
+  }, 2000).unref?.();
+}
+
+/** Chế độ app: ghi địa chỉ agent ra file KAMI_URL_FILE (app Godot đọc file này). */
+function announce(url: string) {
+  console.log(`KAMI_URL=${url}`);
+  const f = process.env.KAMI_URL_FILE;
+  if (f) writeFileSync(f, url);
+}
+
 if (import.meta.main) {
   const cfg = loadAgentConfig();
   if (await existingInstance(cfg.port)) {
-    console.log('[agent] already running — opening browser');
-    openUrl(`http://127.0.0.1:${cfg.port}/`, cfg.browser);
+    announce(`http://127.0.0.1:${cfg.port}/`);
+    console.log('[agent] already running');
     process.exit(0);
   }
   try {
     const a = await startAgent(cfg);
-    if (cfg.openBrowser) openUrl(a.url, cfg.browser);
-    void readFileSync;
+    announce(a.url);
+    const ppid = Number(process.env.KAMI_PARENT_PID);
+    if (ppid > 0) watchParent(ppid);
   } catch (e) {
     console.error('[agent] cannot start:', (e as Error).message);
     console.error(`Check "port" in ${cfg.configFile}`);
