@@ -1,0 +1,103 @@
+# Thư viện lái app trong e2e: tìm nút theo tên, bấm, gõ, chờ, chụp ảnh. Dùng bởi e2e.gd.
+extends Node
+
+var main: Control
+var out_dir := ""
+var problems: Array[String] = []
+var shots := 0
+
+func setup() -> void:
+	main = get_meta("main")
+	# Chế độ tiết kiệm CPU chỉ vẽ khi có thay đổi → frame_post_draw có thể không bao giờ tới khi chụp ảnh.
+	OS.low_processor_usage_mode = false
+	out_dir = OS.get_environment("KAMI_SHOTS")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+
+func check(ok: bool, what: String) -> void:
+	print(("ok   " if ok else "FAIL ") + what)
+	if not ok:
+		problems.append(what)
+
+func wait(sec: float) -> void:
+	await get_tree().create_timer(sec).timeout
+
+func frames(n := 3) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func find(name: String, root: Node = null) -> Node:
+	var r := root if root else get_tree().root
+	return r.find_child(name, true, false)
+
+## Chờ tới khi có node tên name (tối đa sec giây).
+func wait_for(name: String, sec := 15.0) -> Node:
+	var end := Time.get_ticks_msec() + int(sec * 1000)
+	while Time.get_ticks_msec() < end:
+		var n := find(name)
+		if n and (not (n is CanvasItem) or (n as CanvasItem).is_visible_in_tree()):
+			return n
+		await get_tree().create_timer(0.1).timeout
+	check(false, "found " + name)
+	return null
+
+## Chờ tới khi có Label chứa chữ text.
+func wait_text(text: String, sec := 15.0) -> bool:
+	var end := Time.get_ticks_msec() + int(sec * 1000)
+	while Time.get_ticks_msec() < end:
+		if _has_text(get_tree().root, text):
+			return true
+		await get_tree().create_timer(0.1).timeout
+	check(false, "text visible: " + text)
+	return false
+
+func _has_text(n: Node, text: String) -> bool:
+	if (n is Label or n is Button) and n.text.contains(text) and (n as CanvasItem).is_visible_in_tree():
+		return true
+	for c in n.get_children():
+		if _has_text(c, text):
+			return true
+	return false
+
+func click(name: String) -> void:
+	var b := await wait_for(name) as BaseButton
+	if b:
+		check(not b.disabled, "button enabled: " + name)
+		b.pressed.emit()
+		await frames()
+
+func type_in(name: String, text: String) -> void:
+	var e := await wait_for(name)
+	if e is LineEdit:
+		e.text = text
+		e.text_changed.emit(text)
+	elif e is TextEdit:
+		e.text = text
+		e.text_changed.emit()
+	await frames(1)
+
+func shot(name: String) -> void:
+	await wait(0.35)
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(out_dir.path_join("%s.png" % name))
+	shots += 1
+	_check_overflow(get_tree().root, name)
+
+## Chữ tràn: Label (không tự xuống dòng) rộng hơn khung cha đang cắt nội dung.
+func _check_overflow(n: Node, shot_name: String) -> void:
+	if n is Button and (n as Control).is_visible_in_tree():
+		var b := n as Button
+		var need := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
+		if b.text != "" and need > b.size.x - 8 and b.clip_text:
+			problems.append("%s: button text clipped: %s" % [shot_name, b.text])
+		if b.size.y < 36 and b.text != "":
+			problems.append("%s: button too small (%d px): %s" % [shot_name, b.size.y, b.text])
+	for c in n.get_children():
+		_check_overflow(c, shot_name)
+
+func finish() -> void:
+	var f := FileAccess.open(out_dir.path_join("result.txt"), FileAccess.WRITE)
+	f.store_string("\n".join(problems) if problems.size() else "OK")
+	f.close()
+	print("e2e done: %d shots, %d problems" % [shots, problems.size()])
+	get_tree().quit(1 if problems.size() else 0)

@@ -1,5 +1,5 @@
 // Kiểm i18n: mọi khoá chữ dùng trong code phải có trong lang/en.json (app) hoặc modules/<id>/lang/en.json.
-// Cũng báo chữ cứng đáng ngờ (textContent = 'Chữ', innerHTML).
+// Quét TypeScript (agent, server, shared) và GDScript (app/, modules/). Cũng báo chữ cứng đáng ngờ (.text = "Chữ").
 // Chạy: bun tools/check-i18n.ts   (thoát mã 1 nếu thiếu)
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -13,7 +13,7 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
     if (statSync(p).isDirectory()) walk(p, out);
-    else if (/\.ts$/.test(f)) out.push(p);
+    else if (/\.(ts|gd)$/.test(f) && f !== '.godot') out.push(p);
   }
   return out;
 }
@@ -27,7 +27,7 @@ export function checkI18n(): { missing: string[]; hardcoded: string[]; unused: s
     if (existsSync(f)) dicts[id] = flatten(JSON.parse(readFileSync(f, 'utf8')));
   }
   const all = Object.assign({}, ...Object.values(dicts)) as Record<string, string>;
-  const files = [...walk(join(ROOT, 'src')), ...walk(join(ROOT, 'modules')), ...walk(join(ROOT, 'server')), ...walk(join(ROOT, 'agent'))];
+  const files = [...walk(join(ROOT, 'src')), ...walk(join(ROOT, 'app')).filter((f) => !f.includes('.godot')), ...walk(join(ROOT, 'modules')), ...walk(join(ROOT, 'server')), ...walk(join(ROOT, 'agent'))];
   const namespaces = new Set([...NS, ...Object.keys(dicts).filter((k) => k !== 'app')]);
   const used = new Set<string>();
   const missing: string[] = [];
@@ -38,15 +38,14 @@ export function checkI18n(): { missing: string[]; hardcoded: string[]; unused: s
     for (const m of src.matchAll(/['"`]([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)+)['"`]/g)) {
       const key = m[1]!;
       if (!namespaces.has(key.split('.')[0]!)) continue;
-      if (/\.(ts|js|json|png|mp3|wav|txt|lrc|srt|html|css)$/.test(key)) continue;
+      if (/\.(ts|js|gd|json|png|mp3|wav|ogg|ogv|txt|lrc|srt|html|css|cfg)$/.test(key)) continue;
       // tiền tố động: 'menu.section.' + x, `err.${code}` → bỏ qua
       if (key.endsWith('.')) continue;
       used.add(key);
       if (!(key in all)) missing.push(`${rel}: ${key}`);
     }
-    if (rel.startsWith('src/') || rel.startsWith('modules/')) {
-      for (const m of src.matchAll(/\.(textContent|innerText)\s*=\s*['"`]([^'"`]*[A-Za-z]{2,}[^'"`]*)['"`]/g)) if (!/[{};]/.test(m[2]!)) hardcoded.push(`${rel}: ${m[2]}`);
-      if (/\.innerHTML\s*=/.test(src)) hardcoded.push(`${rel}: innerHTML`);
+    if (rel.endsWith('.gd') && !rel.includes('tests')) {
+      for (const m of src.matchAll(/\.(text|tooltip_text)\s*=\s*"([^"]*[A-Za-z]{3,} [A-Za-z]{2,}[^"]*)"/g)) hardcoded.push(`${rel}: ${m[2]}`);
     }
   }
   // khoá động hợp lệ

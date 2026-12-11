@@ -13,7 +13,7 @@
     "yes": "Yes"
   },
   "err": {
-    "agentDown": "The KamiAIO app on this computer is not running. Start KamiAIO.exe again, then reload this page.",
+    "agentDown": "The KamiAIO background service is not running. Close KamiAIO and open it again.",
     "appOutdated": "This version of KamiAIO is too old. Download the newest version to continue.",
     "forbidden": "You are not allowed to do that.",
     "moduleNotFound": "That module could not be found.",
@@ -32,9 +32,12 @@
     "too_large": "The file is too large.",
     "invalid": "Some fields are not valid.",
     "error": "Something went wrong. Please try again.",
-    "noConnector": "The browser plugin is not connected. Open BandLab Studio in Chrome, Edge or Cốc Cốc with the KamiAIO Connector installed.",
+    "noConnector": "BandLab is not connected. Press BandLab at the top of KamiAIO, sign in and open a project in BandLab Studio.",
     "notFound": "That file could not be found.",
-    "timeout": "No answer in time. Please try again."
+    "timeout": "No answer in time. Please try again.",
+    "agentStart": "KamiAIO could not start its background service (KamiAIO-agent.exe). Reinstall KamiAIO, or check that your antivirus did not block it.",
+    "noBrowser": "No supported browser found. Install Google Chrome, Microsoft Edge or Cốc Cốc, or set its path in config.txt (browser = …).",
+    "browserStart": "The browser for BandLab did not start. Close any window KamiAIO opened before and try again."
   },
   "auth": {
     "welcome": "Welcome to KamiAIO",
@@ -81,14 +84,15 @@
   },
   "setup": {
     "title": "Welcome! Let's set up KamiAIO",
-    "intro": "KamiAIO runs on your computer and opens in your browser (Chrome, Edge or Cốc Cốc). Pick your language and the folder where KamiAIO keeps your songs, lyrics and audio files. You can change both later in Settings.",
+    "intro": "KamiAIO runs on your computer. Pick your language and the folder where KamiAIO keeps your songs, lyrics and audio files. You can change both later in Settings.",
     "language": "Language",
     "folder": "Data folder",
     "folderHint": "Default: Documents/KamiAIO. Each module gets its own sub-folder here (for example Karaoke). Files you drag into BandLab come from this folder.",
     "start": "Start",
     "err": {
       "folder": "This folder cannot be used. Pick a folder you can write to."
-    }
+    },
+    "browse": "Choose folder"
   },
   "offline": {
     "title": "You are offline",
@@ -99,7 +103,9 @@
   "shell": {
     "lock": "Lock (ask for PIN)",
     "online": "Online",
-    "offline": "Offline"
+    "offline": "Offline",
+    "bandlab": "BandLab",
+    "bandlabHint": "Open BandLab in its own browser window, connected to KamiAIO"
   },
   "menu": {
     "home": "Home",
@@ -174,22 +180,6 @@
     "dataDir": "Data folder",
     "ffmpeg": "Audio tool (ffmpeg)",
     "configHint": "Advanced options (port, browser, audio quality, ffmpeg path) are in config.txt inside the data folder. Restart KamiAIO after editing it.",
-    "pluginTitle": "BandLab plugin",
-    "pluginOn": "Connected: BandLab Studio is open.",
-    "pluginOff": "Not connected. Install the plugin, then open BandLab Studio.",
-    "pluginFolder": "Plugin folder",
-    "pluginOpen": "Open plugin folder",
-    "pluginGuide": [
-      "The KamiAIO Connector plugin lets karaoke follow BandLab's playhead and lets KamiAIO put audio files straight into your BandLab project.",
-      "# Install (once)",
-      "- Press Open plugin folder below. Keep that window open.",
-      "- In Chrome go to chrome://extensions (Edge: edge://extensions, Cốc Cốc: coccoc://extensions).",
-      "- Turn on Developer mode, press Load unpacked and choose the extension folder.",
-      "# Use",
-      "- Keep KamiAIO running and open BandLab Studio. The dot above turns green.",
-      "- Click the plugin's K icon in the browser toolbar to see its status. If you changed port in config.txt, enter the same port there.",
-      "- After updating KamiAIO, press the reload arrow on the plugin card in the extensions page."
-    ],
     "accountTitle": "Account",
     "changePassword": "Change password",
     "oldPassword": "Current password",
@@ -197,7 +187,18 @@
     "changePin": "Change PIN",
     "aboutTitle": "About",
     "host": "Server",
-    "credits": "UI art: FullAsset pack. Sound effects: Sounds pack."
+    "credits": "UI art: FullAsset pack. Sound effects: Sounds pack.",
+    "bandlabTitle": "BandLab",
+    "bandlabOn": "Connected: BandLab Studio is open.",
+    "bandlabOff": "Not connected.",
+    "bandlabOpen": "Open BandLab",
+    "bandlabGuide": [
+      "KamiAIO opens BandLab in its own window of your browser (Chrome, Edge or Cốc Cốc) and connects to it. Nothing to install.",
+      "- Press Open BandLab (or BandLab at the top). The first time, sign in to BandLab in that window — KamiAIO remembers it.",
+      "- Open a project in Studio. The dot turns green when KamiAIO is connected.",
+      "- Karaoke then follows BandLab's playhead, and Send to BandLab puts audio straight into your project as a new track.",
+      "- Keep using that window for BandLab. Your normal browser window is not connected."
+    ]
   },
   "modules": {
     "err": {
