@@ -107,7 +107,9 @@
         "- Drag the .wav file onto the BandLab Studio timeline.",
         "- If you drop it somewhere other than 0:00, set that position in Song start on the BandLab timeline below.",
         "Only import videos you have the right to use. KamiAIO keeps all files on your own computer."
-      ]
+      ],
+      "sending": "Sending the audio to BandLab…",
+      "sendFailed": "BandLab did not take the file: {reason}"
     },
     "display": {
       "open": "Show lyrics",
@@ -143,7 +145,8 @@
       "volume": "Volume",
       "local": "Local audio",
       "noPlugin": "BandLab plugin not connected — using local audio.",
-      "controlInSource": "Use the play button in BandLab to control playback."
+      "controlInSource": "Use the play button in BandLab to control playback.",
+      "playRemote": "Play / pause in BandLab"
     },
     "import": {
       "uploading": "Copying file…",

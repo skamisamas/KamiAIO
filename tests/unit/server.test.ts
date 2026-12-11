@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { loadServerConfig } from '../../server/config.ts';
 import { createApp, handleRequest } from '../../server/index.ts';
 import type { App } from '../../server/http.ts';
+import { VERSION } from '../../src/shared/app-version.ts';
 
 let app: App;
 let clock = 1_700_000_000_000;
@@ -38,7 +39,7 @@ async function call(method: string, path: string, body?: unknown, headers: Recor
     app,
     new Request(`http://h${path}`, {
       method,
-      headers: { 'content-type': 'application/json', 'x-app-version': '0.1.0', ...headers },
+      headers: { 'content-type': 'application/json', 'x-app-version': VERSION, ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
     ip ?? `10.0.0.${++ipN % 250}`,
@@ -64,7 +65,7 @@ describe('auth', () => {
     expect(r.body.token).toMatch(/^[a-f0-9]{64}$/);
     expect(r.body.owned).toEqual(['karaoke']);
     expect(r.body.unlocked).toBe(true);
-    expect(r.res.headers.get('x-app-version')).toBe('0.1.0');
+    expect(r.res.headers.get('x-app-version')).toBe(VERSION);
   });
   test('register validates + rejects duplicates', async () => {
     expect((await call('POST', '/api/auth/register', { ...reg, pin: '123456' })).body.message).toBe('auth.err.pinWeak');
@@ -116,7 +117,7 @@ describe('auth', () => {
     expect((await call('POST', '/api/auth/change-pin', { password: 'abc12345', newPin: '582914' }, h)).status).toBe(200);
   });
   test('rejects outdated app', async () => {
-    app = makeApp({ min_app_version: '0.2.0' });
+    app = makeApp({ min_app_version: '99.0.0' });
     expect((await call('POST', '/api/auth/register', reg)).status).toBe(426);
   });
 });

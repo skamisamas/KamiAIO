@@ -7,6 +7,7 @@
 //   modules/<id>    → src/shared + file của chính nó (giao tiếp app qua KamiSDK)
 //   server          → src/shared + server
 //   agent           → src/shared + server (host thử chạy kèm) + agent
+//   extension       → src/shared + extension (plugin trình duyệt, không đụng app)
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
@@ -33,6 +34,7 @@ function layerOf(rel: string): string {
   if (m) return `module:${m[1]}`;
   if (rel.startsWith('server/')) return 'server';
   if (rel.startsWith('agent/')) return 'agent';
+  if (rel.startsWith('extension/')) return 'extension';
   if (rel.startsWith('tools/')) return 'tools';
   if (rel.startsWith('tests/')) return 'tests';
   return 'other';
@@ -48,12 +50,13 @@ function allowed(from: string, to: string): boolean {
   if (from.startsWith('module:')) return false;
   if (from === 'server') return false;
   if (from === 'agent') return to === 'server';
+  if (from === 'extension') return false;
   return true;
 }
 
 export function checkBoundaries(): string[] {
   const bad: string[] = [];
-  for (const file of [...walk(join(ROOT, 'src')), ...walk(join(ROOT, 'modules')), ...walk(join(ROOT, 'server')), ...walk(join(ROOT, 'agent'))]) {
+  for (const file of [...walk(join(ROOT, 'src')), ...walk(join(ROOT, 'modules')), ...walk(join(ROOT, 'server')), ...walk(join(ROOT, 'agent')), ...walk(join(ROOT, 'extension'))]) {
     const rel = relative(ROOT, file).split('\\').join('/');
     const from = layerOf(rel);
     const src = readFileSync(file, 'utf8');

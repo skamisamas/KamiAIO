@@ -6,7 +6,11 @@ import { api, ApiFail } from '../../app/api.ts';
 import { sfx } from '../../core/sfx.ts';
 
 function shell(children: (Node | null)[]): HTMLElement {
-  return h('div', { class: 'center-screen' }, panel([h('div', { class: 'auth-box' }, ...children)], 'wood'));
+  return h('div', { class: 'center-screen' }, h('div', { class: 'auth-stack' }, authLogo(), panel([h('div', { class: 'auth-box' }, ...children)], 'wood')));
+}
+
+export function authLogo(): HTMLElement {
+  return h('img', { class: 'auth-logo', attrs: { src: '/assets/ui/brand/logo-wide.png', alt: 'KamiAIO', draggable: 'false' } });
 }
 
 function title(key: string, ic: string): HTMLElement {

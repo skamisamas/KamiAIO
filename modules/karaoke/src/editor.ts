@@ -349,7 +349,30 @@ export function renderEditor(sdk: KamiSDK, el: HTMLElement, params: Record<strin
     const prog = sdk.ui.progress(0);
     const progLabel = h('p', { class: 'small' });
     const progBox = h('div', { class: 'col', style: 'display:none' }, progLabel, prog.el);
-    const bandlab = sdk.connectors.list().find((c) => c.toLowerCase().includes('bandlab'));
+    const bandlab = () => sdk.connectors.list().find((c) => c.toLowerCase().includes('bandlab'));
+    const sendBtn = button({
+      label: 'karaoke.media.sendBandlab', icon: 'plug', variant: 'white',
+      onClick: async () => {
+        const target = bandlab();
+        if (!target || !s.media.wav) return;
+        sendBtn.disabled = true;
+        sdk.ui.toast('karaoke.media.sending', 'info');
+        // tên file = tên bài → thành tên track trong BandLab
+        const name = `${s.title || folder}.wav`.replace(/[\\/:*?"<>|]+/g, ' ');
+        const r = await sdk.connectors.send(target, 'importFile', { url: sdk.files.url(`${folder}/${s.media.wav}`), name, time: Math.max(0, s.offsetMs / 1000) });
+        sendBtn.disabled = false;
+        if (r.ok) sdk.ui.toast('karaoke.media.sent', 'ok');
+        else if (r.error && /^err\.[a-zA-Z]+$/.test(r.error)) sdk.ui.toast(r.error, 'error');
+        else sdk.ui.toast('karaoke.media.sendFailed', 'error', { reason: r.error ?? '' });
+      },
+    });
+    const noPlugin = h('p', { class: 'small muted', i18n: 'karaoke.media.noPlugin' });
+    const syncPlugin = () => {
+      sendBtn.disabled = !bandlab() || !s.media.wav;
+      noPlugin.style.display = bandlab() ? 'none' : '';
+    };
+    syncPlugin();
+    const offSrc = sdk.transport.onSources(() => (sendBtn.isConnected ? syncPlugin() : offSrc()));
     const offset = sdk.ui.slider({
       label: 'karaoke.media.offset', min: -30000, max: 30000, step: 10, value: s.offsetMs, format: (v) => `${(v / 1000).toFixed(2)} s`,
       onInput: (v) => {
@@ -406,16 +429,9 @@ export function renderEditor(sdk: KamiSDK, el: HTMLElement, params: Record<strin
           sdk.ui.guide('karaoke.media.bandlabHelp'),
           h('div', { class: 'row' },
             button({ label: 'karaoke.media.openFolder', icon: 'folder', onClick: () => void sdk.files.openFolder(folder) }),
-            button({
-              label: 'karaoke.media.sendBandlab', icon: 'plug', variant: 'white', disabled: !bandlab || !s.media.wav,
-              onClick: () => {
-                if (!bandlab || !s.media.wav) return;
-                sdk.connectors.send(bandlab, 'importFile', { url: sdk.files.url(`${folder}/${s.media.wav}`), name: s.media.wav, time: s.offsetMs / 1000 });
-                sdk.ui.toast('karaoke.media.sent', 'ok');
-              },
-            }),
+            sendBtn,
           ),
-          !bandlab ? h('p', { class: 'small muted', i18n: 'karaoke.media.noPlugin' }) : null,
+          noPlugin,
           offset,
           h('p', { class: 'small muted', i18n: 'karaoke.media.offsetHelp' }),
         ),

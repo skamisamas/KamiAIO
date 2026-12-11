@@ -41,7 +41,7 @@ export function createPlayer(sdk: KamiSDK): PlayerHandle {
   const drawSources = () => {
     const list = sdk.transport.sources();
     srcSel.replaceChildren(
-      ...list.map((s) => h('option', { attrs: { value: s } }, s === 'local' ? sdk.t('karaoke.player.local') : s)),
+      ...list.map((s) => h('option', { attrs: { value: s } }, s === 'local' ? sdk.t('karaoke.player.local') : s === 'bandlab' ? 'BandLab' : s)),
     );
     if (!list.includes(sdk.transport.selected())) sdk.transport.select('local');
     srcSel.value = sdk.transport.selected();
@@ -57,6 +57,7 @@ export function createPlayer(sdk: KamiSDK): PlayerHandle {
   const updateControls = () => {
     const local = isLocal();
     playBtn.disabled = local && !hasMedia;
+    playBtn.title = sdk.t(local ? 'karaoke.player.play' : 'karaoke.player.playRemote');
     seekEl.disabled = !local || !hasMedia;
     vol.style.display = local ? '' : 'none';
   };
@@ -104,7 +105,9 @@ export function createPlayer(sdk: KamiSDK): PlayerHandle {
   }
   function toggle() {
     if (!isLocal()) {
-      sdk.ui.toast('karaoke.player.controlInSource', 'info');
+      // nguồn là plugin (BandLab): bấm phát / dừng ở đây cũng điều khiển BandLab
+      const src = sdk.transport.selected();
+      void sdk.connectors.send(src, playing() ? 'pause' : 'play').then((r) => !r.ok && sdk.ui.toast('karaoke.player.controlInSource', 'info'));
       return;
     }
     if (!hasMedia) return;

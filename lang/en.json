@@ -31,7 +31,10 @@
     "not_found": "Not found.",
     "too_large": "The file is too large.",
     "invalid": "Some fields are not valid.",
-    "error": "Something went wrong. Please try again."
+    "error": "Something went wrong. Please try again.",
+    "noConnector": "The browser plugin is not connected. Open BandLab Studio in Chrome, Edge or Cốc Cốc with the KamiAIO Connector installed.",
+    "notFound": "That file could not be found.",
+    "timeout": "No answer in time. Please try again."
   },
   "auth": {
     "welcome": "Welcome to KamiAIO",
@@ -171,6 +174,22 @@
     "dataDir": "Data folder",
     "ffmpeg": "Audio tool (ffmpeg)",
     "configHint": "Advanced options (port, browser, audio quality, ffmpeg path) are in config.txt inside the data folder. Restart KamiAIO after editing it.",
+    "pluginTitle": "BandLab plugin",
+    "pluginOn": "Connected: BandLab Studio is open.",
+    "pluginOff": "Not connected. Install the plugin, then open BandLab Studio.",
+    "pluginFolder": "Plugin folder",
+    "pluginOpen": "Open plugin folder",
+    "pluginGuide": [
+      "The KamiAIO Connector plugin lets karaoke follow BandLab's playhead and lets KamiAIO put audio files straight into your BandLab project.",
+      "# Install (once)",
+      "- Press Open plugin folder below. Keep that window open.",
+      "- In Chrome go to chrome://extensions (Edge: edge://extensions, Cốc Cốc: coccoc://extensions).",
+      "- Turn on Developer mode, press Load unpacked and choose the extension folder.",
+      "# Use",
+      "- Keep KamiAIO running and open BandLab Studio. The dot above turns green.",
+      "- Click the plugin's K icon in the browser toolbar to see its status. If you changed port in config.txt, enter the same port there.",
+      "- After updating KamiAIO, press the reload arrow on the plugin card in the extensions page."
+    ],
     "accountTitle": "Account",
     "changePassword": "Change password",
     "oldPassword": "Current password",

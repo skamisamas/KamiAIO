@@ -9,6 +9,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const level = process.argv[2] ?? 'g0';
 const steps = [
   ['typecheck', 'bunx', ['tsc', '-p', '.']],
+  ['typecheck-extension', 'bunx', ['tsc', '-p', 'extension']],
   ['boundaries', 'bun', ['tools/check-boundaries.ts']],
   ['i18n', 'bun', ['tools/check-i18n.ts']],
   ['docs', 'bun', ['tools/check-docs.ts']],

@@ -123,4 +123,69 @@ describe('agent', () => {
     expect(job.result.wav).toBe('Song A/Song A.wav');
     expect(existsSync(join(home, 'Karaoke', 'Song A', 'Song A.mp3'))).toBe(true);
   }, 20000);
+  test('connector: command → file ticket (one use) → result back to the sender', async () => {
+    const wsUrl = base.replace('http', 'ws') + '/ws';
+    const open = (origin: string) =>
+      new Promise<WebSocket>((res, rej) => {
+        const w = new WebSocket(wsUrl, { headers: { origin } } as any);
+        w.onopen = () => res(w);
+        w.onerror = rej;
+      });
+    const next = (w: WebSocket, type: string) =>
+      new Promise<any>((res) => {
+        const h = (e: MessageEvent) => {
+          const m = JSON.parse(String(e.data));
+          if (m.type === type) {
+            w.removeEventListener('message', h);
+            res(m);
+          }
+        };
+        w.addEventListener('message', h);
+      });
+    // trang lạ không được mở WS
+    const bad = new WebSocket(wsUrl, { headers: { origin: 'https://www.bandlab.com' } } as any);
+    expect(await new Promise((r) => { bad.onerror = () => r('err'); bad.onopen = () => r('open'); })).toBe('err');
+
+    await api('PUT', '/api/files/karaoke/write?path=Song A/Song A.wav', 'RIFF-demo-bytes', { 'content-type': 'audio/wav' });
+    const ui = await open(base);
+    ui.send(JSON.stringify({ type: 'hello', role: 'ui', name: 'app' }));
+    await next(ui, 'connectors');
+    // chưa có plugin
+    ui.send(JSON.stringify({ type: 'command', target: 'bandlab', command: 'play', id: 'c0' }));
+    expect((await next(ui, 'result')).error).toBe('err.noConnector');
+
+    const ext = await open('chrome-extension://abcdefghijklmnopabcdefghijklmnop');
+    const listed = next(ui, 'connectors');
+    ext.send(JSON.stringify({ type: 'hello', role: 'connector', name: 'bandlab' }));
+    expect((await listed).list.map((c: any) => c.name)).toEqual(['bandlab']);
+    ext.send(JSON.stringify({ type: 'ping' }));
+    await next(ext, 'ping');
+
+    const got = next(ext, 'command');
+    ui.send(JSON.stringify({ type: 'command', target: 'bandlab', command: 'importFile', id: 'c1', args: { url: '/api/files/karaoke/read?path=Song A/Song A.wav', name: 'Song A.wav', time: 2 } }));
+    const cmd = await got;
+    expect(cmd.args.url).toMatch(new RegExp(`^http://127\\.0\\.0\\.1:${agent.port}/dl/[A-Za-z0-9_-]{43}$`));
+    expect(cmd.args.time).toBe(2);
+    const dl = await fetch(cmd.args.url, { headers: { origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' } });
+    expect(await dl.text()).toBe('RIFF-demo-bytes');
+    expect((await fetch(cmd.args.url)).status).toBe(410); // vé chỉ dùng một lần
+    // plugin vẫn không gọi được API file trực tiếp
+    expect((await fetch(base + '/api/files/karaoke/list', { headers: { origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' } })).status).toBe(403);
+
+    const res = next(ui, 'result');
+    ext.send(JSON.stringify({ type: 'result', id: 'c1', ok: true }));
+    expect(await res).toMatchObject({ id: 'c1', ok: true });
+
+    // đường dẫn ra ngoài thư mục module → không cấp vé
+    ui.send(JSON.stringify({ type: 'command', target: 'bandlab', command: 'importFile', id: 'c2', args: { url: '/api/files/karaoke/read?path=../config.txt' } }));
+    expect((await next(ui, 'result')).error).toBe('err.notFound');
+    ui.close();
+    ext.close();
+  });
+
+  test('extension folder info', async () => {
+    const r = await api('GET', '/api/extension');
+    expect(r.body.exists).toBe(false);
+    expect(r.body.path).toContain('extension');
+  });
 });

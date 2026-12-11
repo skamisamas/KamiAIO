@@ -1,4 +1,11 @@
 KamiAIO — những gì mới
 
+## 0.2.0 — Connector (2026-12-11)
+- Plugin trình duyệt BandLab (Chrome / Edge / Cốc Cốc): karaoke chạy theo đầu phát của BandLab Studio, bấm phát / dừng trong KamiAIO điều khiển luôn BandLab, nút "Send to BandLab" đưa file WAV của bài vào dự án thành track mới.
+- Cửa sổ nhỏ của plugin: xem đã nối chưa, đổi cổng KamiAIO.
+- Cài đặt: mục "BandLab plugin" (trạng thái, cách cài, nút mở thư mục plugin).
+- Logo KamiAIO chính thức (thanh trên, màn đăng nhập / cài đặt, favicon, icon app).
+- Cài plugin: Cài đặt → BandLab plugin → Open plugin folder → chrome://extensions → bật Developer mode → Load unpacked → chọn thư mục extension.
+
 ## 0.1.0 — Foundation (2026-12-11)
 - Bản đầu: tài khoản + PIN, kho module, SePay, giao diện FullAsset, module Karaoke.

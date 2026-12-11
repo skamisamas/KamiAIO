@@ -7,3 +7,7 @@ server/data/
 agent/config.txt
 .dev-data/
 tests/e2e/out/
+tools/bandlab-sim/.cache/
+# bản dump BandLab (dữ liệu tài khoản của chủ) không bao giờ vào repo
+bandlab-dump/
+*.bandlab.com.zip

@@ -31,10 +31,13 @@
   - `src/main.ts` ghép tất cả.
   - `modules/<id>` chỉ dùng `src/shared` + **KamiSDK** (`src/shared/sdk-types.ts`). Không import core/app.
   - `server/` (host tổng) → shared. `agent/` (.exe) → server (host thử chạy kèm) + shared.
+  - `extension/` (plugin trình duyệt) → chỉ shared. Typecheck riêng `bunx tsc -p extension`.
 - **Agent** (`agent/`): máy chủ nội bộ 127.0.0.1:17321, phục vụ UI, file, ffmpeg, WS `/ws`, chuyển tiếp đăng nhập lên host (giữ token, UI không thấy token). Chặn Host/Origin lạ.
 - **Host** (`server/`): SQLite, tài khoản + PIN, kho module (`.kpkg.json`), SePay webhook.
 - **Module**: `manifest.json` + `index.js` (ESM, `export default activate(sdk)` → `{ routes }`). Menu dựng từ manifest; thứ tự / ẩn do `menu_order` trong config host.
 - **Nguồn thời gian**: mọi nguồn phát `TransportState {source, playing, timeSec, bpm?, sentAt}` qua WS. Module chỉ đọc `sdk.transport`.
+- **Plugin BandLab** (`extension/`): page (world MAIN, đọc Angular của BandLab) ⇄ content ⇄ service worker ⇄ WS agent. Lệnh `command {id}` → `result {id}` về đúng UI. File cho plugin chỉ qua vé một lần `/dl/<vé>` (agent tự đổi url `/api/files/…/read`). Xem `extension/README.md`.
+- **BandLab giả lập**: `tools/bandlab-sim/` + bản dump của chủ (ngoài repo, chứa dữ liệu tài khoản — không commit). e2e: `bun tests/e2e/bandlab.ts`.
 - **i18n**: `lang/en.json` (app) + `modules/<id>/lang/en.json` + `Documents/KamiAIO/lang/*.json` (người dùng tự dịch). Mảng chuỗi = nhiều dòng (`# ` tiêu đề, `- ` gạch đầu dòng). Thiếu khoá → tiếng Anh.
 - **Âm thanh**: `assets/ui/sfx/*.mp3`, gọi `sfx(name)`; nút / modal / toast tự phát.
 
@@ -48,11 +51,16 @@
 - e2e không nằm trong typecheck (Playwright cài toàn cục, không có kiểu).
 - Đăng nhập lại giữ nguyên trang đang mở (hash), không về Home.
 - Bun chỉ gắn icon/tên vào exe (`--windows-icon`) khi build **trên Windows**; build chéo từ Linux thì exe không có icon.
+- Bản dump BandLab: DevTools lưu `.wasm` dạng chữ WAT và đặt nhãn sai sau `delegate` (V8 không pop label stack) → `tools/bandlab-sim/fixwat.py` giả lập lỗi đó để ra độ sâu đúng. `route.fulfill` file 88 MB làm vỡ pipe DevTools (100 MB) → phục vụ dump bằng máy chủ HTTPS thật + `--host-resolver-rules`.
+- Dump thiếu `encoderWorker` của BandLab → `importFile` báo "file corrupted"; dùng `tools/bandlab-sim/stubs/encoderWorker.js`.
+- `EditorImporter.importFile` của BandLab nuốt lỗi (tự hiện thông báo, vẫn resolve) → plugin đếm số track trước / sau để biết thành công.
+- e2e chạy agent cổng ngẫu nhiên; plugin mặc định 17321 → e2e nhập cổng qua popup.
 - pixel-mcp: `quantize_palette` chỉ thật sự giảm màu khi `convert_to_indexed: true`; vẽ viền **trước** khi giảm màu, nếu không màu viền bị đổi sang màu gần nhất.
 - Cùng commit Aseprite: mạng chặn tải zip GitHub → clone libjpeg-turbo và trỏ SOURCE_DIR.
 
 ## 5. Trạng thái hiện tại
-- Bản **0.1.0 "Foundation"** — xong: host, agent, giao diện, hệ module, module Karaoke (nguồn "Local audio"), build `.exe` (chưa ký), e2e chụp ảnh.
-- Chưa có: plugin trình duyệt BandLab (0.2.0), máy chủ thật (đang dùng host thử chạy kèm `host_url = embedded`), ký app, ffmpeg.exe trong gói (chủ tự bỏ vào `ffmpeg/`).
+- Bản **0.2.0 "Connector"** — xong: plugin BandLab (theo playhead, phát / dừng / tua, Send to BandLab thành track mới), mục plugin trong Cài đặt, logo chính thức. Đã chạy thật trên BandLab Studio giả lập từ dump.
+- 0.1.0 "Foundation": host, agent, giao diện, hệ module, module Karaoke, build `.exe` (chưa ký), e2e chụp ảnh.
+- Chưa có: đưa plugin lên Chrome Web Store (cần tài khoản của chủ), máy chủ thật (đang dùng host thử chạy kèm `host_url = embedded`), ký app, ffmpeg.exe trong gói (chủ tự bỏ vào `ffmpeg/`). Chưa thử trên BandLab thật (mạng phiên này chặn bandlab.com).
 - Icon thiếu (mic, lyrics, folder…) vẽ lại bằng pixel-mcp + Aseprite không giao diện (`tools/icons/README.md`).
-- Dấu K trên thanh trên / favicon / `kamiaio.ico` là **tạm** (thu từ logo chủ gửi). Logo chính thức: chủ làm bằng GPT theo `docs/ux/logo-prompt.md`.
+- Logo chính thức (GPT, `docs/ux/logo-*-gpt.png`) đã chuẩn lưới bằng `tools/icons/snap-logo.py` → `assets/ui/brand/` + `extension/icons/`.

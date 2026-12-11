@@ -21,6 +21,8 @@ export async function renderSetup(root: HTMLElement, onDone: () => void): Promis
       h(
         'div',
         { class: 'center-screen' },
+        h('div', { class: 'auth-stack' },
+        h('img', { class: 'auth-logo', attrs: { src: '/assets/ui/brand/logo-wide.png', alt: 'KamiAIO', draggable: 'false' } }),
         panel(
           [
             h('div', { class: 'auth-box' },
@@ -56,6 +58,7 @@ export async function renderSetup(root: HTMLElement, onDone: () => void): Promis
             ),
           ],
           'wood',
+        ),
         ),
       ),
     );

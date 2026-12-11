@@ -2,6 +2,7 @@
 //   app/            giao diện (main.js, theme.css, index.html, assets/ui, modules/<id> dựng sẵn)
 //   lang/           ngôn ngữ app (en.json…)
 //   packages/       gói module .kpkg.json (để host thử chạy kèm phát hành)
+//   extension/      plugin trình duyệt (Chrome / Edge / Cốc Cốc: "Load unpacked" thư mục này)
 //   config.example.txt, ffmpeg/ (đặt ffmpeg.exe vào đây khi phát hành)
 //   KamiAIO.exe     (chỉ khi có cờ --exe; mặc định chỉ build phần web)
 // Chạy: bun tools/build.ts [--exe] [--target=bun-windows-x64] [--host=https://host.that]
@@ -16,8 +17,8 @@ const APP = join(OUT, 'app');
 const args = process.argv.slice(2);
 const arg = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 
-async function bundle(entry: string, outdir: string, naming: string): Promise<void> {
-  const r = await Bun.build({ entrypoints: [entry], outdir, naming, target: 'browser', format: 'esm', minify: true, sourcemap: 'none' });
+async function bundle(entry: string, outdir: string, naming: string, format: 'esm' | 'iife' = 'esm'): Promise<void> {
+  const r = await Bun.build({ entrypoints: [entry], outdir, naming, target: 'browser', format, minify: true, sourcemap: 'none' });
   if (!r.success) {
     for (const l of r.logs) console.error(l);
     throw new Error(`build failed: ${relative(ROOT, entry)}`);
@@ -38,6 +39,7 @@ export async function build(): Promise<void> {
   rmSync(join(OUT, 'app'), { recursive: true, force: true });
   rmSync(join(OUT, 'packages'), { recursive: true, force: true });
   rmSync(join(OUT, 'lang'), { recursive: true, force: true });
+  rmSync(join(OUT, 'extension'), { recursive: true, force: true });
   mkdirSync(APP, { recursive: true });
 
   // 1. app
@@ -65,6 +67,18 @@ export async function build(): Promise<void> {
     for (const f of walkFiles(dst)) files[f] = readFileSync(join(dst, f)).toString('base64');
     writeFileSync(join(OUT, 'packages', `${id}-${manifest.version}.kpkg.json`), JSON.stringify({ manifest, files }));
   }
+
+  // 2b. plugin trình duyệt (script thường, không ESM: content script không nạp được module)
+  const EXT = join(OUT, 'extension');
+  const extSrc = join(ROOT, 'extension');
+  for (const f of ['background', 'content', 'page', 'popup']) await bundle(join(extSrc, 'src', `${f}.ts`), EXT, `${f}.js`, 'iife');
+  const extManifest = JSON.parse(readFileSync(join(extSrc, 'manifest.json'), 'utf8')) as { version: string };
+  extManifest.version = VERSION;
+  writeFileSync(join(EXT, 'manifest.json'), JSON.stringify(extManifest, null, 2));
+  for (const f of ['popup.html', 'popup.css', '_locales', 'icons']) cpSync(join(extSrc, f), join(EXT, f), { recursive: true });
+  cpSync(join(ROOT, 'assets', 'ui', 'brand', 'logo-wide.png'), join(EXT, 'icons', 'logo-wide.png'));
+  mkdirSync(join(EXT, 'font'), { recursive: true });
+  for (const f of ['boldpixels.woff2', 'LICENSE-BoldPixels.txt']) cpSync(join(ROOT, 'assets', 'ui', 'font', f), join(EXT, 'font', f));
 
   // 3. cấu hình mẫu + chỗ đặt ffmpeg + giấy phép font
   cpSync(join(ROOT, 'agent', 'config.example.txt'), join(OUT, 'config.example.txt'));

@@ -1,17 +1,17 @@
 # tools/icons/ — icon pixel bằng pixel-mcp
 
 Icon trong `assets/ui/icons/` (mic, note, lyrics, folder, lock, unlock, user, upload, download, plug, volume, pin, globe,
-bag, video, wifi-off, logout, edit, list, trash, book, keyboard, sync) và dấu K trong `assets/ui/brand/` được vẽ bằng
+bag, video, wifi-off, logout, edit, list, trash, book, keyboard, sync) được vẽ bằng
 [pixel-mcp](https://github.com/willibrandon/pixel-mcp): máy chủ MCP điều khiển Aseprite (create_canvas, draw_pixels,
 get_pixels, downsample_image, apply_outline, quantize_palette, export_sprite…). Các icon còn lại là ảnh gốc của FullAsset (BookLite).
 
 | Lệnh | Việc |
 |---|---|
 | `bun tools/icons/make-icons.ts [tên…] [--out=thư_mục]` | vẽ icon theo lưới chữ trong `ICONS` (bảng màu BookLite, bóng nâu 1px tự thêm) |
-| `bun tools/icons/make-brand.ts <ảnh K vuông, nền trong suốt>.png` | thu logo về lưới 28×28, viền nâu, 9 màu → `brand/k-32.png` |
+| `python3 tools/icons/snap-logo.py docs/ux/logo-k-gpt.png docs/ux/logo-wide-gpt.png 19.594 17.07` | logo GPT (pixel phóng to, mép nhoè) → pixel art đúng lưới: `brand/k.png` 42×46, `k-48.png`, `k-256.png`, `kamiaio.ico`, `logo-wide.png` 116×27, `extension/icons/icon-*.png` |
 
-Sau `make-brand.ts`: tạo `kamiaio.ico` + `k-256.png` (Python/PIL, phóng nearest) — xem lịch sử commit 0.1.0.
-Logo chính thức: chủ làm bằng GPT theo `docs/ux/logo-prompt.md`; khi có ảnh thì chạy lại `make-brand.ts` với ảnh đó.
+Logo chính thức: chủ làm bằng GPT theo `docs/ux/logo-prompt.md` (ảnh gốc ở `docs/ux/logo-*-gpt.png`). `snap-logo.py` tự dò cỡ ô bằng tự tương quan đường biên;
+với K tự dò ra 20.04 làm bậc chéo lặp, nên ghi tay 19.594 (= 1254/64). Hiển thị logo luôn ở bội số nguyên (1×, 2×, 3×) với `image-rendering: pixelated`.
 
 ## Dựng pixel-mcp + Aseprite (Linux, không giao diện)
 ```

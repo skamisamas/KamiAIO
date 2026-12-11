@@ -104,7 +104,7 @@ export function makeSdk(manifest: ModuleManifest): KamiSDK {
     },
     connectors: {
       list: () => hub.connectorNames(),
-      send: (target, command, args) => hub.send({ type: 'command', target, command, args }),
+      send: (target, command, args) => hub.command(target, command, args),
     },
     nav: {
       go: (route, params) => go(`${id}/${route}`, params),

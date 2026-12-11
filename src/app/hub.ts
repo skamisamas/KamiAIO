@@ -1,6 +1,6 @@
 // Kết nối WebSocket tới agent + trung tâm "nguồn thời gian" (local / plugin).
 // Các cửa sổ khác của app (màn karaoke tách riêng) nhận qua BroadcastChannel.
-import type { JobInfo, TransportState, WsMessage } from '../shared/contracts.ts';
+import type { CommandResult, JobInfo, TransportState, WsMessage } from '../shared/contracts.ts';
 import { Emitter } from '../core/events.ts';
 
 const LOCAL = 'local';
@@ -11,6 +11,8 @@ class Hub {
   private states = new Map<string, TransportState>();
   private selectedSource = localStorage.getItem('kami.transport.source') ?? LOCAL;
   private connectors: string[] = [];
+  private pending = new Map<string, { done: (r: CommandResult) => void; timer: ReturnType<typeof setTimeout> }>();
+  private seq = 0;
   private bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('kami-transport') : null;
   readonly transport = new Emitter<TransportState | null>();
   readonly sourcesChanged = new Emitter<string[]>();
@@ -44,6 +46,7 @@ class Hub {
         this.sourcesChanged.emit(this.sources());
       } else if (m.type === 'job') this.jobs.emit(m.job);
       else if (m.type === 'status') this.online.emit(m.online);
+      else if (m.type === 'result') this.finish(m.id, { ok: m.ok, error: m.error, data: m.data });
     };
     ws.onclose = () => {
       this.ws = null;
@@ -77,6 +80,23 @@ class Hub {
   }
   publishLocal(s: Omit<TransportState, 'source' | 'sentAt'>) {
     this.accept({ ...s, source: LOCAL, sentAt: performance.now() }, true);
+  }
+  /** Gửi lệnh tới connector, chờ kết quả (hết giờ → lỗi err.timeout). */
+  command(target: string, command: string, args?: unknown, timeoutMs = 120_000): Promise<CommandResult> {
+    if (!this.connectors.includes(target) || this.ws?.readyState !== WebSocket.OPEN) return Promise.resolve({ ok: false, error: 'err.noConnector' });
+    const id = `c${Date.now().toString(36)}${(this.seq++).toString(36)}`;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.finish(id, { ok: false, error: 'err.timeout' }), timeoutMs);
+      this.pending.set(id, { done: resolve, timer });
+      this.send({ type: 'command', target, command, args, id });
+    });
+  }
+  private finish(id: string, r: CommandResult) {
+    const p = this.pending.get(id);
+    if (!p) return;
+    clearTimeout(p.timer);
+    this.pending.delete(id);
+    p.done(r);
   }
   send(msg: WsMessage) {
     this.ws?.readyState === WebSocket.OPEN && this.ws.send(JSON.stringify(msg));

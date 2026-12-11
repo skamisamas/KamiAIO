@@ -85,7 +85,18 @@ export type WsMessage =
   | { type: 'connectors'; list: { name: string; since: number }[] }
   | { type: 'status'; online: boolean }
   | { type: 'job'; job: JobInfo }
-  | { type: 'command'; target: string; command: string; args?: unknown };
+  | { type: 'command'; target: string; command: string; args?: unknown; id?: string }
+  /** kết quả một lệnh (connector → agent → đúng UI đã gửi) */
+  | { type: 'result'; id: string; ok: boolean; error?: string; data?: unknown }
+  /** giữ kết nối (service worker của extension) */
+  | { type: 'ping' };
+
+/** Kết quả lệnh gửi tới connector. error: khoá i18n hoặc chữ lỗi của connector. */
+export interface CommandResult {
+  ok: boolean;
+  error?: string;
+  data?: unknown;
+}
 
 export interface JobInfo {
   id: string;

@@ -15,6 +15,7 @@ import { extractAudio, ffmpegAvailable } from './ffmpeg.ts';
 import { ModuleStore } from './modules.ts';
 import { LangStore } from './lang.ts';
 import { openFolder, openUrl } from './open.ts';
+import { Tickets, parseFileReadUrl } from './tickets.ts';
 
 interface WsData {
   role: 'ui' | 'connector' | 'unknown';
@@ -93,6 +94,34 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
   };
   const connectorList = () => [...sockets].filter((w) => w.data.role === 'connector').map((w) => ({ name: w.data.name, since: w.data.since }));
   const jobs = new Jobs((job) => broadcast({ type: 'job', job }));
+  const tickets = new Tickets();
+  /** id lệnh → socket UI đã gửi (để trả kết quả đúng chỗ) */
+  const waiting = new Map<string, { ws: ServerWebSocket<WsData>; at: number }>();
+  const extensionDir = join(cfg.installDir, 'extension');
+  const replyResult = (ws: ServerWebSocket<WsData>, id: string | undefined, ok: boolean, error?: string) => {
+    if (id) ws.send(JSON.stringify({ type: 'result', id, ok, error } satisfies WsMessage));
+  };
+  /** Lệnh từ UI → connector. url file của module được đổi thành vé /dl/ (plugin không đọc được file khác). */
+  const relayCommand = (from: ServerWebSocket<WsData>, msg: Extract<WsMessage, { type: 'command' }>, port: number) => {
+    const targets = [...sockets].filter((s) => s.data.role === 'connector' && s.data.name === msg.target);
+    if (!targets.length) return replyResult(from, msg.id, false, 'err.noConnector');
+    let args = msg.args;
+    if (args && typeof args === 'object' && 'url' in args) {
+      const f = parseFileReadUrl((args as { url: unknown }).url);
+      const fs = f && !ready() ? space(f.mod) : null;
+      const abs = f && fs ? fs.resolve(f.path) : null;
+      if (!abs || !existsSync(abs) || statSync(abs).isDirectory()) return replyResult(from, msg.id, false, 'err.notFound');
+      const name = abs.split(/[\\/]/).pop() ?? 'file';
+      args = { ...(args as object), url: `http://127.0.0.1:${port}/dl/${tickets.issue(abs, name)}` };
+    }
+    if (msg.id) {
+      const now = Date.now();
+      for (const [k, v] of waiting) if (now - v.at > 10 * 60_000) waiting.delete(k);
+      waiting.set(msg.id, { ws: from, at: now });
+    }
+    // gửi cho connector mới nhất (một tab BandLab đang mở)
+    targets.at(-1)!.send(JSON.stringify({ ...msg, args } satisfies WsMessage));
+  };
   host.onChange(() => broadcast({ type: 'status', online: host.state.online }));
 
   const status = (): AgentStatus => ({
@@ -341,6 +370,12 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     if (jm) return jobs.get(jm[1]!) ? json(jobs.get(jm[1]!)) : err(404, 'not_found');
 
     if (p === '/api/connectors') return json(connectorList());
+    if (p === '/api/extension' && method === 'GET') return json({ path: extensionDir, exists: existsSync(join(extensionDir, 'manifest.json')) });
+    if (p === '/api/extension/open' && method === 'POST') {
+      if (!existsSync(extensionDir)) return err(404, 'not_found');
+      openFolder(extensionDir);
+      return json({ ok: true });
+    }
     void port;
     return err(404, 'not_found');
   }
@@ -370,6 +405,16 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
       const sameOrigin = !origin || origin === `http://127.0.0.1:${port}` || origin === `http://localhost:${port}`;
       const extOrigin = !!origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin);
 
+      // vé tải file cho plugin (xem tickets.ts)
+      const dl = url.pathname.match(/^\/dl\/([A-Za-z0-9_-]{43})$/);
+      if (dl && req.method === 'GET') {
+        const tk = tickets.take(dl[1]!);
+        if (!tk || !existsSync(tk.abs)) return new Response('gone', { status: 410 });
+        const r = serveFile(tk.abs, new Request(req.url));
+        r.headers.set('content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(tk.name)}`);
+        r.headers.set('cache-control', 'no-store');
+        return r;
+      }
       if (url.pathname === '/ws') {
         if (!sameOrigin && !extOrigin) return new Response('forbidden', { status: 403 });
         return srv.upgrade(req, { data: { role: 'unknown', name: '', since: Date.now() } }) ? undefined : new Response('upgrade failed', { status: 400 });
@@ -417,8 +462,16 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
         }
         if (msg.type === 'command' && ws.data.role === 'ui') {
           // lệnh từ module gửi tới plugin (vd: nhập file vào BandLab)
-          for (const s of sockets) if (s.data.role === 'connector' && s.data.name === msg.target) s.send(JSON.stringify(msg));
+          relayCommand(ws, msg, server.port!);
+          return;
         }
+        if (msg.type === 'result' && ws.data.role === 'connector' && typeof msg.id === 'string') {
+          const w = waiting.get(msg.id);
+          waiting.delete(msg.id);
+          if (w && sockets.has(w.ws)) w.ws.send(JSON.stringify({ type: 'result', id: msg.id, ok: !!msg.ok, error: typeof msg.error === 'string' ? msg.error.slice(0, 300) : undefined } satisfies WsMessage));
+          return;
+        }
+        if (msg.type === 'ping') ws.send(JSON.stringify({ type: 'ping' } satisfies WsMessage));
       },
       close(ws) {
         sockets.delete(ws);

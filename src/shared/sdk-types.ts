@@ -103,7 +103,8 @@ export interface KamiSDK {
   transport: TransportApi;
   connectors: {
     list(): string[];
-    send(target: string, command: string, args?: unknown): void;
+    /** gửi lệnh tới plugin; kết quả về khi plugin làm xong (error: khoá i18n hoặc chữ lỗi) */
+    send(target: string, command: string, args?: unknown): Promise<{ ok: boolean; error?: string }>;
   };
   nav: {
     go(route: string, params?: Record<string, string>): void;

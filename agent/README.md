@@ -28,7 +28,10 @@ Thư mục cài: cạnh exe nếu có `app/index.html`, không thì `dist/KamiAI
 | * | /api/files/:mod/(list\|read\|write\|mkdir\|delete\|rename\|open\|unique) | `?path=`; read hỗ trợ Range |
 | POST | /api/tools/extract-audio | `{ module, input, wav, mp3 }` → `{ job }`; tiến độ qua WS `job` |
 | GET | /api/jobs/:id · /api/connectors | |
-| WS | /ws | `hello {role: ui|connector, name}`, `transport`, `connectors`, `status`, `job`, `command {target, command, args}` |
+| WS | /ws | `hello {role: ui|connector, name}`, `transport`, `connectors`, `status`, `job`, `command {target, command, args, id}` → `result {id, ok, error}` về đúng UI đã gửi, `ping` |
+| GET | /dl/&lt;vé&gt; | file cho plugin: vé 32 byte, một lần, 10 phút (`tickets.ts`). Agent tự đổi `args.url` = `/api/files/<module>/read?path=…` trong lệnh thành vé |
+| GET | /api/extension | `{ path, exists }` thư mục plugin trong bản cài |
+| POST | /api/extension/open | mở thư mục plugin |
 
 Static: `/` = `app/` (SPA), `/modules/:id/*` chỉ khi module được phép.
 
