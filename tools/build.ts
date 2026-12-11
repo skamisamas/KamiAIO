@@ -1,29 +1,27 @@
-// Build KamiAIO vào dist/KamiAIO:
-//   app/            giao diện (main.js, theme.css, index.html, assets/ui, modules/<id> dựng sẵn)
-//   lang/           ngôn ngữ app (en.json…)
-//   packages/       gói module .kpkg.json (để host thử chạy kèm phát hành)
-//   extension/      plugin trình duyệt (Chrome / Edge / Cốc Cốc: "Load unpacked" thư mục này)
-//   config.example.txt, ffmpeg/ (đặt ffmpeg.exe vào đây khi phát hành)
-//   KamiAIO.exe     (chỉ khi có cờ --exe; mặc định chỉ build phần web)
-// Chạy: bun tools/build.ts [--exe] [--target=bun-windows-x64] [--host=https://host.that]
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// Build KamiAIO cho Windows vào dist/KamiAIO (= đúng cấu trúc thư mục cài):
+//   KamiAIO.exe          app Godot (pck nhúng trong exe)                       [--exe]
+//   KamiAIO-agent.exe    agent Bun chạy ngầm (máy chủ nội bộ, ffmpeg, BandLab)  [--exe]
+//   modules/<id>/        module dựng sẵn (main.gd + script + manifest + lang)
+//   packages/            gói module .kpkg.json (cho host / kho module)
+//   lang/                ngôn ngữ app
+//   ffmpeg/              ffmpeg.exe bản LGPL (BtbN) + giấy phép                [--ffmpeg]
+//   licenses/            giấy phép Godot, Bun, BoldPixels, ffmpeg
+//   config.example.txt, kamiaio.ico, README.txt, CAP-NHAT.txt
+// --installer = --exe --ffmpeg + bộ cài NSIS → release/KamiAIO-Setup-<ver>.exe (chưa ký: cần khoá của chủ).
+// Chạy: bun tools/build.ts [--exe] [--ffmpeg] [--installer] [--host=https://host.that]
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { ModuleManifest } from '../src/shared/contracts.ts';
 import { VERSION } from '../src/shared/app-version.ts';
 
 const ROOT = join(import.meta.dir, '..');
 const OUT = join(ROOT, 'dist', 'KamiAIO');
-const APP = join(OUT, 'app');
+const RELEASE = join(ROOT, 'release');
+const CACHE = join(ROOT, 'dist', '.cache');
+const FFMPEG_URL = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip';
 const args = process.argv.slice(2);
 const arg = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
-
-async function bundle(entry: string, outdir: string, naming: string, format: 'esm' | 'iife' = 'esm'): Promise<void> {
-  const r = await Bun.build({ entrypoints: [entry], outdir, naming, target: 'browser', format, minify: true, sourcemap: 'none' });
-  if (!r.success) {
-    for (const l of r.logs) console.error(l);
-    throw new Error(`build failed: ${relative(ROOT, entry)}`);
-  }
-}
+const flag = (k: string) => args.includes(`--${k}`);
 
 function walkFiles(dir: string, base = dir, out: string[] = []): string[] {
   for (const f of readdirSync(dir, { withFileTypes: true })) {
@@ -34,81 +32,115 @@ function walkFiles(dir: string, base = dir, out: string[] = []): string[] {
   return out;
 }
 
-export async function build(): Promise<void> {
-  const t0 = performance.now();
-  rmSync(join(OUT, 'app'), { recursive: true, force: true });
-  rmSync(join(OUT, 'packages'), { recursive: true, force: true });
-  rmSync(join(OUT, 'lang'), { recursive: true, force: true });
-  rmSync(join(OUT, 'extension'), { recursive: true, force: true });
-  mkdirSync(APP, { recursive: true });
+function sh(cmd: string[], what: string, cwd = ROOT): void {
+  const p = Bun.spawnSync(cmd, { cwd, stdout: 'inherit', stderr: 'inherit' });
+  if (p.exitCode !== 0) throw new Error(`${what} failed (${cmd[0]} exit ${p.exitCode})`);
+}
 
-  // 1. app
-  await bundle(join(ROOT, 'src', 'main.ts'), APP, 'main.js');
-  const html = readFileSync(join(ROOT, 'src', 'index.html'), 'utf8').replaceAll('{{VERSION}}', VERSION);
-  writeFileSync(join(APP, 'index.html'), html.replace(/(\/main\.js|\/theme\.css)/g, `$1?v=${VERSION}`));
-  cpSync(join(ROOT, 'src', 'core', 'theme.css'), join(APP, 'theme.css'));
-  cpSync(join(ROOT, 'assets', 'ui'), join(APP, 'assets', 'ui'), { recursive: true });
-  cpSync(join(ROOT, 'lang'), join(OUT, 'lang'), { recursive: true });
-
-  // 2. module dựng sẵn + gói .kpkg.json
+/** Module: chép nguồn (không .uid / .import) vào modules/<id> và đóng gói .kpkg.json. */
+function buildModules(): void {
+  for (const d of ['modules', 'packages']) rmSync(join(OUT, d), { recursive: true, force: true });
   mkdirSync(join(OUT, 'packages'), { recursive: true });
   for (const id of readdirSync(join(ROOT, 'modules'))) {
     const src = join(ROOT, 'modules', id);
     if (!existsSync(join(src, 'manifest.json'))) continue;
     const manifest = JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8')) as ModuleManifest;
     if (manifest.id !== id) throw new Error(`modules/${id}: manifest id is "${manifest.id}"`);
-    const dst = join(APP, 'modules', id);
-    mkdirSync(dst, { recursive: true });
-    await bundle(join(src, 'src', 'index.ts'), dst, manifest.entry);
-    cpSync(join(src, 'manifest.json'), join(dst, 'manifest.json'));
-    if (existsSync(join(src, 'lang'))) cpSync(join(src, 'lang'), join(dst, 'lang'), { recursive: true });
-    if (existsSync(join(src, 'assets'))) cpSync(join(src, 'assets'), join(dst, 'assets'), { recursive: true });
+    if (!existsSync(join(src, manifest.entry))) throw new Error(`modules/${id}: entry ${manifest.entry} missing`);
+    const dst = join(OUT, 'modules', id);
     const files: Record<string, string> = {};
-    for (const f of walkFiles(dst)) files[f] = readFileSync(join(dst, f)).toString('base64');
+    for (const f of walkFiles(src)) {
+      if (/\.(uid|import)$/.test(f) || f.endsWith('README.md')) continue;
+      const data = readFileSync(join(src, f));
+      mkdirSync(join(dst, f, '..'), { recursive: true });
+      writeFileSync(join(dst, f), data);
+      files[f] = data.toString('base64');
+    }
     writeFileSync(join(OUT, 'packages', `${id}-${manifest.version}.kpkg.json`), JSON.stringify({ manifest, files }));
   }
+}
 
-  // 2b. plugin trình duyệt (script thường, không ESM: content script không nạp được module)
-  const EXT = join(OUT, 'extension');
-  const extSrc = join(ROOT, 'extension');
-  for (const f of ['background', 'content', 'page', 'popup']) await bundle(join(extSrc, 'src', `${f}.ts`), EXT, `${f}.js`, 'iife');
-  const extManifest = JSON.parse(readFileSync(join(extSrc, 'manifest.json'), 'utf8')) as { version: string };
-  extManifest.version = VERSION;
-  writeFileSync(join(EXT, 'manifest.json'), JSON.stringify(extManifest, null, 2));
-  for (const f of ['popup.html', 'popup.css', '_locales', 'icons']) cpSync(join(extSrc, f), join(EXT, f), { recursive: true });
-  cpSync(join(ROOT, 'assets', 'ui', 'brand', 'logo-wide.png'), join(EXT, 'icons', 'logo-wide.png'));
-  mkdirSync(join(EXT, 'font'), { recursive: true });
-  for (const f of ['boldpixels.woff2', 'LICENSE-BoldPixels.txt']) cpSync(join(ROOT, 'assets', 'ui', 'font', f), join(EXT, 'font', f));
+function buildAgent(): void {
+  const host = arg('host') ?? 'embedded';
+  // Bun chỉ gắn icon / tên vào exe khi build trên chính Windows; build chéo từ Linux thì exe agent không có icon.
+  const winOpts = process.platform === 'win32'
+    ? [`--windows-icon=${join(ROOT, 'app', 'assets', 'ui', 'brand', 'kamiaio.ico')}`, '--windows-hide-console', '--windows-title=KamiAIO agent', `--windows-version=${VERSION}.0`]
+    : [];
+  sh(['bun', 'build', '--compile', '--target=bun-windows-x64', '--minify', ...winOpts, '--define', `process.env.KAMI_DEFAULT_HOST=${JSON.stringify(host)}`, join(ROOT, 'agent', 'index.ts'), '--outfile', join(OUT, 'KamiAIO-agent.exe')], 'agent exe');
+}
 
-  // 3. cấu hình mẫu + chỗ đặt ffmpeg + giấy phép font
-  cpSync(join(ROOT, 'agent', 'config.example.txt'), join(OUT, 'config.example.txt'));
+function buildApp(): void {
+  const godot = process.env.GODOT ?? 'godot';
+  sh([godot, '--headless', '--path', join(ROOT, 'app'), '--import'], 'godot import');
+  sh([godot, '--headless', '--path', join(ROOT, 'app'), '--export-release', 'Windows Desktop', join(OUT, 'KamiAIO.exe')], 'godot export');
+  if (!existsSync(join(OUT, 'KamiAIO.exe'))) throw new Error('godot export produced no KamiAIO.exe');
+}
+
+async function fetchFfmpeg(): Promise<void> {
+  mkdirSync(CACHE, { recursive: true });
+  const zip = join(CACHE, 'ffmpeg-win64-lgpl.zip');
+  const fresh = existsSync(zip) && Date.now() - statSync(zip).mtimeMs < 7 * 86400_000;
+  if (!fresh) {
+    console.log('downloading ffmpeg (BtbN, win64, LGPL)…');
+    const r = await fetch(FFMPEG_URL);
+    if (!r.ok) throw new Error(`ffmpeg download failed: ${r.status}`);
+    await Bun.write(zip, r);
+  }
+  const tmp = join(CACHE, 'ffmpeg-x');
+  rmSync(tmp, { recursive: true, force: true });
+  sh(['unzip', '-q', '-o', zip, '*/bin/ffmpeg.exe', '*/LICENSE.txt', '-d', tmp], 'unzip ffmpeg');
+  const top = readdirSync(tmp)[0]!;
+  rmSync(join(OUT, 'ffmpeg'), { recursive: true, force: true });
   mkdirSync(join(OUT, 'ffmpeg'), { recursive: true });
+  cpSync(join(tmp, top, 'bin', 'ffmpeg.exe'), join(OUT, 'ffmpeg', 'ffmpeg.exe'));
+  cpSync(join(tmp, top, 'LICENSE.txt'), join(OUT, 'licenses', 'ffmpeg-LGPL.txt'));
   writeFileSync(
     join(OUT, 'ffmpeg', 'README.txt'),
-    'Put ffmpeg.exe here (https://ffmpeg.org/download.html, Windows builds).\r\nKamiAIO uses it to take the sound out of karaoke videos.\r\n',
+    `ffmpeg (LGPL build by BtbN, ${FFMPEG_URL}).\r\nSource code: https://github.com/FFmpeg/FFmpeg — build scripts: https://github.com/BtbN/FFmpeg-Builds\r\nLicense: see ..\\licenses\\ffmpeg-LGPL.txt\r\n`,
   );
+  rmSync(tmp, { recursive: true, force: true });
+}
 
-  // 4. exe (tuỳ chọn)
-  if (args.includes('--exe')) {
-    const target = arg('target') ?? 'bun-windows-x64';
-    const host = arg('host') ?? 'embedded';
-    const exe = join(OUT, target.includes('windows') ? 'KamiAIO.exe' : 'KamiAIO');
-    // Bun chỉ cho gắn icon / tên / phiên bản vào exe khi build trên chính Windows.
-    const winOpts = target.includes('windows') && process.platform === 'win32'
-      ? [`--windows-icon=${join(ROOT, 'assets', 'ui', 'brand', 'kamiaio.ico')}`, '--windows-title=KamiAIO', `--windows-version=${VERSION}.0`, '--windows-description=KamiAIO']
-      : [];
-    const p = Bun.spawnSync(
-      ['bun', 'build', '--compile', `--target=${target}`, '--minify', ...winOpts, `--define`, `process.env.KAMI_DEFAULT_HOST=${JSON.stringify(host)}`, join(ROOT, 'agent', 'index.ts'), '--outfile', exe],
-      { stdout: 'inherit', stderr: 'inherit' },
-    );
-    if (p.exitCode !== 0) throw new Error('exe build failed');
+function buildInstaller(): string {
+  mkdirSync(RELEASE, { recursive: true });
+  const out = join(RELEASE, `KamiAIO-Setup-${VERSION}.exe`);
+  sh(['makensis', '-V2', `-DVERSION=${VERSION}`, `-DSRC=${OUT}`, `-DOUT=${out}`, join(ROOT, 'tools', 'installer', 'kamiaio.nsi')], 'installer');
+  return out;
+}
+
+export async function build(): Promise<void> {
+  const t0 = performance.now();
+  const installer = flag('installer');
+  const exe = installer || flag('exe');
+  mkdirSync(OUT, { recursive: true });
+  // dọn phần cũ của bản web (0.1–0.2)
+  for (const d of ['app', 'extension', 'KamiAIO']) rmSync(join(OUT, d), { recursive: true, force: true });
+  rmSync(join(OUT, 'lang'), { recursive: true, force: true });
+  cpSync(join(ROOT, 'lang'), join(OUT, 'lang'), { recursive: true });
+  buildModules();
+  cpSync(join(ROOT, 'agent', 'config.example.txt'), join(OUT, 'config.example.txt'));
+  cpSync(join(ROOT, 'app', 'assets', 'ui', 'brand', 'kamiaio.ico'), join(OUT, 'kamiaio.ico'));
+  cpSync(join(ROOT, 'tools', 'installer', 'README.txt'), join(OUT, 'README.txt'));
+  if (existsSync(join(ROOT, 'CAP-NHAT.txt'))) cpSync(join(ROOT, 'CAP-NHAT.txt'), join(OUT, 'CAP-NHAT.txt'));
+  rmSync(join(OUT, 'licenses'), { recursive: true, force: true });
+  cpSync(join(ROOT, 'tools', 'installer', 'licenses'), join(OUT, 'licenses'), { recursive: true });
+  cpSync(join(ROOT, 'app', 'assets', 'ui', 'font', 'LICENSE-BoldPixels.txt'), join(OUT, 'licenses', 'BoldPixels.txt'));
+  if (installer || flag('ffmpeg')) await fetchFfmpeg();
+  else if (!existsSync(join(OUT, 'ffmpeg', 'ffmpeg.exe'))) {
+    mkdirSync(join(OUT, 'ffmpeg'), { recursive: true });
+    writeFileSync(join(OUT, 'ffmpeg', 'README.txt'), 'Put ffmpeg.exe here (build with --ffmpeg to download the LGPL build).\r\n');
   }
-
-  // Gói phát hành không được chứa file cấu hình thật (chỉ *.example.txt)
+  if (exe) {
+    buildAgent();
+    buildApp();
+  }
+  // Gói phát hành không được chứa file cấu hình thật / dữ liệu (chỉ *.example.txt)
   for (const f of walkFiles(OUT)) {
-    if (/(^|\/)config\.txt$/i.test(f) || /\.env$/i.test(f)) throw new Error(`secret-looking file in build: ${f}`);
+    if (/(^|\/)config\.txt$/i.test(f) || /\.env$/i.test(f) || /(^|\/)(data|\.dev-data)\//.test(f) || /bandlab-dump/i.test(f)) throw new Error(`secret-looking file in build: ${f}`);
   }
-  console.log(`build ok → ${relative(ROOT, OUT)} (${Math.round(performance.now() - t0)} ms)`);
+  let setup = '';
+  if (installer) setup = buildInstaller();
+  console.log(`build ok → ${relative(ROOT, OUT)}${setup ? ` + ${relative(ROOT, setup)}` : ''} (${Math.round(performance.now() - t0)} ms)`);
 }
 
 if (import.meta.main) await build();

@@ -8,59 +8,81 @@
 - Deploy không đụng `config.txt` và `data/` trên máy chủ. Sửa cấu hình máy chủ chỉ thay đúng dòng cần (`setConfigLine`).
 - **Máy chủ quyết tiền / quyền**: giá lấy từ config máy chủ, quyền module do host cấp; không tin số liệu client gửi lên.
 - **Ký app** bằng đúng khoá của chủ (không có trong repo). Không tạo khoá mới.
-- **Hình ảnh**: chỉ dùng FullAsset (`assets/ui/`), thiếu thì vẽ bằng pixel-mcp (`tools/icons/`, bảng màu BookLite) hoặc MagicPixel. Không ảnh người thật, không ảnh có bản quyền.
+- **Hình ảnh**: chỉ dùng FullAsset (`app/assets/ui/`), thiếu thì vẽ bằng pixel-mcp (`tools/icons/`, bảng màu BookLite) hoặc MagicPixel. Không ảnh người thật, không ảnh có bản quyền.
 - Không tạo pull request trừ khi được bảo. Không ghi tên model vào commit / code.
 - **Chỉ phiên chính tăng phiên bản** (`bun tools/bump.ts`).
-- Chỉ hỏi chủ khi thật sự phải để chủ quyết: tiền, máy chủ thật, khoá ký, nội dung nhạy cảm.
+- Chỉ hỏi chủ khi thật sự phải để chủ quyết: tiền, máy chủ thật, khoá ký, nội dung nhạy cảm, điều khoản BandLab.
+- **App là app thật (Godot)**. Tuyệt đối không webview / Electron / giao diện web. BandLab chạy trong trình duyệt thật
+  của máy (Chrome / Edge / Cốc Cốc) do agent mở và điều khiển qua CDP (chỉ 127.0.0.1).
 
 ## 2. Quy trình mỗi phiên bản
 1. Viết `PLAN-X.Y.Z.md` (yêu cầu gốc, hợp đồng, thứ tự làm).
 2. Làm hết trong một lượt, commit WIP dọc đường.
-3. `node tools/pipeline/gate.mjs g0` phải xanh (typecheck + ranh giới + i18n + docs + unit + build). `g1` thêm e2e.
-4. Chụp ảnh mọi màn hình mới (`bun tests/e2e/run.ts` → `tests/e2e/out/`), **tự xem** từng ảnh: PC 1366×800 + điện thoại 390×844, chỗ bấm ≥ 44px, chữ không tràn.
+3. `node tools/pipeline/gate.mjs g0` phải xanh (typecheck + ranh giới + i18n + docs + unit + Godot + build). `g1` thêm e2e.
+4. Chụp ảnh mọi màn hình mới (`bun tests/e2e/run.ts` → `tests/e2e/out/`), **tự xem** từng ảnh: PC 1366×800, chỗ bấm ≥ 44px, chữ không tràn. (Chỉ PC, không có bản điện thoại.)
 5. Cập nhật `CLAUDE.md` (mục 5), `HANDOFF.md` mục 0, README thư mục đã sửa, `CHANGELOG.md`.
 6. Push nhánh `claude/...`. Không PR.
 
 ## 3. Bản đồ kỹ thuật
-- Bun 1.4 + TypeScript strict. Không framework UI: `src/core/ui.ts` (h(), button, panel… dựng bằng border-image 9-slice từ FullAsset).
-- **Lớp** (kiểm bằng `tools/check-boundaries.ts`):
-  - `src/shared` thuần (không DOM) → dùng chung cho mọi nơi.
-  - `src/core` (i18n, ui kit, âm thanh, theme.css) → shared.
-  - `src/app` (api, hub WS, router, session, nạp module, SDK) → core, shared.
-  - `src/features/<x>` (setup, auth, shell, store, settings) → app, core, shared; **không import feature khác**.
-  - `src/main.ts` ghép tất cả.
-  - `modules/<id>` chỉ dùng `src/shared` + **KamiSDK** (`src/shared/sdk-types.ts`). Không import core/app.
-  - `server/` (host tổng) → shared. `agent/` (.exe) → server (host thử chạy kèm) + shared.
-  - `extension/` (plugin trình duyệt) → chỉ shared. Typecheck riêng `bunx tsc -p extension`.
-- **Agent** (`agent/`): máy chủ nội bộ 127.0.0.1:17321, phục vụ UI, file, ffmpeg, WS `/ws`, chuyển tiếp đăng nhập lên host (giữ token, UI không thấy token). Chặn Host/Origin lạ.
-- **Host** (`server/`): SQLite, tài khoản + PIN, kho module (`.kpkg.json`), SePay webhook.
-- **Module**: `manifest.json` + `index.js` (ESM, `export default activate(sdk)` → `{ routes }`). Menu dựng từ manifest; thứ tự / ẩn do `menu_order` trong config host.
-- **Nguồn thời gian**: mọi nguồn phát `TransportState {source, playing, timeSec, bpm?, sentAt}` qua WS. Module chỉ đọc `sdk.transport`.
-- **Plugin BandLab** (`extension/`): page (world MAIN, đọc Angular của BandLab) ⇄ content ⇄ service worker ⇄ WS agent. Lệnh `command {id}` → `result {id}` về đúng UI. File cho plugin chỉ qua vé một lần `/dl/<vé>` (agent tự đổi url `/api/files/…/read`). Xem `extension/README.md`.
-- **BandLab giả lập**: `tools/bandlab-sim/` + bản dump của chủ (ngoài repo, chứa dữ liệu tài khoản — không commit). e2e: `bun tests/e2e/bandlab.ts`.
-- **i18n**: `lang/en.json` (app) + `modules/<id>/lang/en.json` + `Documents/KamiAIO/lang/*.json` (người dùng tự dịch). Mảng chuỗi = nhiều dòng (`# ` tiêu đề, `- ` gạch đầu dòng). Thiếu khoá → tiếng Anh.
-- **Âm thanh**: `assets/ui/sfx/*.mp3`, gọi `sfx(name)`; nút / modal / toast tự phát.
+- **App** `app/` = Godot 4.8 (GDScript), vẽ bằng GPU, giao diện dựng bằng code từ FullAsset (StyleBoxTexture 9-slice, font BoldPixels).
+  Xem `app/README.md`. Lớp (kiểm bằng `tools/check-boundaries.ts`):
+  - `app/shared` thuần (validate, version, FileSpace) — không autoload.
+  - `app/core` (look = theme, ui = bộ giao diện, i18n, sfx, prefs) → shared; chỉ dùng autoload của core.
+  - `app/runtime` (agent, api, hub WS, session, router, modules, sdk) → core, shared.
+  - `app/features/<x>` (setup, auth, shell, store, settings) → runtime, core, shared; **không preload feature khác**.
+  - `app/main.gd` ghép tất cả.
+  - `modules/<id>` = GDScript (`main.gd`: `activate(sdk) -> {route: Callable}`), chỉ dùng `sdk` (`app/runtime/sdk.gd`) +
+    lớp của Godot + file của chính nó (preload tương đối). **Không `res://`, không tên autoload.**
+- **Agent** `agent/` (Bun → `KamiAIO-agent.exe`, app chạy ngầm khi mở): máy chủ nội bộ 127.0.0.1 (cổng ngẫu nhiên, ghi vào
+  `KAMI_URL_FILE`), file của module, ffmpeg (WAV + MP3 + video `.ogv` Theora cho nền karaoke), WS `/ws`, chuyển tiếp đăng
+  nhập lên host (giữ token). Chặn Host/Origin lạ. Tự tắt khi app (`KAMI_PARENT_PID`) tắt.
+- **BandLab** `agent/bandlab/`: agent mở trình duyệt thật với profile riêng `~/.kami/browser` + `--remote-debugging-port=0`,
+  gắn CDP, tiêm `page.ts` (`Page.addScriptToEvaluateOnNewDocument` + `Runtime.addBinding('__kamiSend')`). Lệnh `__kamiRun`,
+  file gửi theo khúc 2 MB `__kamiChunk`. Logic thuần ở `logic.ts` (unit test). Xem `agent/README.md`.
+- **Host** `server/` (Bun): SQLite, tài khoản + PIN, kho module (`.kpkg.json`), SePay webhook. Giá / quyền do host quyết.
+- **Nguồn thời gian**: `{source, playing, time_sec, bpm, sent_at}`; module đọc qua `sdk.transport` (local = phát trong app, bandlab).
+- **i18n**: `lang/en.json` (app) + `modules/<id>/lang/en.json` + `Documents/KamiAIO/lang/*.json`. Mảng chuỗi = nhiều dòng
+  (`# ` tiêu đề, `- ` gạch đầu dòng). Thiếu khoá → tiếng Anh. Kiểm bằng `tools/check-i18n.ts` (quét cả `.gd`).
+- **Build** `tools/build.ts --installer`: agent exe (bun compile), app exe (Godot export, pck nhúng), ffmpeg LGPL (BtbN),
+  NSIS → `release/KamiAIO-Setup-<ver>.exe` (chưa ký).
+- **BandLab giả lập**: `tools/bandlab-sim/` + bản dump của chủ (ngoài repo, chứa dữ liệu tài khoản — không commit).
 
 ## 4. Bẫy đã gặp
 - `crypto.timingSafeEqual` không có trên crypto toàn cục của Bun → import từ `node:crypto`.
 - HostLink: chỉ xoá phiên khi lỗi 401 có `error === 'unauthorized'` (PIN sai cũng là 401 nhưng không được đăng xuất).
 - WAV trong Sounds.rar có ảnh bìa PNG nhúng → chuyển bằng `-map 0:a:0 -map_metadata -1`.
 - Khoá i18n trông giống tên file (`karaoke.media.wav`) bị bộ kiểm bỏ qua → đặt tên khác (`wavFile`).
-- Offset lời theo chuẩn LRC: dương = lời hiện **sớm hơn**. Tính tập trung ở `lyricClock()` (`modules/karaoke/src/song.ts`).
+- Offset lời theo chuẩn LRC: dương = lời hiện **sớm hơn**. Tính tập trung ở `lyric_clock()` (`modules/karaoke/song.gd`).
 - `tsconfig` của TS 7 không còn `baseUrl`.
-- e2e không nằm trong typecheck (Playwright cài toàn cục, không có kiểu).
-- Đăng nhập lại giữ nguyên trang đang mở (hash), không về Home.
+- `tests/e2e` không nằm trong typecheck (Playwright cài toàn cục, không có kiểu).
+- Đăng nhập / mở khoá PIN lại giữ nguyên trang đang mở (Router.route), không về Home — e2e phải bấm `menu_home`.
 - Bun chỉ gắn icon/tên vào exe (`--windows-icon`) khi build **trên Windows**; build chéo từ Linux thì exe không có icon.
 - Bản dump BandLab: DevTools lưu `.wasm` dạng chữ WAT và đặt nhãn sai sau `delegate` (V8 không pop label stack) → `tools/bandlab-sim/fixwat.py` giả lập lỗi đó để ra độ sâu đúng. `route.fulfill` file 88 MB làm vỡ pipe DevTools (100 MB) → phục vụ dump bằng máy chủ HTTPS thật + `--host-resolver-rules`.
 - Dump thiếu `encoderWorker` của BandLab → `importFile` báo "file corrupted"; dùng `tools/bandlab-sim/stubs/encoderWorker.js`.
-- `EditorImporter.importFile` của BandLab nuốt lỗi (tự hiện thông báo, vẫn resolve) → plugin đếm số track trước / sau để biết thành công.
-- e2e chạy agent cổng ngẫu nhiên; plugin mặc định 17321 → e2e nhập cổng qua popup.
+- `EditorImporter.importFile` của BandLab nuốt lỗi (tự hiện thông báo, vẫn resolve) → page script đếm số track trước / sau để biết thành công.
 - pixel-mcp: `quantize_palette` chỉ thật sự giảm màu khi `convert_to_indexed: true`; vẽ viền **trước** khi giảm màu, nếu không màu viền bị đổi sang màu gần nhất.
 - Cùng commit Aseprite: mạng chặn tải zip GitHub → clone libjpeg-turbo và trỏ SOURCE_DIR.
+- **GDScript**:
+  - Lambda chụp biến cục bộ **theo giá trị lúc tạo**: `var btn: Button` gán sau khi tạo lambda → trong lambda vẫn `null`;
+    lambda tự gọi lại chính nó cũng hỏng. Dùng `var ref := {}` rồi `ref.btn = …`, hoặc biến thành viên của node.
+  - Tên trùng builtin / lớp có sẵn: `pass` (từ khoá), `wrap()`, `abs()`, lớp `Skin` → đặt tên khác (`wrapl`, `path_of`, `Look`).
+  - Giá trị Variant (từ Dictionary / JSON) không dùng được với `:=` → ghi kiểu rõ (`var p: String = d.path`).
+  - Chạy `--script` (SceneTree) thì tên autoload không có → kiểm script app bằng cách chạy project headless
+    (`tools/check-godot.ts`); chỉ script không dùng autoload (module, unit) mới chạy `--script`.
+  - `run/low_processor_mode` chỉ vẽ khi có thay đổi → `await RenderingServer.frame_post_draw` có thể treo mãi; e2e tắt
+    `OS.low_processor_usage_mode` trước khi chụp.
+  - Godot chỉ phát video Theora (`.ogv`) → agent chuyển video karaoke sang `video.ogv` (không tiếng) khi nhập.
+  - Sau khi đổi tên / chuyển thư mục script: xoá `app/.godot/` rồi `godot --headless --path app --import`.
+- Macro Bun không gọi được `Bun.build` → `agent/bandlab/bundle.ts` chạy `bun build` bằng `Bun.spawnSync`.
+- CDP: sau khi điều hướng phải có `Page.enable` trước `Runtime.enable` và tiêm lại khi `Runtime.executionContextCreated`
+  (isDefault); page script chỉ chạy ở khung trên cùng.
+- `xvfb-run` không giết con khi bị kill → e2e bọc godot trong `timeout`.
 
 ## 5. Trạng thái hiện tại
-- Bản **0.2.0 "Connector"** — xong: plugin BandLab (theo playhead, phát / dừng / tua, Send to BandLab thành track mới), mục plugin trong Cài đặt, logo chính thức. Đã chạy thật trên BandLab Studio giả lập từ dump.
-- 0.1.0 "Foundation": host, agent, giao diện, hệ module, module Karaoke, build `.exe` (chưa ký), e2e chụp ảnh.
-- Chưa có: đưa plugin lên Chrome Web Store (cần tài khoản của chủ), máy chủ thật (đang dùng host thử chạy kèm `host_url = embedded`), ký app, ffmpeg.exe trong gói (chủ tự bỏ vào `ffmpeg/`). Chưa thử trên BandLab thật (mạng phiên này chặn bandlab.com).
-- Icon thiếu (mic, lyrics, folder…) vẽ lại bằng pixel-mcp + Aseprite không giao diện (`tools/icons/README.md`).
-- Logo chính thức (GPT, `docs/ux/logo-*-gpt.png`) đã chuẩn lưới bằng `tools/icons/snap-logo.py` → `assets/ui/brand/` + `extension/icons/`.
+- Bản **0.3.0 "Native"** — app viết lại bằng Godot (không còn giao diện web / plugin trình duyệt); agent chạy ngầm, mở
+  BandLab trong trình duyệt thật và tiêm script qua CDP; module Karaoke viết lại bằng GDScript (lời chạy màu từng chữ, video
+  nền Theora, cửa sổ ghim luôn trên cùng, canh giờ bằng tap, Send to BandLab); bộ cài NSIS `KamiAIO-Setup-0.3.0.exe`
+  (kèm ffmpeg LGPL, chưa ký).
+- 0.2.0 "Connector" (plugin, đã bỏ), 0.1.0 "Foundation" (host, agent, hệ module, Karaoke bản web).
+- Chưa có: máy chủ thật (đang dùng host thử chạy kèm `host_url = embedded`), ký app (cần khoá của chủ), thử trên Windows +
+  bandlab.com thật (mạng phiên chặn bandlab.com). Lộ trình tới 1.0.0: xem `HANDOFF.md` mục 0.

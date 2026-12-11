@@ -19,6 +19,12 @@ func refresh() -> Dictionary:
 		changed.emit(status)
 	return status
 
+## Nạp ngôn ngữ từ agent (lang/ của app + module + thư mục người dùng) rồi đưa cho I18n.
+func load_lang(lang: String) -> void:
+	var en: Dictionary = await Api.get_json("/api/lang/en")
+	var cur: Dictionary = en if lang == "en" else await Api.get_json("/api/lang/%s" % lang)
+	I18n.set_dicts(lang, en, cur)
+
 func start_polling() -> void:
 	_timer = Timer.new()
 	_timer.wait_time = 5.0

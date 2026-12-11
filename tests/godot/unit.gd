@@ -1,0 +1,132 @@
+# Test đơn vị GDScript (phần thuần: lời bài hát, canh giờ, bài hát, kiểm dữ liệu nhập).
+# Chạy: godot --headless --path app --script ../tests/godot/unit.gd   (thoát mã 1 nếu có lỗi)
+extends SceneTree
+
+const ROOT := "res://../"
+var fails := 0
+var count := 0
+
+func eq(a: Variant, b: Variant, what: String) -> void:
+	count += 1
+	var same: bool = (a == b) if not (a is float and b is float) else absf(a - b) < 0.0005
+	if not same:
+		fails += 1
+		print("FAIL %s\n     got  %s\n     want %s" % [what, var_to_str(a), var_to_str(b)])
+
+func ok(c: bool, what: String) -> void:
+	eq(c, true, what)
+
+func _init() -> void:
+	var base := ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
+	var L: GDScript = load(base.path_join("modules/karaoke/lyrics.gd"))
+	var Tap: GDScript = load(base.path_join("modules/karaoke/tap.gd"))
+	var Song: GDScript = load(base.path_join("modules/karaoke/song.gd"))
+	var V: GDScript = load("res://shared/validate.gd")
+	var Ver: GDScript = load("res://shared/version.gd")
+	lyrics(L)
+	tap(L, Tap)
+	song(L, Song)
+	shared(V, Ver)
+	print("%d checks, %d failed" % [count, fails])
+	quit(1 if fails else 0)
+
+func lyrics(L: GDScript) -> void:
+	eq(L.format_time(0.0), "00:00.00", "format 0")
+	eq(L.format_time(83.456), "01:23.46", "format 83.456")
+	eq(L.format_time(-3.0), "00:00.00", "format negative")
+	eq(L.parse_time("01:23.45"), 83.45, "parse mm:ss.xx")
+	eq(L.parse_time("1:02"), 62.0, "parse m:ss")
+	eq(L.parse_time("00:01:02,500"), 62.5, "parse hh:mm:ss,ms")
+	eq(L.parse_time("12.5"), 12.5, "parse seconds")
+	ok(is_nan(L.parse_time("abc")), "parse invalid")
+	var lrc := "[ti:Demo]\n[ar:Kami]\n[offset:250]\n[00:01.00]Hello world\n[00:03.50][00:10.00]Again\n[00:05.00]<00:05.00>Word <00:05.50>by <00:06.00>word\n"
+	var lyr: Dictionary = L.parse_lrc(lrc)
+	eq(lyr.title, "Demo", "lrc title")
+	eq(lyr.artist, "Kami", "lrc artist")
+	eq(lyr.offset_ms, 250, "lrc offset")
+	eq(lyr.lines.size(), 4, "lrc repeated tags make two lines")
+	eq(lyr.lines.map(func(l): return l.t), [1.0, 3.5, 5.0, 10.0], "lrc sorted times")
+	eq(lyr.lines[2].text, "Word by word", "lrc word text")
+	eq(lyr.lines[2].words.size(), 3, "lrc words")
+	eq(lyr.lines[2].words[1].t, 5.5, "lrc word time")
+	var back: Dictionary = L.parse_lrc(L.serialize_lrc(lyr))
+	eq(back.lines.size(), 4, "lrc round trip lines")
+	eq(back.lines[2].words[2].t, 6.0, "lrc round trip words")
+	eq(back.offset_ms, 250, "lrc round trip offset")
+	var srt := "1\n00:00:01,000 --> 00:00:02,500\nFirst <i>line</i>\n\n2\n00:00:03,000 --> 00:00:04,000\nSecond\nrow\n"
+	var s: Dictionary = L.parse_srt(srt)
+	eq(s.lines.size(), 2, "srt lines")
+	eq(s.lines[0].text, "First line", "srt strips tags")
+	eq(s.lines[0].end, 2.5, "srt end")
+	eq(s.lines[1].text, "Second row", "srt joins rows")
+	eq(L.parse_srt(L.serialize_srt(s)).lines[1].t, 3.0, "srt round trip")
+	var lines: Array = lyr.lines
+	eq(L.find_line(lines, 0.5), -1, "find before first")
+	eq(L.find_line(lines, 1.0), 0, "find at first")
+	eq(L.find_line(lines, 4.0), 1, "find middle")
+	eq(L.find_line(lines, 99.0), 3, "find after last")
+	eq(L.line_end(lines, 0), 3.5, "line end = next start")
+	eq(L.line_end(lines, 3), 14.0, "last line end = +4 s")
+	var w: Array = L.auto_words("ab cd", 0.0, 4.0)
+	eq(w.size(), 2, "auto words count")
+	eq(w[0].text, "ab ", "auto words keep space")
+	eq(w[1].t, 2.0, "auto words split by length")
+	var sh: Dictionary = L.shift(lyr, -2.0)
+	eq(sh.lines[0].t, 0.0, "shift clamps at 0")
+	eq(sh.lines[1].t, 1.5, "shift moves")
+	eq(lyr.lines[1].t, 3.5, "shift does not change input")
+	var plain: Dictionary = L.from_plain("one\n\n two \r\nthree")
+	eq(plain.lines.size(), 3, "plain lines")
+	ok(is_nan(plain.lines[0].t), "plain untimed")
+	eq(plain.lines[1].text, "two", "plain trims")
+
+func tap(L: GDScript, Tap: GDScript) -> void:
+	var lyr: Dictionary = L.from_plain("one two\nthree\nfour")
+	var s: Dictionary = Tap.start(lyr, "line", 0)
+	s = Tap.tap(s, 1.0)
+	s = Tap.tap(s, 2.0)
+	s = Tap.tap_end(s, 2.8)
+	eq(s.lines[1].end, 2.8, "tap end marks previous line")
+	s = Tap.undo(s)
+	eq(s.lines[1].end, null, "undo removes line end")
+	s = Tap.tap(s, 3.0)
+	ok(Tap.done(s), "tap done after last line")
+	var out: Dictionary = Tap.finish(s, lyr)
+	eq(out.lines.map(func(l): return l.t), [1.0, 2.0, 3.0], "line mode times")
+	ok(is_nan(lyr.lines[0].t), "tap does not change input")
+	var u: Dictionary = Tap.undo(Tap.tap(Tap.start(lyr, "line", 0), 5.0))
+	ok(is_nan(u.lines[0].t), "undo first tap")
+	var ws: Dictionary = Tap.start(lyr, "word", 0)
+	ws = Tap.tap(ws, 1.0)
+	eq(ws.word, 1, "word mode stays on line")
+	ws = Tap.tap(ws, 1.4)
+	eq(ws.line, 1, "word mode next line after last word")
+	eq(ws.lines[0].words[1].t, 1.4, "word time")
+	eq(ws.lines[0].t, 1.0, "line time = first word")
+	var from2: Dictionary = Tap.start(lyr, "line", 2)
+	eq(from2.line, 2, "start from line")
+
+func song(L: GDScript, Song: GDScript) -> void:
+	var s: Dictionary = Song.new_song("Demo")
+	s.lyrics.lines = [L.line(1.0, "a"), L.line(NAN, "b")]
+	var back: Dictionary = Song.from_json(Song.to_json(s))
+	eq(back.title, "Demo", "song json title")
+	ok(is_nan(back.lyrics.lines[1].t), "song json keeps untimed as NAN")
+	eq(back.display.font_size, 44, "song json display defaults")
+	ok(Song.from_json("{}") == null, "song json rejects junk")
+	var merged: Array = Song.merge_text(s.lyrics.lines, "a\nB changed\nnew")
+	eq(merged[0].t, 1.0, "merge keeps time of same line")
+	eq(merged[1].text, "B changed", "merge takes new text")
+	ok(is_nan(merged[2].t), "merge adds untimed line")
+	s.offset_ms = 2000
+	s.lyrics.offset_ms = 500
+	eq(Song.lyric_clock(s, 10.0, false), 8.5, "lyric clock with BandLab offset and LRC offset")
+	eq(Song.lyric_clock(s, 10.0, true), 10.5, "lyric clock local ignores song start")
+
+func shared(V: GDScript, Ver: GDScript) -> void:
+	eq(V.check_email("a@b.co"), "", "valid email")
+	ok(V.check_email("nope") != "", "invalid email")
+	ok(V.check_pin("123456") != "", "weak pin rejected")
+	eq(V.check_pin("258014"), "", "good pin")
+	eq(Ver.compare("0.3.0", "0.2.9"), 1, "version compare")
+	eq(Ver.compare("1.0.0", "1.0.0"), 0, "version equal")

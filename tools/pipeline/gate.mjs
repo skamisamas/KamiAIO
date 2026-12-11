@@ -1,6 +1,6 @@
 // Cổng kiểm trước khi commit / bàn giao. Chạy: node tools/pipeline/gate.mjs g0
-//   g0 = typecheck + ranh giới lớp + i18n + tài liệu + unit test (+ build web)
-//   g1 = g0 + e2e (Playwright, chụp ảnh vào tests/e2e/out)
+//   g0 = typecheck + ranh giới lớp + i18n + tài liệu + unit test (Bun) + app Godot (script, module, unit GDScript) + build
+//   g1 = g0 + e2e (app Godot dưới xvfb + BandLab giả lập, chụp ảnh vào tests/e2e/out)
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,14 +9,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const level = process.argv[2] ?? 'g0';
 const steps = [
   ['typecheck', 'bunx', ['tsc', '-p', '.']],
-  ['typecheck-extension', 'bunx', ['tsc', '-p', 'extension']],
   ['boundaries', 'bun', ['tools/check-boundaries.ts']],
   ['i18n', 'bun', ['tools/check-i18n.ts']],
   ['docs', 'bun', ['tools/check-docs.ts']],
   ['unit tests', 'bun', ['test', 'tests/unit']],
+  ['godot', 'bun', ['tools/check-godot.ts']],
   ['build', 'bun', ['tools/build.ts']],
 ];
-if (level === 'g1') steps.push(['e2e', 'bun', ['tests/e2e/run.ts']]);
+if (level === 'g1') steps.push(['e2e app', 'bun', ['tests/e2e/run.ts']], ['e2e bandlab', 'xvfb-run', ['-a', 'bun', 'tests/e2e/bandlab.ts']]);
 
 let failed = 0;
 for (const [name, cmd, args] of steps) {

@@ -1,4 +1,4 @@
-# I18n (autoload): t(key, params). Từ điển lấy từ agent (lang/ của app + module + người dùng, đã làm phẳng).
+# I18n (autoload): t(key, params). Từ điển (đã làm phẳng) do runtime nạp từ agent rồi đưa vào bằng set_dicts.
 extends Node
 
 signal changed(code: String)
@@ -26,14 +26,10 @@ static func format(s: String, params: Dictionary) -> String:
 		out = out.replace("{%s}" % k, str(params[k]))
 	return out
 
-## Nạp ngôn ngữ từ agent (en luôn nạp làm dự phòng).
-func load_lang(lang: String) -> void:
-	var en: Dictionary = await Api.get_json("/api/lang/en")
+## Đặt ngôn ngữ (en luôn có làm dự phòng). Gọi bởi Session.load_lang.
+func set_dicts(lang: String, en: Dictionary, cur: Dictionary) -> void:
 	english = en
-	if lang == "en":
-		current = english
-	else:
-		current = await Api.get_json("/api/lang/%s" % lang)
+	current = en if lang == "en" else cur
 	code = lang
 	TranslationServer.set_locale(lang)
 	changed.emit(lang)

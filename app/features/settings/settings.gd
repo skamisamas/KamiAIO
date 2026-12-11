@@ -29,13 +29,13 @@ static func _render(page: Control) -> Variant:
 			options.append({value = l.code, label = "%s (%s)" % [l.name, l.code], raw = true})
 		lang_box.add_child(Ui.select({label = "settings.language", value = I18n.code, options = options, on_change = func(v: String) -> void:
 			await Api.post("/api/settings", {lang = v})
-			await I18n.load_lang(v)
+			await Session.load_lang(v)
 			Ui.toast("settings.saved", "ok")
 			Router.restart()}))
 		lang_box.add_child(Ui.para("settings.languageHint", {}, "Small"))
 		lang_box.add_child(Ui.row([
 			Ui.button({label = "settings.reloadLang", icon = "sync", variant = "white", size = "sm", on_click = func() -> void:
-				await I18n.load_lang(I18n.code)
+				await Session.load_lang(I18n.code)
 				Ui.toast("settings.reloaded", "ok")
 				Router.restart()}),
 			Ui.button({label = "settings.openFolder", icon = "folder", variant = "white", size = "sm", on_click = func() -> void: Api.post("/api/open-config", {})}),

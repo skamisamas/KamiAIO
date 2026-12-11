@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — Native (2026-12-11)
+- KamiAIO is now a real Windows app (Godot): no more web pages or browser plugin.
+- BandLab opens in your own Chrome / Edge / Cốc Cốc with a separate KamiAIO profile; KamiAIO connects to it directly.
+- Karaoke rebuilt: word-by-word colour, Theora video background, pinned always-on-top window, tap timing, Send to BandLab.
+- Setup installer (KamiAIO-Setup.exe) with Desktop + Start menu shortcuts; uninstall keeps your Documents/KamiAIO files.
+- Includes ffmpeg (LGPL) for audio / video conversion.
+
 ## 0.2.0 — Connector (2026-12-11)
 - BandLab plugin (Chrome / Edge / Cốc Cốc): karaoke follows BandLab Studio's playhead, play / pause from KamiAIO, and Send to BandLab puts the song's WAV into your project as a new track.
 - Plugin popup shows the connection and lets you set the KamiAIO port.

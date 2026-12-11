@@ -1,40 +1,52 @@
-# agent/ — KamiAIO.exe (máy chủ nội bộ)
+# agent/ — KamiAIO-agent.exe (dịch vụ chạy ngầm)
 
-Chạy: `bun agent/index.ts` (dev) hoặc `KamiAIO.exe`. Nghe `127.0.0.1:<port>` (mặc định 17321), tự mở trình duyệt.
-Thư mục người dùng: `Documents/KamiAIO` (có OneDrive thì theo OneDrive; đổi bằng env `KAMI_HOME`).
-Thư mục cài: cạnh exe nếu có `app/index.html`, không thì `dist/KamiAIO` (env `KAMI_INSTALL_DIR`).
+App Godot (`app/runtime/agent.gd`) tự chạy agent khi mở và tắt nó khi đóng. Không có giao diện web.
+- Bản cài: `KamiAIO-agent.exe` cạnh `KamiAIO.exe`. Từ mã nguồn: `bun agent/index.ts` (app tự gọi, thư mục cài = gốc repo).
+- App truyền qua biến môi trường: `KAMI_DESKTOP=1`, `KAMI_URL_FILE` (agent ghi địa chỉ `http://127.0.0.1:<port>/` vào đây),
+  `KAMI_PARENT_PID` (app tắt → agent tự tắt), `KAMI_INSTALL_DIR` (chạy từ mã nguồn). Đã có agent chạy ở cổng đó → ghi địa
+  chỉ của nó rồi thoát.
+- Thư mục người dùng: `Documents/KamiAIO` (có OneDrive thì theo OneDrive; đổi bằng env `KAMI_HOME`).
+- Thư mục cài: cạnh exe nếu có `lang/en.json`, không thì `dist/KamiAIO` (env `KAMI_INSTALL_DIR`).
 
 ## An toàn
-- Chặn Host khác `127.0.0.1:<port>` / `localhost:<port>` (chống DNS rebinding); Origin phải cùng gốc (WS cho phép thêm `chrome-extension://`).
+- Chỉ nghe 127.0.0.1. Chặn Host khác `127.0.0.1:<port>` / `localhost:<port>` (chống DNS rebinding); Origin lạ bị chặn.
 - Token host chỉ nằm ở `.kami/session.json`; API `/api/auth/*` chuyển tiếp lên host và **bỏ token** khỏi phản hồi.
-- File: mỗi module một thư mục `<data_dir>/<Id>/`, chặn `..` và tên lạ.
-- Mất mạng quá `offline_grace_sec` → `/api/status.online = false` → UI khoá.
+- File: mỗi module một thư mục `<data_dir>/<Tên>/`, chặn `..` và tên lạ (`files.ts`). Lệnh BandLab `importFile` chỉ gửi
+  được file trong thư mục của module.
+- Mất mạng quá `offline_grace_sec` → `/api/status.online = false` → app khoá.
+
+## BandLab (`bandlab/`)
+- `logic.ts` thuần (unit test): tìm trình duyệt (`KAMI_BROWSER` → config `browser` → Chrome / Edge / Cốc Cốc), đọc
+  `DevToolsActivePort`, kiểm thông điệp từ trang, khi nào gửi transport, chia file thành khúc base64 2 MB.
+- `page.ts` — script tiêm vào BandLab (chỉ khung trên cùng): đọc `EditorState` / `EditorRevision` / `EditorPlayback` của
+  Angular, gửi `ready` (2 s / lần) và `transport` qua `__kamiSend`; nhận lệnh qua `__kamiRun`: `importFile` (đếm track trước /
+  sau vì BandLab nuốt lỗi), `play`, `pause`, `seek`.
+- `bundle.ts` — macro dựng `page.ts` thành IIFE lúc build (gọi `bun build` bằng `Bun.spawnSync`).
+- `bridge.ts` — `BandlabBridge`: mở trình duyệt thật với profile riêng `~/.kami/browser` + `--remote-debugging-port=0`
+  (cổng chỉ ở 127.0.0.1), nối CDP, gắn vào trang BandLab, tiêm script, connector `bandlab` = có trang Studio báo `ready`
+  trong 6 s gần nhất. Mở lại → dùng lại trình duyệt đang chạy và đưa tab lên trước.
 
 ## File
-`config.ts` · `build-info.ts` (host mặc định khi build) · `hostlink.ts` (token, heartbeat) · `files.ts` (FileSpace, Range) ·
-`modules.ts` (builtin + đã cài, bật/tắt) · `lang.ts` (gộp ngôn ngữ) · `ffmpeg.ts` · `jobs.ts` · `open.ts` · `index.ts`.
+`config.ts` · `build-info.ts` (host mặc định khi build) · `hostlink.ts` (token, heartbeat) · `files.ts` (FileSpace) ·
+`modules.ts` (builtin + đã cài, bật / tắt) · `lang.ts` (gộp ngôn ngữ) · `ffmpeg.ts` · `jobs.ts` · `open.ts` · `index.ts`.
 
-## API (UI gọi)
+## API (app gọi)
 | | Đường dẫn | Ghi chú |
 |---|---|---|
-| GET | /api/status | `AgentStatus` {version, online, loggedIn, unlocked, user, lang, dataDir, ffmpeg, appConfig} |
+| GET | /api/status | {version, online, loggedIn, unlocked, user, lang, dataDir, ffmpeg, appConfig} |
 | GET/POST | /api/setup | lần đầu: `{ lang, dataDir }` |
 | GET | /api/lang · /api/lang/:code | danh sách / từ điển đã gộp (cài → module → người dùng) |
-| POST | /api/settings · /api/open-config | đổi ngôn ngữ…; mở config.txt |
+| POST | /api/settings · /api/open-config | đổi ngôn ngữ; mở thư mục config.txt |
 | * | /api/auth/(register\|login\|pin\|lock\|logout\|me\|change-password\|change-pin) | chuyển tiếp lên host |
-| GET | /api/modules | module được phép + manifest |
+| GET | /api/modules | module được phép + manifest + `dir` (thư mục để app nạp `main.gd`) |
 | POST | /api/modules/:id/(enable\|disable\|install\|uninstall) | |
 | GET/POST | /api/store · /api/store/order · /api/store/order/:code | kho + mua (SePay) |
-| * | /api/files/:mod/(list\|read\|write\|mkdir\|delete\|rename\|open\|unique) | `?path=`; read hỗ trợ Range |
-| POST | /api/tools/extract-audio | `{ module, input, wav, mp3 }` → `{ job }`; tiến độ qua WS `job` |
+| POST | /api/tools/extract-audio | `{ module, input, outDir, baseName, video? }` → job; kết quả `{wav, mp3, ogv?, duration}` |
 | GET | /api/jobs/:id · /api/connectors | |
-| WS | /ws | `hello {role: ui|connector, name}`, `transport`, `connectors`, `status`, `job`, `command {target, command, args, id}` → `result {id, ok, error}` về đúng UI đã gửi, `ping` |
-| GET | /dl/&lt;vé&gt; | file cho plugin: vé 32 byte, một lần, 10 phút (`tickets.ts`). Agent tự đổi `args.url` = `/api/files/<module>/read?path=…` trong lệnh thành vé |
-| GET | /api/extension | `{ path, exists }` thư mục plugin trong bản cài |
-| POST | /api/extension/open | mở thư mục plugin |
-
-Static: `/` = `app/` (SPA), `/modules/:id/*` chỉ khi module được phép.
+| GET | /api/bandlab | `{running, connected, browser}` |
+| POST | /api/bandlab/open | mở / đưa lên trước cửa sổ BandLab (lỗi: `err.noBrowser`, `err.browserStart`) |
+| WS | /ws | `hello {role: ui, name}`, `transport`, `connectors`, `status`, `job`, `command {target, command, args, id}` → `result {id, ok, error}`, `ping` |
 
 ## config.txt
-Xem `config.example.txt`: port, host_url (`embedded` = host thử chạy kèm), data_dir, lang, open_browser, browser
-(default / chrome / edge / coccoc / đường dẫn), ffmpeg_path, audio_sample_rate, mp3_bitrate.
+Xem `config.example.txt`: port, host_url (`embedded` = host thử chạy kèm), data_dir, lang, browser (default / đường dẫn
+exe), ffmpeg_path, audio_sample_rate, mp3_bitrate.

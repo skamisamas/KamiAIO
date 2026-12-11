@@ -24,6 +24,15 @@ export async function runApp(opts: { script?: string; prepare?: (home: string) =
   cpSync(join(ROOT, 'modules', 'karaoke'), join(install, 'modules', 'karaoke'), { recursive: true });
   if (existsSync(join(ROOT, 'dist', 'KamiAIO', 'packages'))) cpSync(join(ROOT, 'dist', 'KamiAIO', 'packages'), join(install, 'packages'), { recursive: true });
   opts.prepare?.(home);
+  // tệp thử cho karaoke: lời LRC + video 8 giây (hình thử + tiếng 440 Hz)
+  const fixtures = join(tmp, 'fixtures');
+  mkdirSync(fixtures, { recursive: true });
+  writeFileSync(
+    join(fixtures, 'Demo Song.lrc'),
+    '[ti:Demo Song]\n[ar:KamiAIO]\n[00:00.50]Sing along with Kami\n[00:02.00]Every word lights up\n[00:03.50]Right on the beat\n[00:05.00]Until the very end\n',
+  );
+  const ff = Bun.spawnSync(['ffmpeg', '-hide_banner', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '8', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-c:a', 'aac', join(fixtures, 'demo.mp4')]);
+  if (ff.exitCode !== 0) console.warn('ffmpeg could not make the test video; karaoke video steps will fail');
   const cfg: AgentConfig = {
     homeDir: home, configFile: join(home, 'config.txt'), dataDir: home, installDir: install, port: 0,
     hostUrl: 'embedded', lang: 'en', browser: 'default', ffmpegPath: 'ffmpeg', audioSampleRate: 44100, mp3Bitrate: '128k',
@@ -33,7 +42,7 @@ export async function runApp(opts: { script?: string; prepare?: (home: string) =
   rmSync(result, { force: true });
   try {
     const p = Bun.spawn(['xvfb-run', '-a', '-s', '-screen 0 1366x800x24', 'timeout', '220', GODOT, '--path', join(ROOT, 'app'), '--rendering-driver', 'opengl3', '--resolution', '1366x800', '--audio-driver', 'Dummy'], {
-      env: { ...process.env, KAMI_AGENT_URL: agent.url, KAMI_E2E: opts.script ?? SCRIPT, KAMI_SHOTS: OUT, KAMI_E2E_HOME: home },
+      env: { ...process.env, KAMI_AGENT_URL: agent.url, KAMI_E2E: opts.script ?? SCRIPT, KAMI_SHOTS: OUT, KAMI_E2E_HOME: home, KAMI_E2E_FIXTURES: fixtures },
       stdout: 'pipe',
       stderr: 'pipe',
     });

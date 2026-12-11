@@ -89,36 +89,3 @@ export class FileSpace {
     return name;
   }
 }
-
-/** Trả file có hỗ trợ Range (để tua audio / video). */
-export function serveFile(abs: string, req: Request): Response {
-  const file = Bun.file(abs);
-  const size = file.size;
-  const range = req.headers.get('range');
-  const type = file.type || 'application/octet-stream';
-  if (range) {
-    const m = range.match(/^bytes=(\d*)-(\d*)$/);
-    if (m) {
-      let start = m[1] ? parseInt(m[1], 10) : NaN;
-      let end = m[2] ? parseInt(m[2], 10) : size - 1;
-      if (Number.isNaN(start)) {
-        start = Math.max(0, size - end);
-        end = size - 1;
-      }
-      end = Math.min(end, size - 1);
-      if (start > end || start >= size) {
-        return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
-      }
-      return new Response(file.slice(start, end + 1), {
-        status: 206,
-        headers: {
-          'content-type': type,
-          'content-range': `bytes ${start}-${end}/${size}`,
-          'content-length': String(end - start + 1),
-          'accept-ranges': 'bytes',
-        },
-      });
-    }
-  }
-  return new Response(file, { headers: { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': String(size) } });
-}

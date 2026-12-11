@@ -1,19 +1,27 @@
-# modules/ — tính năng thêm / bớt được
+# modules/ — tính năng thêm / bớt được (GDScript)
 
 Mỗi module là một thư mục:
 ```
 modules/<id>/
-  manifest.json      { id, version, name, description, icon, entry, minApp, menu[], needs?, paid?, guide? }
+  manifest.json      { id, version, name, description, icon, entry: "main.gd", minApp, menu[], needs?, paid?, guide? }
   lang/en.json       chữ của module (khoá bắt đầu bằng "<id>.")
-  src/index.ts       export default function activate(sdk: KamiSDK): { routes: { <tên>: (el, params) => cleanup? } }
+  main.gd            extends RefCounted; func activate(sdk) -> Dictionary { <route>: func(page: Control, params: Dictionary) -> Variant }
+  *.gd               file khác của module, nạp bằng preload("ten.gd") (đường dẫn tương đối)
 ```
-- Chỉ import `src/shared/*` và file của chính module. Mọi thứ khác qua `sdk` (ui, files, tools.extractAudio, transport, connectors, nav, storage, t).
-- `menu[].route` là route trong module; app tạo `#/<id>/<route>`.
-- Build: `tools/build.ts` → `dist/KamiAIO/app/modules/<id>/` + gói `packages/<id>-<ver>.kpkg.json`.
+- Route nhận `page` (VBox trong khung cuộn của app) và `params`; trả `null` hoặc một Callable dọn dẹp.
+- **Chỉ dùng `sdk`** + lớp của Godot + file của chính module. Không `res://`, không tên autoload của app (Ui, Api, Hub,
+  Session, Router, I18n, Sfx, Prefs, Agent, Modules) — `tools/check-boundaries.ts` kiểm.
+- `sdk` (`app/runtime/sdk.gd`): `ui` (bộ giao diện), `t()`, `files` (thư mục riêng `Documents/KamiAIO/<Tên>/`),
+  `tools.extract_audio()`, `transport` (local / bandlab), `connectors` (gửi lệnh BandLab, mở BandLab), `nav`, `storage`.
+- Lambda GDScript chụp biến cục bộ theo giá trị → giữ trạng thái trong node (biến thành viên) hoặc Dictionary.
+- `menu[].route` là route trong module; app tạo route `<id>/<route>`.
+- Build: `tools/build.ts` → `dist/KamiAIO/modules/<id>/` + gói `packages/<id>-<ver>.kpkg.json`.
 - Bán: đặt `module.<id>.price` trong config host. Host không giao gói nếu chưa mua (402).
 - Chủ có thể đổi thứ tự / ẩn menu bằng `menu_order` trong config host; người dùng bật / tắt / gỡ ở trang Modules.
 
-## karaoke (0.1.0)
-`song.ts` dữ liệu bài + `lyricClock()` · `library.ts` danh sách / nhập · `editor.ts` 4 tab (Lyrics, Timing, Audio & video, Display) ·
-`display.ts` màn lời (video nền, tô chữ theo từ) · `player.ts` thanh phát + chọn nguồn · `popout.ts` cửa sổ ghim (Document PiP) / popup.
-Bài lưu ở `<data_dir>/Karaoke/<tên bài>/`: song.json, lyrics.lrc, lyrics.srt, video.*, *.wav, *.mp3.
+## karaoke
+`lyrics.gd` LRC / SRT / lời thô, tìm dòng, chia chữ · `tap.gd` canh giờ bằng tap (thuần) · `song.gd` song.json +
+`lyric_clock()` · `library.gd` danh sách / nhập · `editor.gd` 4 thẻ (Lyrics, Timing, Audio & video, Display) ·
+`display.gd` màn lời (video nền .ogv, tô màu từng chữ) · `player.gd` thanh phát + chọn nguồn · `popout.gd` cửa sổ ghim
+(luôn trên cùng) / cửa sổ thường.
+Bài lưu ở `<data_dir>/Karaoke/<tên bài>/`: song.json, lyrics.lrc, lyrics.srt, source.* (video gốc), video.ogv, *.wav, *.mp3.

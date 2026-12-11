@@ -2,13 +2,18 @@
 
 | Lệnh | Việc |
 |---|---|
-| `bun tools/build.ts [--exe] [--target=bun-windows-x64] [--host=https://…]` | build web + module + gói vào `dist/KamiAIO`; `--exe` thêm KamiAIO.exe |
-| `node tools/pipeline/gate.mjs g0` | typecheck + ranh giới + i18n + docs + unit + build (`g1` thêm e2e); có bước typecheck riêng cho `extension/` |
-| `bun tools/check-i18n.ts [--unused]` | khoá chữ dùng trong code phải có trong en.json; báo chữ cứng |
-| `bun tools/check-boundaries.ts` | luật import giữa các lớp |
+| `bun tools/build.ts` | `dist/KamiAIO`: lang, modules, gói .kpkg.json, giấy phép, config mẫu |
+| `bun tools/build.ts --exe` | + `KamiAIO-agent.exe` (bun compile) + `KamiAIO.exe` (Godot export, preset `app/export_presets.cfg`) |
+| `bun tools/build.ts --installer [--host=https://…]` | + ffmpeg LGPL (BtbN, cache `dist/.cache`) + NSIS (`installer/kamiaio.nsi`) → `release/KamiAIO-Setup-<ver>.exe` |
+| `node tools/pipeline/gate.mjs g0` | typecheck + ranh giới + i18n + docs + unit + Godot + build (`g1` thêm e2e app + e2e BandLab) |
+| `bun tools/check-godot.ts` | chạy app headless (không lỗi script) + biên dịch module + test GDScript |
+| `bun tools/check-i18n.ts [--unused]` | khoá chữ dùng trong code (.ts, .gd) phải có trong en.json; báo chữ cứng |
+| `bun tools/check-boundaries.ts` | luật lớp: TS import và GDScript preload / autoload (module không `res://`) |
 | `bun tools/check-docs.ts` | tài liệu bắt buộc |
-| `bun tools/bump.ts <x.y.z> "<tên>" "<ghi chú>"…` | nâng bản ở package.json + app-version.ts + CHANGELOG.md + CAP-NHAT.txt (chỉ phiên chính) |
+| `bun tools/bump.ts <x.y.z> "<tên>" "<ghi chú>"…` | nâng bản: package.json, app-version.ts, app Godot (version.gd, project.godot, export preset), CHANGELOG.md, CAP-NHAT.txt (chỉ phiên chính) |
 | `bun tools/publish-module.ts <id> <data_dir>` | chép gói module lên host thật |
 | `bun tools/icons/make-icons.ts` | vẽ icon bằng pixel-mcp (xem `tools/icons/README.md`) |
-| `python3 tools/icons/snap-logo.py <K>.png <logo ngang>.png [ô K] [ô ngang]` | logo GPT → pixel art đúng lưới: `assets/ui/brand/`, `extension/icons/` |
-| `bun tools/bandlab-sim/sim.ts [dump]` | BandLab Studio giả lập từ bản dump (ngoài repo) để thử plugin — `tools/bandlab-sim/README.md` |
+| `python3 tools/icons/snap-logo.py …` | logo GPT → pixel art đúng lưới: `app/assets/ui/brand/` |
+| `bun tools/bandlab-sim/sim.ts [dump]` | BandLab Studio giả lập từ bản dump (ngoài repo) — `tools/bandlab-sim/README.md` |
+
+Cần trong máy build: bun 1.4, godot 4.8 + export template Windows, makensis (NSIS 3), unzip, ffmpeg (cho test).

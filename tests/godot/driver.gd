@@ -83,6 +83,13 @@ func shot(name: String) -> void:
 	shots += 1
 	_check_overflow(get_tree().root, name)
 
+## Chụp một cửa sổ riêng (Window không nhúng).
+func shot_window(w: Window, name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := w.get_texture().get_image()
+	img.save_png(out_dir.path_join("%s.png" % name))
+	shots += 1
+
 ## Chữ tràn: Label (không tự xuống dòng) rộng hơn khung cha đang cắt nội dung.
 func _check_overflow(n: Node, shot_name: String) -> void:
 	if n is Button and (n as Control).is_visible_in_tree():

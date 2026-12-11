@@ -38,7 +38,7 @@ static func _draw(root: Control, on_done: Callable, state: Dictionary, langs: Di
 		Ui.para("setup.intro"),
 		Ui.select({label = "setup.language", value = state.lang, options = options, on_change = func(v: String) -> void:
 			state.lang = v
-			await I18n.load_lang(v)
+			await Session.load_lang(v)
 			_draw(root, on_done, state, langs)}),
 		folder_row,
 		Ui.para("setup.folderHint", {}, "SmallMuted"),

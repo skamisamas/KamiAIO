@@ -12,7 +12,7 @@ import { loadAgentConfig, saveConfigValue, type AgentConfig } from './config.ts'
 import { HostLink, sessionFilePath } from './hostlink.ts';
 import { FileSpace } from './files.ts';
 import { Jobs } from './jobs.ts';
-import { extractAudio, ffmpegAvailable } from './ffmpeg.ts';
+import { convertVideo, extractAudio, ffmpegAvailable } from './ffmpeg.ts';
 import { ModuleStore } from './modules.ts';
 import { LangStore } from './lang.ts';
 import { openFolder } from './open.ts';
@@ -312,24 +312,33 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
       const nr = ready();
       if (nr) return nr;
       if (!hasFfmpeg) return err(503, 'no_ffmpeg', 'err.noFfmpeg');
-      const b = await body<{ module?: string; input?: string; outDir?: string; baseName?: string }>(req);
+      const b = await body<{ module?: string; input?: string; outDir?: string; baseName?: string; video?: boolean }>(req);
       const fs = space(String(b.module ?? ''));
       if (!fs) return err(403, 'forbidden');
       const input = fs.resolve(String(b.input ?? ''));
       const outDir = fs.resolve(String(b.outDir ?? ''));
       if (!input || !outDir || !existsSync(input)) return err(400, 'bad_path');
       const base = safeName(String(b.baseName ?? 'audio'), 'audio');
+      const withVideo = b.video === true;
       const job = jobs.create('extract-audio');
       const wav = join(outDir, `${base}.wav`);
       const mp3 = join(outDir, `${base}.mp3`);
+      const ogv = join(outDir, 'video.ogv');
       void (async () => {
         jobs.update(job.id, { state: 'running' });
+        const part = withVideo ? 0.5 : 1;
         const r = await extractAudio({
           bin: cfg.ffmpegPath, input, wavOut: wav, mp3Out: mp3, sampleRate: cfg.audioSampleRate, mp3Bitrate: cfg.mp3Bitrate,
-          onProgress: (f) => jobs.update(job.id, { progress: f }),
+          onProgress: (f) => jobs.update(job.id, { progress: f * part }),
         });
-        if (r.ok) jobs.update(job.id, { state: 'done', progress: 1, result: { wav: fs.rel(wav), mp3: fs.rel(mp3), duration: r.duration } });
-        else jobs.update(job.id, { state: 'error', message: r.error ?? 'err.server' });
+        if (!r.ok) return jobs.update(job.id, { state: 'error', message: r.error ?? 'err.server' });
+        const result: Record<string, unknown> = { wav: fs.rel(wav), mp3: fs.rel(mp3), duration: r.duration };
+        if (withVideo) {
+          // hình hỏng / không có hình thì vẫn giữ phần tiếng
+          const v = await convertVideo(cfg.ffmpegPath, input, ogv, (f) => jobs.update(job.id, { progress: 0.5 + f * 0.5 }));
+          if (v.ok) result.ogv = fs.rel(ogv);
+        }
+        jobs.update(job.id, { state: 'done', progress: 1, result });
       })();
       return json(job, 202);
     }

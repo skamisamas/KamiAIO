@@ -2,7 +2,7 @@
 # Module dùng qua sdk.ui (cùng các hàm này). Trả về Control thường của Godot.
 extends Node
 
-const Look := preload("res://core/skin.gd")
+const Look := preload("res://core/look.gd")
 const AutoGrid := preload("res://core/auto_grid.gd")
 
 var cream: Theme

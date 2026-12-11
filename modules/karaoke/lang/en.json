@@ -2,7 +2,7 @@
   "$lang": "English",
   "karaoke": {
     "name": "Karaoke",
-    "description": "Show timed karaoke lyrics that follow BandLab's playhead, with your own video or color background, in a window you can pin on top.",
+    "description": "Show timed karaoke lyrics that follow BandLab's playhead, with your own video or color background, in a window you can pin on top of BandLab.",
     "menu": "Karaoke",
     "library": {
       "title": "Karaoke songs",
@@ -72,7 +72,7 @@
         "- Word by word: tap at the start of every word. The words light up one by one like real karaoke. Takes longer, looks better.",
         "# Steps",
         "- Write or paste the lyrics in the Lyrics tab first.",
-        "- Choose the time source at the bottom: Local (the song's own audio in KamiAIO) or BandLab (needs the plugin).",
+        "- Choose the time source at the bottom: Local (the song's own audio in KamiAIO) or BandLab (press BandLab at the top of KamiAIO first).",
         "- Press Start timing. Playback starts from the chosen line.",
         "- Press TAP or Space exactly when each line (or word) begins.",
         "- If a line should disappear before the next one starts (an instrumental gap), press Line end or Enter when the singing stops.",
@@ -89,19 +89,19 @@
       "video": "Video",
       "wavFile": "WAV (for BandLab)",
       "mp3File": "MP3",
-      "importVideo": "Import karaoke video (MP4)",
+      "importVideo": "Import karaoke video",
       "importAudio": "Import audio (MP3 / WAV)",
       "openFolder": "Open song folder",
       "toBandlab": "Put the audio into BandLab",
       "sendBandlab": "Send to BandLab",
       "sent": "Sent to BandLab. Check the new track in the Studio.",
-      "noPlugin": "The BandLab plugin is not connected. Drag the WAV file from the song folder into BandLab instead.",
+      "noPlugin": "BandLab is not connected. Press Open BandLab, open your project in Studio, or drag the WAV file from the song folder into BandLab instead.",
       "offset": "Song start on the BandLab timeline",
       "offsetHelp": "If the audio in BandLab does not start at 0:00, set where it starts here so the lyrics stay in sync.",
       "bandlabHelp": [
-        "When you import a karaoke video, KamiAIO extracts its sound into a WAV file (best quality) and an MP3 file. The video itself plays muted as the lyrics background.",
+        "When you import a karaoke video, KamiAIO extracts its sound into a WAV file (best quality) and an MP3 file, and makes a silent copy of the picture to play behind the lyrics.",
         "# Option 1: send automatically",
-        "- With the BandLab plugin connected and the Studio open, press Send to BandLab. The WAV is added as a new track at the song start position.",
+        "- Press Open BandLab and open your project in Studio. When it is connected, press Send to BandLab. The WAV is added as a new track at the song start position.",
         "# Option 2: drag and drop",
         "- Press Open song folder. Your file manager opens at this song's folder.",
         "- Drag the .wav file onto the BandLab Studio timeline.",
@@ -109,14 +109,14 @@
         "Only import videos you have the right to use. KamiAIO keeps all files on your own computer."
       ],
       "sending": "Sending the audio to BandLab…",
-      "sendFailed": "BandLab did not take the file: {reason}"
+      "sendFailed": "BandLab did not take the file: {reason}",
+      "openBandlab": "Open BandLab"
     },
     "display": {
       "open": "Show lyrics",
       "pinned": "Pin on top",
       "window": "Open in window",
       "closePinned": "Close pinned window",
-      "noPip": "Pin on top needs Chrome, Edge or Cốc Cốc version 116 or newer. Use Open in window instead.",
       "look": "Look",
       "fontSize": "Text size",
       "lines": "Lines shown",
@@ -133,10 +133,10 @@
       "showTitle": "Show title before the first line",
       "help": [
         "# Pin on top",
-        "Opens a small lyrics window that stays above every other window, even when you click into BandLab. Drag its edges to resize it; KamiAIO remembers the size.",
+        "Opens a lyrics window that stays above every other window, even when you click into BandLab. Drag its edges to resize it; KamiAIO remembers the size.",
         "# Open in window",
-        "Opens the lyrics in a normal browser window. Use it to put the lyrics on a second screen or to share that window in a stream. Press F11 for full screen.",
-        "Both windows follow the same time source as the editor. Changes to the look apply right away."
+        "Opens the lyrics in a normal window. Use it to put the lyrics on a second screen or to share that window in a stream.",
+        "Both windows follow the time source chosen in the player bar, even after you leave this page. Changes to the look apply right away."
       ]
     },
     "player": {
@@ -144,7 +144,7 @@
       "seek": "Position",
       "volume": "Volume",
       "local": "Local audio",
-      "noPlugin": "BandLab plugin not connected — using local audio.",
+      "noPlugin": "BandLab not connected — using local audio.",
       "controlInSource": "Use the play button in BandLab to control playback.",
       "playRemote": "Play / pause in BandLab"
     },
@@ -161,15 +161,13 @@
       "noAudio": "This song has no audio yet. Import a video or an audio file, or use BandLab as the time source.",
       "noFfmpeg": "The audio tool (ffmpeg) is missing, so the sound cannot be taken out of the video. See Settings → Files.",
       "extract": "The audio could not be extracted from this file. Try another video file.",
-      "play": "The audio could not be played.",
-      "pip": "The pinned window could not be opened. Click the button again.",
-      "popupBlocked": "The browser blocked the new window. Allow pop-ups for this page and try again."
+      "play": "The audio could not be played."
     },
     "guide": {
       "title": "Karaoke guide",
       "body": [
         "# What this module does",
-        "Karaoke shows song lyrics that light up in time with the music. The lyrics follow the play position of BandLab Studio (with the KamiAIO BandLab plugin) or of the song's own audio inside KamiAIO. Everything stays on your computer.",
+        "Karaoke shows song lyrics that light up in time with the music. The lyrics follow the play position of BandLab Studio or of the song's own audio inside KamiAIO. Everything stays on your computer.",
         "# 1. Make a song",
         "- Press New song and type the title and artist.",
         "- Or press Import lyrics to load an .lrc, .srt or .txt file. LRC and SRT files usually already have times.",
@@ -181,7 +179,7 @@
         "- Open the Timing tab and follow the steps there. You tap along with the music; it takes about as long as the song.",
         "- Already have an LRC or SRT with times? You can skip this step.",
         "# 4. Get the audio into BandLab",
-        "- Open the Audio & video tab. Press Send to BandLab (plugin needed) or Open song folder and drag the WAV file into the Studio.",
+        "- Open the Audio & video tab. Press Send to BandLab (BandLab connected) or Open song folder and drag the WAV file into the Studio.",
         "# 5. Show the lyrics",
         "- Open the Display tab and press Pin on top. A small window stays above BandLab; drag its edges to resize.",
         "- Choose the time source in the player bar: BandLab, or Local audio.",
@@ -191,8 +189,7 @@
         "# Problems",
         "- Lyrics are early or late everywhere: Lyrics tab → Shift all times.",
         "- Lyrics are off only in BandLab: set Song start on the BandLab timeline in the Audio & video tab.",
-        "- No BandLab option in the player: install the KamiAIO BandLab plugin and reload the BandLab tab.",
-        "- Pin on top is greyed out: update your browser, or use Open in window."
+        "- No BandLab option in the player: press BandLab at the top of KamiAIO and open your project in that BandLab window."
       ]
     }
   }

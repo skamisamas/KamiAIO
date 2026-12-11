@@ -3,7 +3,7 @@
 extends Node
 
 const Version := preload("res://shared/version.gd")
-const Sdk := preload("res://app/sdk.gd")
+const Sdk := preload("res://runtime/sdk.gd")
 
 signal modules_changed
 

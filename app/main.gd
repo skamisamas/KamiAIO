@@ -1,7 +1,7 @@
 # KamiAIO — điểm vào app. Khởi động agent → ngôn ngữ → cài đặt lần đầu → mạng → đăng nhập → PIN → khung app.
 extends Control
 
-const Look := preload("res://core/skin.gd")
+const Look := preload("res://core/look.gd")
 const Screen := preload("res://core/screen.gd")
 const Setup := preload("res://features/setup/setup.gd")
 const Auth := preload("res://features/auth/auth.gd")
@@ -55,7 +55,7 @@ func _boot() -> void:
 		_offline("err.agentStart", false)
 		return
 	var st := await Session.refresh()
-	await I18n.load_lang(str(st.get("lang", "en")))
+	await Session.load_lang(str(st.get("lang", "en")))
 	Store.register()
 	Settings.register()
 	Hub.connect_agent()
