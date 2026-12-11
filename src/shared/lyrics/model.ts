@@ -18,7 +18,7 @@ export interface LyricLine {
 export interface Lyrics {
   title?: string;
   artist?: string;
-  /** dịch toàn bộ lời, ms (dương = lời hiện trễ hơn) */
+  /** [offset] của LRC, ms (dương = lời hiện sớm hơn, theo chuẩn LRC) */
   offsetMs?: number;
   lines: LyricLine[];
 }

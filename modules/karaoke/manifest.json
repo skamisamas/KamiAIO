@@ -1,0 +1,15 @@
+{
+  "id": "karaoke",
+  "version": "0.1.0",
+  "name": "karaoke.name",
+  "description": "karaoke.description",
+  "icon": "mic",
+  "entry": "index.js",
+  "minApp": "0.1.0",
+  "menu": [
+    { "section": "main", "order": 10, "label": "karaoke.menu", "route": "home" }
+  ],
+  "needs": { "connectors": ["bandlab"], "tools": ["ffmpeg"] },
+  "paid": false,
+  "guide": "karaoke.guide.body"
+}

@@ -1,0 +1,4 @@
+KamiAIO — những gì mới
+
+## 0.1.0 — Foundation (2026-12-11)
+- Bản đầu: tài khoản + PIN, kho module, SePay, giao diện FullAsset, module Karaoke.

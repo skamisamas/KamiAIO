@@ -1,0 +1,189 @@
+{
+  "$lang": "English",
+  "$comment": "KamiAIO app text. To translate: copy this file to <code>.json (e.g. vi.json) in Documents/KamiAIO/lang/, change \"$lang\" and the values, keep the keys and {placeholders}. Missing keys fall back to English. Arrays of lines are joined with new lines: '# ' = heading, '- ' = bullet.",
+  "common": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "create": "Create",
+    "loading": "Loading…",
+    "no": "No",
+    "ok": "OK",
+    "save": "Save",
+    "yes": "Yes"
+  },
+  "err": {
+    "agentDown": "The KamiAIO app on this computer is not running. Start KamiAIO.exe again, then reload this page.",
+    "appOutdated": "This version of KamiAIO is too old. Download the newest version to continue.",
+    "forbidden": "You are not allowed to do that.",
+    "moduleNotFound": "That module could not be found.",
+    "noFfmpeg": "The audio tool (ffmpeg) is missing. Put ffmpeg.exe in the ffmpeg folder next to KamiAIO.exe, or set ffmpeg_path in config.txt.",
+    "notOwned": "You need to buy this module first.",
+    "offline": "No internet connection. KamiAIO needs to be online to work.",
+    "pinRequired": "Enter your PIN to continue.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "registerClosed": "New accounts are not open right now.",
+    "server": "Something went wrong. Please try again.",
+    "sessionExpired": "Your session has ended. Please sign in again.",
+    "unauthorized": "Please sign in again.",
+    "uploadFailed": "The file could not be copied. Check the free space in your data folder and try again.",
+    "bad_request": "The request was not valid.",
+    "not_found": "Not found.",
+    "too_large": "The file is too large.",
+    "invalid": "Some fields are not valid.",
+    "error": "Something went wrong. Please try again."
+  },
+  "auth": {
+    "welcome": "Welcome to KamiAIO",
+    "login": "Email or username",
+    "loginPh": "you@example.com or your name",
+    "email": "Email",
+    "username": "Username",
+    "usernamePh": "3–20 letters, numbers, . or _",
+    "password": "Password",
+    "passwordPh": "At least 8 characters, with a letter and a number",
+    "password2": "Repeat password",
+    "pin": "PIN",
+    "pinPh": "6 digits",
+    "pinHint": "Your 6-digit PIN unlocks the app each day and protects purchases. Don't use 123456 or the same digit six times.",
+    "pinTitle": "Enter your PIN",
+    "pinFor": "Unlocking for {name}",
+    "pinChanged": "Your PIN was changed.",
+    "newPin": "New PIN",
+    "forgotPin": "Forgot PIN?",
+    "forgotPinHint": "Enter your account password and choose a new 6-digit PIN.",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "createAccount": "Create account",
+    "registerTitle": "Create your account",
+    "registered": "Account created. Welcome!",
+    "haveAccount": "Already have an account?",
+    "noAccount": "New to KamiAIO?",
+    "delete": "Delete",
+    "err": {
+      "required": "This field is required.",
+      "email": "Enter a valid email address.",
+      "username": "Use 3–20 letters, numbers, dots or underscores. Don't start or end with . or _.",
+      "password": "Use at least 8 characters with at least one letter and one number.",
+      "passwordMatch": "The two passwords are not the same.",
+      "pin": "The PIN must be exactly 6 digits.",
+      "pinWeak": "This PIN is too easy to guess. Avoid repeated digits and sequences like 123456.",
+      "badLogin": "Wrong email/username or password.",
+      "badPassword": "Wrong password.",
+      "badPin": "Wrong PIN. {tries} tries left.",
+      "pinLocked": "Too many wrong PINs. Try again in {sec} seconds.",
+      "emailTaken": "This email already has an account.",
+      "usernameTaken": "This username is already taken."
+    }
+  },
+  "setup": {
+    "title": "Welcome! Let's set up KamiAIO",
+    "intro": "KamiAIO runs on your computer and opens in your browser (Chrome, Edge or Cốc Cốc). Pick your language and the folder where KamiAIO keeps your songs, lyrics and audio files. You can change both later in Settings.",
+    "language": "Language",
+    "folder": "Data folder",
+    "folderHint": "Default: Documents/KamiAIO. Each module gets its own sub-folder here (for example Karaoke). Files you drag into BandLab come from this folder.",
+    "start": "Start",
+    "err": {
+      "folder": "This folder cannot be used. Pick a folder you can write to."
+    }
+  },
+  "offline": {
+    "title": "You are offline",
+    "body": "KamiAIO needs an internet connection to work. Check your Wi-Fi or network cable. The app will continue by itself as soon as you are back online.",
+    "agentDown": "The KamiAIO app on this computer is not running. Start KamiAIO.exe again, then press Retry.",
+    "retry": "Retry"
+  },
+  "shell": {
+    "lock": "Lock (ask for PIN)",
+    "online": "Online",
+    "offline": "Offline"
+  },
+  "menu": {
+    "home": "Home",
+    "store": "Modules",
+    "settings": "Settings",
+    "section": {
+      "main": "Studio",
+      "tools": "Tools",
+      "settings": "App"
+    }
+  },
+  "home": {
+    "hello": "Hi, {name}!",
+    "open": "Open",
+    "manage": "Manage",
+    "locked": "Not owned",
+    "disabled": "Turned off",
+    "moreTitle": "Get more modules",
+    "moreDesc": "Add new tools to KamiAIO from the module store. Modules can be turned on, off, updated or removed at any time."
+  },
+  "store": {
+    "title": "Modules",
+    "intro": "Each module adds a tool to KamiAIO. Free modules install with one click. Paid modules are bought once and stay on your account.",
+    "empty": "No modules are available right now.",
+    "refresh": "Refresh",
+    "free": "Free",
+    "paid": "Paid",
+    "owned": "Owned",
+    "buy": "Buy · {price}",
+    "install": "Install",
+    "installed": "Installed.",
+    "installedV": "Installed v{v}",
+    "update": "Update to v{v}",
+    "enable": "Turn on",
+    "disable": "Turn off",
+    "uninstall": "Remove",
+    "err": {
+      "badPackage": "The module package is damaged. Try again later."
+    }
+  },
+  "pay": {
+    "title": "Pay by bank transfer",
+    "intro": "Scan the QR code with your banking app to buy {name} for {price}. The transfer note is filled in for you — don't change it.",
+    "bank": "Bank",
+    "account": "Account",
+    "amount": "Amount",
+    "content": "Transfer note",
+    "note": "The module unlocks automatically within a minute after the bank confirms the transfer. You can close this window; your purchase is still saved.",
+    "waiting": "Waiting for the transfer…",
+    "done": "Payment received. Thank you!",
+    "expired": "This payment code has expired. Close this window and press Buy again.",
+    "err": {
+      "disabled": "Payments are not available right now.",
+      "free": "This module is free.",
+      "owned": "You already own this module.",
+      "tooMany": "You have too many unpaid orders. Finish or wait for them to expire first."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "saved": "Saved.",
+    "languageTitle": "Language",
+    "language": "App language",
+    "languageHint": "To add or fix a translation, open the lang folder, copy _reference_en.json to a new file such as vi.json, translate the values, then press Reload.",
+    "reloadLang": "Reload languages",
+    "reloaded": "Languages reloaded.",
+    "openFolder": "Open folder",
+    "soundTitle": "Sound",
+    "sfxVolume": "Button sounds",
+    "testSound": "Test",
+    "filesTitle": "Files",
+    "dataDir": "Data folder",
+    "ffmpeg": "Audio tool (ffmpeg)",
+    "configHint": "Advanced options (port, browser, audio quality, ffmpeg path) are in config.txt inside the data folder. Restart KamiAIO after editing it.",
+    "accountTitle": "Account",
+    "changePassword": "Change password",
+    "oldPassword": "Current password",
+    "newPassword": "New password",
+    "changePin": "Change PIN",
+    "aboutTitle": "About",
+    "host": "Server",
+    "credits": "UI art: FullAsset pack. Sound effects: Sounds pack."
+  },
+  "modules": {
+    "err": {
+      "needUpdate": "This module needs a newer KamiAIO. Update the app.",
+      "loadFailed": "This module could not start. Try updating or reinstalling it."
+    }
+  }
+}

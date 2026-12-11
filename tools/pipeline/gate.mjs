@@ -1,0 +1,30 @@
+// Cổng kiểm trước khi commit / bàn giao. Chạy: node tools/pipeline/gate.mjs g0
+//   g0 = typecheck + ranh giới lớp + i18n + tài liệu + unit test (+ build web)
+//   g1 = g0 + e2e (Playwright, chụp ảnh vào tests/e2e/out)
+import { spawnSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const level = process.argv[2] ?? 'g0';
+const steps = [
+  ['typecheck', 'bunx', ['tsc', '-p', '.']],
+  ['boundaries', 'bun', ['tools/check-boundaries.ts']],
+  ['i18n', 'bun', ['tools/check-i18n.ts']],
+  ['docs', 'bun', ['tools/check-docs.ts']],
+  ['unit tests', 'bun', ['test', 'tests/unit']],
+  ['build', 'bun', ['tools/build.ts']],
+];
+if (level === 'g1') steps.push(['e2e', 'bun', ['tests/e2e/run.ts']]);
+
+let failed = 0;
+for (const [name, cmd, args] of steps) {
+  const t0 = Date.now();
+  const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', shell: process.platform === 'win32' });
+  const ok = r.status === 0;
+  if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name.padEnd(11)} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  if (!ok) console.log(((r.stdout ?? '') + (r.stderr ?? '')).trim().split('\n').slice(-25).join('\n'));
+}
+console.log(failed ? `gate ${level}: ${failed} step(s) failed` : `gate ${level}: all green`);
+process.exit(failed ? 1 : 0);

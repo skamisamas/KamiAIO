@@ -12,5 +12,6 @@
     "allowImportingTsExtensions": true,
     "noUnusedLocals": true
   },
-  "include": ["src", "modules", "agent", "server", "tools", "tests"]
+  "include": ["src", "modules", "agent", "server", "tools", "tests"],
+  "exclude": ["tests/e2e", "dist", "node_modules"]
 }
