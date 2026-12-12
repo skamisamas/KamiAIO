@@ -12,7 +12,7 @@ export interface Listening {
 /** Thân yêu cầu tối đa (JSON, webhook). File lớn không đi vào máy chủ qua HTTP. */
 export const MAX_BODY = 2 * 1024 * 1024;
 
-export function listen(handler: FetchHandler, port: number, hostname = '0.0.0.0'): Promise<Listening> {
+export function listen(handler: FetchHandler, port: number, hostname = '0.0.0.0', trace = false): Promise<Listening> {
   const bun = (globalThis as { Bun?: { serve(o: unknown): { port: number; stop(force?: boolean): void } } }).Bun;
   if (bun) {
     const srv = bun.serve({
@@ -27,6 +27,14 @@ export function listen(handler: FetchHandler, port: number, hostname = '0.0.0.0'
   }
   return new Promise((ok, bad) => {
     const srv = createServer(async (inc, out) => {
+      if (trace) {
+        // log_requests: biết chắc máy chủ đã gửi xong trả lời hay kết nối bị cắt trước đó
+        const t0 = Date.now();
+        out.on('finish', () => console.log(`[host] -> ${out.statusCode} ${inc.url?.split('?')[0]} in ${Date.now() - t0} ms`));
+        out.on('close', () => {
+          if (!out.writableFinished) console.log(`[host] -> closed before reply ${inc.url?.split('?')[0]} after ${Date.now() - t0} ms`);
+        });
+      }
       try {
         const req = await toRequest(inc);
         if (!req) {

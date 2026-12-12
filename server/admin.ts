@@ -9,7 +9,9 @@ import { ADMIN_HTML, ADMIN_JS } from './pages.ts';
 import { latestRelease } from './release.ts';
 import { SQL_ENGINE } from './sql.ts';
 import { listPublished } from './modules/catalog.ts';
-import { grantModule, ownedModules } from './modules/session.ts';
+import { grantModule } from './modules/session.ts';
+import { banUser, blockIp, unbanUser, unblockIp } from './modules/abuse.ts';
+import { extendPlan, myPlans, usableModules } from './modules/plan.ts';
 
 export const MIN_ADMIN_KEY = 24;
 const FAIL_MAX = 5;
@@ -99,7 +101,14 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
         `SELECT id, username, email, created_at FROM users WHERE username LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 50`,
         [like, like],
       );
-      return json({ users: rows.map((u) => ({ ...u, owned: ownedModules(app, u.id) })) });
+      return json({
+        users: rows.map((u) => ({
+          ...u,
+          owned: usableModules(app, u.id),
+          plans: myPlans(app, u.id),
+          ban: app.db.get<{ until: number; reason: string }>(`SELECT until, reason FROM user_bans WHERE user_id=? AND until>?`, [u.id, now]) ?? null,
+        })),
+      });
     }
 
     case 'POST /api/admin/user/grant':
@@ -111,7 +120,71 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       if (route.endsWith('grant')) grantModule(app, u.id, b.moduleId as string, 'admin');
       else app.db.run(`DELETE FROM licenses WHERE user_id=? AND module_id=?`, [u.id, b.moduleId as string]);
       console.log(`[host] admin: ${route.endsWith('grant') ? 'grant' : 'revoke'} ${b.moduleId} for user #${u.id}`);
-      return json({ ok: true, owned: ownedModules(app, u.id) });
+      return json({ ok: true, owned: usableModules(app, u.id) });
+    }
+
+    // ---- 0.8.0: gói + chống lạm dụng ----
+    case 'GET /api/admin/abuse': {
+      return json({
+        blacklist: app.db.all(`SELECT ip, reason, at FROM ip_blacklist ORDER BY at DESC LIMIT 200`),
+        bans: app.db.all(
+          `SELECT u.username, u.email, b.until, b.reason, b.at FROM user_bans b JOIN users u ON u.id=b.user_id WHERE b.until>? ORDER BY b.at DESC LIMIT 200`,
+          [now],
+        ),
+        flags: app.db.all(`SELECT ip, kind, detail, at FROM abuse_flags ORDER BY at DESC LIMIT 100`),
+        settings: {
+          action: app.cfg.ipAbuseAction,
+          maxAccountsPerIp: app.cfg.maxAccountsPerIp,
+          maxLoginsPerIp: app.cfg.maxLoginsPerIp,
+          banDays: app.cfg.banDays,
+          whitelist: app.cfg.ipWhitelist,
+        },
+      });
+    }
+
+    case 'POST /api/admin/ip/block':
+    case 'POST /api/admin/ip/unblock': {
+      const b = await readJson<Body>(c.req);
+      const ip = typeof b?.ip === 'string' ? b.ip.trim() : '';
+      if (!/^[0-9a-fA-F:.]{2,45}$/.test(ip)) return fail(400, 'bad_request');
+      if (route.endsWith('unblock')) unblockIp(app, ip);
+      else blockIp(app, ip, typeof b?.reason === 'string' && b.reason.trim() ? b.reason.trim() : 'admin');
+      console.log(`[host] admin: ${route.endsWith('unblock') ? 'unblock' : 'block'} ip ${ip}`);
+      return json({ ok: true });
+    }
+
+    case 'POST /api/admin/user/ban':
+    case 'POST /api/admin/user/unban':
+    case 'POST /api/admin/user/plan':
+    case 'POST /api/admin/trial/reset': {
+      const b = await readJson<Body>(c.req);
+      if (!b || typeof b.username !== 'string') return fail(400, 'bad_request');
+      const u = app.db.get<{ id: number; device_id: string | null }>(`SELECT id, device_id FROM users WHERE username=? COLLATE NOCASE`, [b.username.trim()]);
+      if (!u) return fail(404, 'not_found');
+      if (route.endsWith('/unban')) {
+        unbanUser(app, u.id);
+        console.log(`[host] admin: unban user #${u.id}`);
+        return json({ ok: true });
+      }
+      if (route.endsWith('/ban')) {
+        const days = Number(b.days ?? app.cfg.banDays);
+        if (!Number.isFinite(days) || days <= 0 || days > 3650) return fail(400, 'bad_request');
+        const until = banUser(app, u.id, days, typeof b.reason === 'string' && b.reason.trim() ? b.reason.trim() : 'admin');
+        console.log(`[host] admin: ban user #${u.id} for ${days} days`);
+        return json({ ok: true, until });
+      }
+      if (route.endsWith('/plan')) {
+        const days = Number(b.days);
+        const scope = typeof b.plan === 'string' && /^[a-z]{2,16}$/.test(b.plan) ? b.plan : app.cfg.planScope;
+        if (!Number.isFinite(days) || days === 0 || Math.abs(days) > 3650) return fail(400, 'bad_request');
+        const exp = extendPlan(app, u.id, scope, days, 'admin');
+        console.log(`[host] admin: plan ${scope} ${days > 0 ? '+' : ''}${days} days for user #${u.id}`);
+        return json({ ok: true, expiresAt: exp, plans: myPlans(app, u.id) });
+      }
+      // trial/reset: xoá dấu dùng thử của tài khoản và của máy nó dùng gần nhất
+      app.db.run(`DELETE FROM trial_claims WHERE user_id=? OR (device_id IS NOT NULL AND device_id=?)`, [u.id, u.device_id ?? '']);
+      console.log(`[host] admin: reset trial for user #${u.id}`);
+      return json({ ok: true });
     }
 
     case 'GET /api/admin/orders': {

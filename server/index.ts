@@ -6,6 +6,7 @@ import { fail, RateLimiter, type App, type Ctx, type Handler } from './http.ts';
 import * as auth from './modules/auth.ts';
 import * as catalog from './modules/catalog.ts';
 import * as pay from './modules/pay.ts';
+import * as plan from './modules/plan.ts';
 import * as admin from './admin.ts';
 import * as pages from './pages.ts';
 import * as release from './release.ts';
@@ -14,7 +15,7 @@ import { listen, type Listening } from './serve.ts';
 import { SQL_ENGINE } from './sql.ts';
 
 // admin trước pay: pay trả 404 cho mọi /api/admin/* lạ
-const HANDLERS: Handler[] = [catalog.handle, auth.handle, admin.handle, pay.handle, release.handle, pages.handle];
+const HANDLERS: Handler[] = [catalog.handle, plan.handle, auth.handle, admin.handle, pay.handle, release.handle, pages.handle];
 
 export function createApp(cfg: ServerConfig, opts: { dbFile?: string; now?: () => number } = {}): App {
   const now = opts.now ?? (() => Date.now());
@@ -81,7 +82,7 @@ export function startServer(app: App, port = app.cfg.port, hostname = '0.0.0.0')
       console.log(`[host] peer ${peer.replace(/^::ffff:/, '')} (put your proxy's IP in trusted_proxies)`);
     }
     return handleRequest(app, req, clientIp(req, peer, app.cfg.trustProxy, app.cfg.trustedProxies));
-  }, port, hostname);
+  }, port, hostname, app.cfg.logRequests);
 }
 
 if (import.meta.main) {

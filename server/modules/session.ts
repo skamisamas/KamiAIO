@@ -42,6 +42,9 @@ export function requireAuth(c: Ctx, app: App, needUnlock = false): Authed | Resp
   }
   const user = app.db.get<UserRow>(`SELECT * FROM users WHERE id=?`, [session.user_id]);
   if (!user) return fail(401, 'unauthorized', 'err.unauthorized');
+  // 0.8.0: tài khoản đang bị khoá tạm (abuse.ts) → không dùng được gì, nhưng không mất phiên ở agent (mã khác 'unauthorized')
+  const ban = app.db.get<{ until: number }>(`SELECT until FROM user_bans WHERE user_id=? AND until>?`, [user.id, now]);
+  if (ban) return fail(403, 'suspended', 'auth.err.suspended', { until: ban.until });
   if (now - session.last_seen > 60_000) app.db.run(`UPDATE sessions SET last_seen=? WHERE token_hash=?`, [now, hash]);
   const unlocked = session.unlocked_until > now;
   if (needUnlock && !unlocked) return fail(403, 'pin_required', 'err.pinRequired');

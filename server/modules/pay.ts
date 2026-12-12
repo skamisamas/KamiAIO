@@ -3,8 +3,9 @@
 import { isValidModuleId } from '../../src/shared/version.ts';
 import { createHmac } from 'node:crypto';
 import { fail, json, readJson as readBody, safeEqual, type App, type Ctx } from '../http.ts';
-import { grantModule, ownedModules, requireAuth } from './session.ts';
+import { grantModule, requireAuth } from './session.ts';
 import { listPublished } from './catalog.ts';
+import { extendPlan, MONTH_DAYS } from './plan.ts';
 
 /** Mã đơn = tiền tố + N chữ số (khớp kiểu "Số nguyên" của SePay). */
 function newOrderCode(prefix: string, digits: number): string {
@@ -31,15 +32,42 @@ export function verifySepay(app: App, headers: Headers, rawBody: string): boolea
   return safeEqual(headers.get('authorization') ?? '', `Apikey ${key}`);
 }
 
-interface OrderRow {
+export interface OrderRow {
   code: string;
   user_id: number;
+  /** id module, hoặc "plan:<phạm vi>" với đơn gói */
   module_id: string;
   amount: number;
   status: 'pending' | 'paid' | 'expired';
   created_at: number;
   expires_at: number;
   paid_at: number | null;
+  kind: 'module' | 'plan';
+  plan_id: string | null;
+  months: number;
+}
+
+/** Tạo đơn (hoặc dùng lại đơn đang chờ cùng món, cùng giá). Giá do máy chủ tính trước khi gọi. */
+export function createOrder(
+  app: App,
+  userId: number,
+  o: { moduleId: string; kind: 'module' | 'plan'; planId?: string; months?: number; amount: number },
+): { order: OrderRow; created: boolean } | Response {
+  if (!app.cfg.sepayAccountNumber) return fail(503, 'pay_disabled', 'pay.err.disabled');
+  const now = app.now();
+  // dùng lại đơn đang chờ nếu còn hạn (tránh tạo đơn rác)
+  const open = app.db.get<OrderRow>(
+    `SELECT * FROM orders WHERE user_id=? AND module_id=? AND COALESCE(plan_id,'')=? AND status='pending' AND expires_at>? ORDER BY created_at DESC LIMIT 1`,
+    [userId, o.moduleId, o.planId ?? '', now],
+  );
+  if (open && open.amount === o.amount) return { order: open, created: false };
+  const pendingCount = app.db.get<{ n: number }>(`SELECT COUNT(*) n FROM orders WHERE user_id=? AND status='pending' AND expires_at>?`, [userId, now])!.n;
+  if (pendingCount >= 5) return fail(429, 'too_many_orders', 'pay.err.tooMany');
+  const code = newOrderCode(app.cfg.orderPrefix, app.cfg.orderDigits);
+  app.db.run(`INSERT INTO orders(code,user_id,module_id,amount,status,created_at,expires_at,kind,plan_id,months) VALUES(?,?,?,?,'pending',?,?,?,?,?)`, [
+    code, userId, o.moduleId, o.amount, now, now + app.cfg.orderExpireMinutes * 60_000, o.kind, o.planId ?? null, o.months ?? 0,
+  ]);
+  return { order: app.db.get<OrderRow>(`SELECT * FROM orders WHERE code=?`, [code])!, created: true };
 }
 
 function qrUrl(app: App, amount: number, code: string): string {
@@ -50,10 +78,13 @@ function qrUrl(app: App, amount: number, code: string): string {
   return `https://qr.sepay.vn/img?${q}`;
 }
 
-function orderView(app: App, o: OrderRow) {
+export function orderView(app: App, o: OrderRow) {
   return {
     code: o.code,
     moduleId: o.module_id,
+    kind: o.kind,
+    planId: o.plan_id,
+    months: o.months,
     amount: o.amount,
     status: o.status === 'pending' && o.expires_at < app.now() ? 'expired' : o.status,
     expiresAt: o.expires_at,
@@ -96,7 +127,9 @@ export function processSepay(app: App, body: SepayWebhook): { result: string; or
       else {
         // trả tiền sau khi đơn hết hạn vẫn ghi nhận (tiền đã vào)
         app.db.run(`UPDATE orders SET status='paid', paid_at=?, tx_id=? WHERE code=?`, [app.now(), txId, code]);
-        grantModule(app, o.user_id, o.module_id, `order:${code}`);
+        // đơn gói: cộng thêm tháng (tính từ hạn cũ nếu còn hạn); đơn module: mua trọn đời
+        if (o.kind === 'plan') extendPlan(app, o.user_id, o.module_id.slice(5), o.months * MONTH_DAYS, `order:${code}`);
+        else grantModule(app, o.user_id, o.module_id, `order:${code}`);
         result = 'paid';
       }
     }
@@ -135,22 +168,11 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
     if (!listPublished(app).some((p) => p.manifest.id === id)) return fail(404, 'not_found', 'err.moduleNotFound');
     const price = app.cfg.modulePrice(id);
     if (price <= 0) return fail(400, 'free', 'pay.err.free');
-    if (ownedModules(app, a.user.id).includes(id)) return fail(409, 'owned', 'pay.err.owned');
-    if (!app.cfg.sepayAccountNumber) return fail(503, 'pay_disabled', 'pay.err.disabled');
-    // dùng lại đơn đang chờ nếu còn hạn (tránh tạo đơn rác)
-    const now = app.now();
-    const open = app.db
-      .get<OrderRow>(`SELECT * FROM orders WHERE user_id=? AND module_id=? AND status='pending' AND expires_at>? ORDER BY created_at DESC LIMIT 1`, [a.user.id, id, now]);
-    if (open && open.amount === price) return json(orderView(app, open));
-    const pendingCount = app.db
-      .get<{ n: number }>(`SELECT COUNT(*) n FROM orders WHERE user_id=? AND status='pending' AND expires_at>?`, [a.user.id, now])!.n;
-    if (pendingCount >= 5) return fail(429, 'too_many_orders', 'pay.err.tooMany');
-    const code = newOrderCode(app.cfg.orderPrefix, app.cfg.orderDigits);
-    app.db.run(`INSERT INTO orders(code,user_id,module_id,amount,status,created_at,expires_at) VALUES(?,?,?,?, 'pending', ?, ?)`, [
-      code, a.user.id, id, price, now, now + app.cfg.orderExpireMinutes * 60_000,
-    ]);
-    const o = app.db.get<OrderRow>(`SELECT * FROM orders WHERE code=?`, [code])!;
-    return json(orderView(app, o), 201);
+    // đã mua lẻ (trọn đời) thì không bán lại; đang dùng nhờ gói thì vẫn mua đứt được
+    if (app.db.get(`SELECT 1 FROM licenses WHERE user_id=? AND module_id=? AND expires_at IS NULL`, [a.user.id, id])) return fail(409, 'owned', 'pay.err.owned');
+    const r = createOrder(app, a.user.id, { moduleId: id, kind: 'module', amount: price });
+    if (r instanceof Response) return r;
+    return json(orderView(app, r.order), r.created ? 201 : 200);
   }
 
   const om = c.path.match(/^\/api\/pay\/order\/([A-Z0-9]{4,40})$/);

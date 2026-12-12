@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import type { AppConfig, CatalogEntry, ModuleManifest } from '../../src/shared/contracts.ts';
 import { compareVersions, isValidModuleId, isValidVersion } from '../../src/shared/version.ts';
 import { fail, json, sha256Hex, type App, type Ctx } from '../http.ts';
-import { ownedModules, requireAuth } from './session.ts';
+import { requireAuth } from './session.ts';
+import { canUse, deviceIdOf, loadAccess, myPlans, usableModules } from './plan.ts';
 
 export interface PackageFile {
   manifest: ModuleManifest;
@@ -56,6 +57,11 @@ export function listPublished(app: App): Published[] {
   return out;
 }
 
+/** Ghi mã máy gần nhất của tài khoản (admin xem / reset dùng thử). */
+export function noteDevice(app: App, userId: number, deviceId: string | null): void {
+  if (deviceId) app.db.run(`UPDATE users SET device_id=? WHERE id=? AND COALESCE(device_id,'')<>?`, [deviceId, userId, deviceId]);
+}
+
 export function appConfig(app: App): AppConfig {
   const c = app.cfg;
   return {
@@ -80,14 +86,17 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
   if (c.method === 'POST' && c.path === '/api/heartbeat') {
     const a = requireAuth(c, app);
     if (a instanceof Response) return a;
-    return json({ ok: true, serverTime: app.now(), unlocked: a.unlocked, owned: ownedModules(app, a.user.id), appConfig: appConfig(app) });
+    noteDevice(app, a.user.id, deviceIdOf(c));
+    return json({ ok: true, serverTime: app.now(), unlocked: a.unlocked, owned: usableModules(app, a.user.id), plans: myPlans(app, a.user.id), appConfig: appConfig(app) });
   }
   if (c.method === 'GET' && c.path === '/api/catalog') {
     const a = requireAuth(c, app);
     if (a instanceof Response) return a;
-    const owned = new Set(ownedModules(app, a.user.id));
+    const acc = loadAccess(app, a.user.id);
+    const now = app.now();
     const list: CatalogEntry[] = listPublished(app).map((p) => {
       const price = app.cfg.modulePrice(p.manifest.id);
+      const lic = acc.licenses.get(p.manifest.id);
       return {
         id: p.manifest.id,
         version: p.manifest.version,
@@ -96,7 +105,10 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
         icon: p.manifest.icon,
         paid: price > 0,
         price,
-        owned: owned.has(p.manifest.id) || price === 0,
+        owned: canUse(acc, p.manifest, price, now),
+        bought: lic !== undefined && lic === null,
+        plan: p.manifest.plan ?? null,
+        kind: p.manifest.kind ?? 'module',
         sha256: p.sha256,
         size: p.size,
       };
@@ -110,8 +122,7 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
     const id = m[1]!;
     const pub = listPublished(app).find((p) => p.manifest.id === id);
     if (!pub) return fail(404, 'not_found', 'err.moduleNotFound');
-    const price = app.cfg.modulePrice(id);
-    if (price > 0 && !ownedModules(app, a.user.id).includes(id)) return fail(402, 'not_owned', 'err.notOwned');
+    if (!canUse(loadAccess(app, a.user.id), pub.manifest, app.cfg.modulePrice(id), app.now())) return fail(402, 'not_owned', 'err.notOwned');
     return new Response(readFileSync(pub.file), {
       headers: { 'content-type': 'application/json', 'x-sha256': pub.sha256, 'cache-control': 'no-store' },
     });

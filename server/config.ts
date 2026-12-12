@@ -47,6 +47,46 @@ export interface ServerConfig {
   appSha256: string;
   appSize: number;
   modulePrice(id: string): number;
+  // 0.8.0 "Membership"
+  /** phạm vi gói thuê bao: module có manifest "plan" bằng giá trị này được gói mở */
+  planScope: string;
+  trialDays: number;
+  /** các lựa chọn gia hạn (m1 / m3 / m6…), xếp theo số tháng */
+  planOptions: PlanOption[];
+  tiers: { id: 'pro' | 'ultra'; enabled: boolean; price: number }[];
+  maxAccountsPerIp: number;
+  accountIpWindowDays: number;
+  maxLoginsPerIp: number;
+  loginIpWindowDays: number;
+  ipAbuseAction: 'flag' | 'ban';
+  banDays: number;
+  ipWhitelist: string[];
+  smtp: { host: string; port: number; secure: 'tls' | 'starttls' | 'none'; user: string; pass: string; from: string };
+}
+
+export interface PlanOption {
+  id: string;
+  months: number;
+  price: number;
+}
+
+const DEFAULT_PLANS: PlanOption[] = [
+  { id: 'm1', months: 1, price: 20000 },
+  { id: 'm3', months: 3, price: 51000 },
+  { id: 'm6', months: 6, price: 90000 },
+];
+
+function planOptions(m: ConfigMap): PlanOption[] {
+  const ids = new Set<string>();
+  for (const k of m.keys()) {
+    const x = k.match(/^plan\.([a-z0-9]{1,8})\.months$/);
+    if (x && x[1] !== 'trial') ids.add(x[1]!);
+  }
+  if (!ids.size) return DEFAULT_PLANS.map((p) => ({ ...p, price: cfgInt(m, `plan.${p.id}.price`, p.price, 0, 1_000_000_000) }));
+  return [...ids]
+    .map((id) => ({ id, months: cfgInt(m, `plan.${id}.months`, 1, 1, 120), price: cfgInt(m, `plan.${id}.price`, 0, 0, 1_000_000_000) }))
+    .filter((p) => p.price > 0)
+    .sort((a, b) => a.months - b.months);
 }
 
 export function loadServerConfig(file?: string, overrides: Record<string, string> = {}): ServerConfig {
@@ -102,6 +142,25 @@ export function loadServerConfig(file?: string, overrides: Record<string, string
     appSize: cfgInt(m, 'app_size', 0, 0, 2 ** 40),
     modulePrice(id: string) {
       return cfgInt(m, `module.${id}.price`, 0, 0, 1_000_000_000);
+    },
+    planScope: cfgStr(m, 'plan.scope', 'bandlab').toLowerCase(),
+    trialDays: cfgInt(m, 'plan.trial.days', 7, 0, 365),
+    planOptions: planOptions(m),
+    tiers: (['pro', 'ultra'] as const).map((id) => ({ id, enabled: cfgBool(m, `tier.${id}.enabled`, false), price: cfgInt(m, `tier.${id}.price`, 0, 0, 1_000_000_000) })),
+    maxAccountsPerIp: cfgInt(m, 'max_accounts_per_ip', 2, 0, 10000),
+    accountIpWindowDays: cfgInt(m, 'account_ip_window_days', 30, 1, 3650),
+    maxLoginsPerIp: cfgInt(m, 'max_logins_per_ip', 3, 0, 10000),
+    loginIpWindowDays: cfgInt(m, 'login_ip_window_days', 7, 1, 3650),
+    ipAbuseAction: cfgStr(m, 'ip_abuse_action', 'flag').toLowerCase() === 'ban' ? 'ban' : 'flag',
+    banDays: cfgInt(m, 'ban_days', 7, 1, 3650),
+    ipWhitelist: cfgList(m, 'ip_whitelist', []),
+    smtp: {
+      host: cfgStr(m, 'smtp_host', ''),
+      port: cfgInt(m, 'smtp_port', 465, 1, 65535),
+      secure: ((v) => (v === 'starttls' || v === 'none' ? v : 'tls'))(cfgStr(m, 'smtp_secure', 'tls').toLowerCase()),
+      user: cfgStr(m, 'smtp_user', ''),
+      pass: cfgStr(m, 'smtp_pass', ''),
+      from: cfgStr(m, 'smtp_from', ''),
     },
   };
 }

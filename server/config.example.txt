@@ -58,6 +58,47 @@ module.lyrics-pad.price = 0
 module.reference-ab.price = 0
 module.project-notes.price = 0
 
+# ---- Membership (0.8.0) ----
+# The BandLab plan unlocks every module whose manifest says "plan": "bandlab" (a module bought on its own stays forever).
+plan.scope = bandlab
+# Free trial: days, once per account and once per computer. 0 = no trial
+plan.trial.days = 7
+# Renewal options (1 month = 30 days). Add / remove plan.<id>.months + plan.<id>.price pairs.
+plan.m1.months = 1
+plan.m1.price = 20000
+plan.m3.months = 3
+plan.m3.price = 51000
+plan.m6.months = 6
+plan.m6.price = 90000
+# Higher tiers — not on sale yet (shown as "coming soon"; orders are refused while "no")
+tier.pro.enabled = no
+tier.pro.price = 0
+tier.ultra.enabled = no
+tier.ultra.price = 0
+
+# ---- Abuse limits ----
+# At most N new accounts from one IP within the window (days). 0 = no limit
+max_accounts_per_ip = 2
+account_ip_window_days = 30
+# More than N different accounts signing in from one IP within the window (days) → ip_abuse_action. 0 = no limit
+max_logins_per_ip = 3
+login_ip_window_days = 7
+# flag = only list it on the admin page (safe default). ban = block the IP for good and suspend those accounts ban_days.
+# WARNING: mobile networks and many home ISPs (CGNAT) share one IP between many people — "ban" can lock out strangers.
+ip_abuse_action = flag
+ban_days = 7
+# IPs never limited (comma separated), e.g. your own office
+ip_whitelist =
+
+# ---- Email (verification code before the free trial) — secrets! ----
+# Empty smtp_host = no email check. smtp_secure: tls (port 465), starttls (port 587) or none
+smtp_host =
+smtp_port = 465
+smtp_secure = tls
+smtp_user =
+smtp_pass =
+smtp_from =
+
 # ---- Admin accounts (usernames, comma separated) ----
 admin_users =
 # Key for the admin page (https://your-domain/admin). Secret! At least 24 characters.

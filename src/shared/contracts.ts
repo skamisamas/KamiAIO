@@ -45,7 +45,69 @@ export interface ModuleManifest {
   builtin?: boolean;
   /** 0.6.0: đuôi file module mở được (thả file vào app / "Open with"), cần route "@open" */
   opens?: string[];
+  /** 0.8.0: gói thuê bao mở module này (vd "bandlab"); không có = chỉ mua lẻ / miễn phí */
+  plan?: string;
+  /** 0.8.0: "kamiapp" = ứng dụng ngoài nối vào KamiAIO (docs/kamiapp.md), không nạp như module */
+  kind?: 'module' | 'kamiapp';
 }
+
+/** 0.8.0: gói thuê bao đang có của người dùng (license "plan:<id>"). */
+export interface PlanGrant {
+  /** phạm vi gói: "bandlab", hoặc tier "pro" / "ultra" */
+  id: string;
+  expiresAt: number;
+  /** "trial" | "order:<mã>" | "admin" */
+  source: string;
+}
+
+/** 0.8.0: một lựa chọn gia hạn (giá do máy chủ quyết). */
+export interface PlanOptionInfo {
+  id: string;
+  months: number;
+  /** VND */
+  price: number;
+  perMonth: number;
+  /** % tiết kiệm so với lựa chọn ngắn nhất */
+  saving: number;
+}
+
+/** 0.8.0: GET /api/plans (công khai). */
+export interface PlansInfo {
+  scope: string;
+  trialDays: number;
+  options: PlanOptionInfo[];
+  tiers: { id: 'pro' | 'ultra'; available: boolean; price: number }[];
+  kamiapp: { available: boolean };
+}
+
+/** 0.8.0: GET /api/plan/me. */
+export interface MyPlanInfo extends PlansInfo {
+  mine: PlanGrant[];
+  trial: { eligible: boolean; needEmail: boolean; used: boolean };
+  emailVerified: boolean;
+  /** module mở bởi gói (để app vẽ danh sách) */
+  planModules: string[];
+  /** còn ≤ 3 / ≤ 1 ngày thì 3 / 1, không thì 0 */
+  warn: 0 | 1 | 3;
+}
+
+// ---- 0.8.0: KamiApp (nền, chưa chạy) — xem docs/kamiapp.md ----
+
+/** Quyền một KamiApp xin khi ghép đôi. "files:<thư mục>" = chỉ thư mục đó trong vùng dữ liệu của KamiApp. */
+export type KamiAppScope = 'transport' | 'bandlab.command' | `files:${string}`;
+
+/** KamiApp → agent (WS 127.0.0.1, đường /kamiapp). */
+export type KamiAppHello =
+  | { type: 'pair'; appId: string; name: string; version: string; scopes: KamiAppScope[] }
+  | { type: 'auth'; appId: string; token: string };
+
+/** agent → KamiApp. */
+export type KamiAppReply =
+  /** mã ghép 6 ký tự hiện trong KamiAIO; người dùng bấm "Cho phép" thì gửi paired */
+  | { type: 'pairing'; code: string; expiresAt: number }
+  | { type: 'paired'; token: string; scopes: KamiAppScope[] }
+  | { type: 'denied'; reason: 'user' | 'not_owned' | 'expired' | 'bad_token' }
+  | { type: 'transport'; state: TransportState };
 
 /** Mục trong kho module của host. */
 export interface CatalogEntry {
@@ -57,8 +119,13 @@ export interface CatalogEntry {
   paid: boolean;
   /** giá VND, 0 nếu miễn phí */
   price: number;
-  /** người dùng hiện tại đã có quyền dùng */
+  /** người dùng hiện tại đã có quyền dùng (miễn phí, mua lẻ, hoặc nhờ gói) */
   owned: boolean;
+  /** 0.8.0: đã mua lẻ (trọn đời) */
+  bought?: boolean;
+  /** 0.8.0: gói mở module này (vd "bandlab") */
+  plan?: string | null;
+  kind?: 'module' | 'kamiapp';
   sha256: string;
   size: number;
 }

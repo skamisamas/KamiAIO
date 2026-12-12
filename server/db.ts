@@ -3,7 +3,7 @@ import { Db } from './sql.ts';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: string[] = [
   `CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE,
@@ -50,6 +50,55 @@ const MIGRATIONS: string[] = [
     result TEXT NOT NULL,
     created_at INTEGER NOT NULL
   );`,
+  // 0.8.0 "Membership": gói thuê bao (license có hạn), đơn gói, dùng thử, chống lạm dụng, xác minh email
+  `ALTER TABLE licenses ADD COLUMN expires_at INTEGER;
+  ALTER TABLE orders ADD COLUMN kind TEXT NOT NULL DEFAULT 'module';
+  ALTER TABLE orders ADD COLUMN plan_id TEXT;
+  ALTER TABLE orders ADD COLUMN months INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE users ADD COLUMN device_id TEXT;
+  ALTER TABLE users ADD COLUMN reg_ip TEXT;
+  UPDATE users SET email_verified=1;
+  CREATE INDEX users_reg_ip ON users(reg_ip, created_at);
+  CREATE TABLE trial_claims (
+    device_id TEXT,
+    user_id INTEGER NOT NULL,
+    ip TEXT,
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX trial_device ON trial_claims(device_id);
+  CREATE INDEX trial_user ON trial_claims(user_id);
+  CREATE TABLE login_ips (
+    ip TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (ip, user_id)
+  );
+  CREATE TABLE ip_blacklist (
+    ip TEXT PRIMARY KEY,
+    reason TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+  CREATE TABLE user_bans (
+    user_id INTEGER PRIMARY KEY,
+    until INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+  CREATE TABLE abuse_flags (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ip TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+  CREATE TABLE email_codes (
+    user_id INTEGER PRIMARY KEY,
+    code_hash TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    tries INTEGER NOT NULL DEFAULT 0,
+    sent_at INTEGER NOT NULL
+  );`,
 ];
 
 export function openDb(file: string): Db {
@@ -78,6 +127,9 @@ export interface UserRow {
   pin_fail: number;
   pin_locked_until: number;
   created_at: number;
+  email_verified: number;
+  device_id: string | null;
+  reg_ip: string | null;
 }
 
 export interface SessionRow {
