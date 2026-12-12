@@ -1,7 +1,7 @@
 # HANDOFF — bàn giao giữa các phiên
 
 ## 0. Đang ở đâu (đọc mục này trước)
-- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.7.0 "Live"** (`PLAN-0.7.0.md`; trước đó 0.6.0 "Comfort", 0.5.0 "Toolbox", 0.4.0 "Studio Link", 0.3.0 "Native").
+- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.8.0 "Membership"** (`PLAN-0.8.0.md`; trước đó 0.7.0 "Live", 0.6.0 "Comfort", 0.5.0 "Toolbox", 0.4.0 "Studio Link", 0.3.0 "Native").
 - App là **Godot 4.8** (`app/`), không webview / Electron / plugin. Agent Bun chạy ngầm (`KamiAIO-agent.exe`), mở BandLab
   trong trình duyệt thật (profile riêng, CDP chỉ 127.0.0.1) và tiêm `agent/bandlab/page.ts`.
 - Gate g0 xanh. e2e xanh, ảnh đã tự xem: `bun tests/e2e/run.ts` (app Godot dưới xvfb, ảnh `01`–`13`),
@@ -9,7 +9,8 @@
   thanh nổi, ảnh `2*`), `toolbox.ts` (6 module mới + karaoke nâng cấp, ảnh `3*`–`4*`, có lượt 455 px),
   `comfort.ts` (tour, Ctrl+K, phím tắt, kéo thả, cài đặt, undo/sao lưu karaoke, phóng to, 455 px không cuộn ngang,
   bản chạy thứ hai; lượt tiếng Việt với `LANG=vi_VN.UTF-8`; ảnh `5*`–`7*`), `live.ts` (cập nhật, quyền riêng tư, host không
-  an toàn; ảnh `80`–`87`), `server-node.ts` (gói deploy chạy bằng `node server.mjs`, 44 điểm kiểm), `admin.ts` (ảnh `88`–`89`).
+  an toàn; ảnh `80`–`87`), `server-node.ts` (gói deploy chạy bằng `node server.mjs`), `admin.ts` (ảnh `88`–`89`, `98` chống lạm
+  dụng), `membership.ts` (gói / dùng thử / hết hạn / gia hạn / IP; ảnh `90`–`99`, en + vi, có 455 px).
   Cần `apt-get install openbox` cho bandlab / studio.
 - Bộ cài: `bun tools/build.ts --installer` → `release/KamiAIO-Setup-<bản>.exe` (~110 MB, kèm ffmpeg LGPL, **chưa ký**).
   Chưa chạy thử trên Windows thật (phiên này là Linux): cần chủ cài thử.
@@ -51,7 +52,26 @@
        phát hành **chưa ký** (Windows SmartScreen sẽ cảnh báo).
     5. Đọc và sửa bản nháp Quyền riêng tư / Điều khoản (`server/pages.ts` + khoá `legal.*` trong `lang/*.json`).
     6. Phát hành bản mới: bỏ `KamiAIO-Setup-x.y.z.exe` (+ `x.y.z.txt` ghi chú) vào `data/releases/` trên máy chủ.
-  - 0.8–0.9 RC: chủ thử trên Windows + bandlab.com thật, rà bảo mật. 1.0.0 khi đủ tiêu chí (chủ xác nhận).
+  - ✅ 0.8.0 "Membership": gói BandLab (license `plan:bandlab` có `expires_at`; `server/modules/plan.ts`), dùng thử 7 ngày
+    một lần / tài khoản / máy, trả trước 1 / 3 / 6 tháng qua SePay (`orders.kind = plan`, gia hạn cộng dồn), hết hạn chỉ khoá
+    công cụ; chống lạm dụng IP (`server/modules/abuse.ts`, mặc định `flag`); SMTP (`server/mail.ts`); Pro / Ultra tắt
+    ("Sắp ra mắt", máy chủ từ chối đơn); nền KamiApp (`docs/kamiapp.md`, hợp đồng trong `src/shared/contracts.ts`); trang
+    admin có gói / dùng thử / chặn IP / khoá; điều khoản + quyền riêng tư viết lại (vẫn **bản nháp**).
+    **Chưa có SMTP** → bỏ bước xác minh email (dùng thử nhận ngay khi đăng ký có mã máy). Có SMTP thì điền `smtp_*` (mật khẩu
+    nhập qua ô bảo mật, không dán chat).
+    **Chủ cần**: (1) chọn `ip_abuse_action` = `flag` (mặc định) hay `ban` — CGNAT có thể khoá nhầm; (2) SMTP; (3) điền số ngày
+    hoàn tiền, kênh hỗ trợ và thời gian phản hồi (chỗ `___` trong `legal.*` của `lang/*.json`); (4) module nào thuộc gói
+    BandLab (mặc định 6 module Toolbox, Karaoke miễn phí); (5) **nhờ người am hiểu luật bảo vệ người tiêu dùng VN duyệt điều
+    khoản**; (6) tự xác nhận việc bán công cụ dùng kèm BandLab không trái điều khoản BandLab (KamiAIO ghi rõ không liên kết).
+    **Máy chủ thật**: gói 0.7.0 đang chạy trên PikaMC (`c8192bf4`, cổng 26036, Node 24). Tên miền `privatesocial.site` đi qua
+    nginx ở 103.95.196.155: yêu cầu tới được máy chủ và máy chủ trả lời ngay (log `-> 404 … in 32 ms`), nhưng nginx vẫn báo 504
+    sau 61 s → lỗi đường mạng / cấu hình upstream giữa nginx và PikaMC (chiều trả về), không phải code. Chủ cần kiểm nginx
+    (`proxy_pass` tới đúng `IP:26036`, thử `curl http://<ip-pikamc>:26036/api/health` từ máy nginx, MTU / tường lửa).
+    Khi chạy: đặt `trusted_proxies = 103.95.196.155`, `log_requests = no`; URL webhook SePay
+    `https://privatesocial.site/api/pay/sepay-webhook`; đổi mọi khoá cũ đã lộ trong chat (khoá panel PikaMC, khoá trong
+    config HVM cũ).
+  - 0.8.1 "Home": trang web máy chủ (/, /download, /changelog, đăng ký / đăng nhập / tài khoản trên web).
+  - 0.9 RC: chủ thử trên Windows + bandlab.com thật, rà bảo mật. 1.0.0 khi đủ tiêu chí (chủ xác nhận).
 - Chủ cần làm / quyết: thử bộ cài trên Windows 10 / 11 + BandLab thật; khoá ký app; máy chủ thật (PikaMC) + tên miền
   (các bước ở 0.7.0 bên trên); duyệt văn bản quyền riêng tư / điều khoản; tên chính thức cho 1.0.0.
 

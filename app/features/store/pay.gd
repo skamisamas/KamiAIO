@@ -20,7 +20,8 @@ static func date(ms: float) -> String:
 
 ## order: đơn từ máy chủ; intro_key + params: câu mở đầu; on_paid: gọi sau khi đã trả (đã Session.refresh);
 ## on_close: gọi khi hộp đóng (dù trả hay chưa).
-static func open(order: Dictionary, intro_key: String, intro_params: Dictionary, on_paid: Callable, on_close: Callable) -> void:
+## done_key: thông báo khi đã nhận tiền (gói dùng "plan.renewed" thay cho câu chung).
+static func open(order: Dictionary, intro_key: String, intro_params: Dictionary, on_paid: Callable, on_close: Callable, done_key := "pay.done") -> void:
 	var status := Ui.para("pay.waiting", {}, "Small")
 	status.name = "pay_status"
 	var qr := TextureRect.new()
@@ -50,7 +51,7 @@ static func open(order: Dictionary, intro_key: String, intro_params: Dictionary,
 		if o.ok and o.data.get("status") == "paid":
 			status.text = I18n.t("pay.done")
 			Sfx.play("purchase")
-			Ui.toast("pay.done", "ok")
+			Ui.toast(done_key, "ok")
 			await Session.refresh()
 			await on_paid.call()
 			m.close()

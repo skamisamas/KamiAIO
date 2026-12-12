@@ -1,8 +1,8 @@
 # Phiên bản app + so sánh x.y.z (giống src/shared/version.ts). VERSION do tools/bump.ts cập nhật.
 extends RefCounted
 
-const VERSION := "0.7.0"
-const VERSION_NAME := "Live"
+const VERSION := "0.8.0"
+const VERSION_NAME := "Membership"
 
 static func compare(a: String, b: String) -> int:
 	var pa := a.split(".")

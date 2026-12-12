@@ -3,6 +3,7 @@
 //   src/shared      thuần: không import lớp nào khác, không DOM
 //   server          → src/shared + server
 //   agent           → src/shared + server (host thử chạy kèm) + agent
+//   lang/*.json     dữ liệu chữ thuần: lớp nào cũng được đọc (máy chủ lấy văn bản điều khoản từ đây)
 // GDScript (app Godot, preload / load / extends "res://…" và tên autoload):
 //   app/shared      thuần: không preload lớp khác, không dùng autoload
 //   app/core        → shared; chỉ dùng autoload của core (Prefs, I18n, Sfx, Ui)
@@ -31,11 +32,12 @@ function layerOf(rel: string): string {
   if (rel.startsWith('agent/')) return 'agent';
   if (rel.startsWith('tools/')) return 'tools';
   if (rel.startsWith('tests/')) return 'tests';
+  if (/^lang\/[a-z]{2}\.json$/.test(rel)) return 'langdata';
   return 'other';
 }
 
 function allowed(from: string, to: string): boolean {
-  if (from === to || to === 'shared') return true;
+  if (from === to || to === 'shared' || to === 'langdata') return true;
   if (from === 'tools' || from === 'tests') return true;
   if (from === 'shared') return false;
   if (from === 'server') return false;

@@ -83,6 +83,19 @@ trước khi ghi; lỗi chưa bắt cũng vào log.
 | POST | /api/update/download | job: tải bộ cài (chỉ https, ≤ 400 MB) vào `.kami/updates/`, kiểm cỡ + sha256; sai → xoá file |
 | POST | /api/update/install | `{version}`: kiểm lại sha256 rồi chạy bộ cài `/S /RELAUNCH` (tách khỏi agent); chỉ Windows. `KAMI_UPDATE_DRY_RUN=1` = chạy thử (e2e) |
 
+0.8.0 gói thuê bao (`agent/device.ts`: mã máy = sha256(MachineGuid hoặc `/etc/machine-id` hoặc số ngẫu nhiên lưu ở
+`~/.kami/device` + muối), gửi lên host trong header `x-device-id`):
+
+| Phương thức | Đường dẫn | Ghi chú |
+|---|---|---|
+| GET | /api/plans · /api/plan | chuyển tiếp `/api/plans`, `/api/plan/me?lang=` |
+| POST | /api/plan/order · /api/plan/trial | chuyển tiếp; giá do host quyết |
+| * | /api/auth/send-code · verify-email | chuyển tiếp |
+
+`/api/status` thêm `plans`, `owned`, `suspendedUntil`. Module có `"plan"` trong manifest chỉ chạy khi nằm trong `owned` (host
+tính). Module `kind: "kamiapp"` không nạp vào app. Gói module tải bằng `call(..., raw=true)` (không đọc như JSON).
+Biến test: `KAMI_DEVICE_SEED`, `KAMI_FAKE_NOW_FILE` (đồng hồ host thử), `KAMI_E2E_HOST_FILE`.
+
 ## config.txt
 Xem `config.example.txt`: port, host_url (`embedded` = host thử chạy kèm), data_dir, lang, browser (default / đường dẫn
 exe), ffmpeg_path, audio_sample_rate, mp3_bitrate.

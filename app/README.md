@@ -23,6 +23,13 @@ Autoload (thứ tự trong `project.godot`): Prefs, Agent, Api, I18n, Sfx, Ui, H
   → `Studio` → `Hub.send_dock` (kèm chữ đã dịch) → agent làm sạch → trang BandLab (chỉ tên file, không đường dẫn).
 - Tuỳ chọn (Cài đặt): `bandlab_app` (mở dạng app), `dock_on`, `layout_auto`.
 
+## Gói thuê bao (0.8.0)
+- `features/store/plan.gd` (trang `plan` = "Gói của tôi": hạn, dùng thử, gói 1 / 3 / 6 tháng, giá / tháng + tiết kiệm,
+  Pro / Ultra "Sắp ra mắt"), `features/store/pay.gd` (hộp chuyển khoản QR dùng chung cho module + gói, hỏi đơn mỗi 4 s).
+- Session đổi `owned` / `plans` → nạp lại module + vẽ lại trang. Báo trước 3 ngày và 1 ngày (toast, nhớ trong Prefs
+  `plan_warned`), hết hạn: Home hiện module bị khoá + nút "Gia hạn" (dữ liệu giữ nguyên).
+- Lambda gọi sau `await` (đóng hộp thanh toán, timer) phải kiểm `is_instance_valid(node)` vì trang có thể đã vẽ lại.
+
 ## Quy ước
 - Chữ luôn qua khoá i18n (`Ui.text("khoa")`, `label = "khoa"`); chữ thô (tên bài, số) dùng `Ui.raw`.
 - Nút: `Ui.button({label, icon, variant: wood|white|red|ghost, size: sm|md|lg, name, on_click})`. Tên node mặc định = khoá

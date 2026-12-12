@@ -1,5 +1,15 @@
 KamiAIO — những gì mới
 
+## 0.8.0 — Membership (2026-12-12)
+- BandLab plan: one plan opens every BandLab tool in the Store. 7-day free trial (once per account and per computer), then prepaid 1 / 3 / 6 months by bank transfer, with the price per month and savings shown. Nothing renews or charges by itself; renewing early adds time on top.
+- When a plan ends only the tools lock — songs, notes and settings are kept. Reminders 3 days and 1 day before, and a Renew button on Home.
+- New My plan page and a plan card in Settings; the Store shows In the BandLab plan badges and Pro / Ultra / KamiApp as Coming soon.
+- Anti-abuse: limits on accounts per IP, suspicious-IP list, IP whitelist; the admin page can block / unblock IPs, ban / unban, grant or extend plans and reset trials.
+- Optional email verification before the trial (when the server has email set up).
+- The Store shows translated names for modules you have not installed yet; a new module's text loads right after installing.
+- Fixed: installing a module from the Store could fail.
+- Privacy & terms rewritten for plans (still a draft).
+
 ## 0.7.0 — Live (2026-12-12)
 - Server runs on Node 22.5+ for PikaMC / Pterodactyl: start.js, listens on 0.0.0.0:$SERVER_PORT, deploy zip has no config.txt or data/ (bun tools/deploy-server.ts)
 - First start writes config.txt with a random admin_key (never printed); trust_proxy for Cloudflare so client IPs cannot be faked

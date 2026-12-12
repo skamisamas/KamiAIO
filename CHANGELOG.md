@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 — Membership (2026-12-12)
+- BandLab plan: one plan opens every BandLab tool in the Store. 7-day free trial (once per account and per computer), then prepaid 1 / 3 / 6 months by bank transfer (20.000đ / 51.000đ / 90.000đ by default, price per month and savings shown). Nothing renews or charges by itself; renewing early adds time on top.
+- When a plan ends only the tools lock — songs, notes and settings are kept. Reminders 3 days and 1 day before (toast + Settings), a Renew button on Home.
+- New "My plan" page and a plan card in Settings; Store shows "In the BandLab plan" badges and Pro / Ultra / KamiApp as "Coming soon".
+- Anti-abuse: limits on accounts per IP, suspicious-IP list (or IP block + temporary account lock when the owner turns it on), IP whitelist; admin page can block / unblock IPs, ban / unban, grant or extend plans and reset trials.
+- Optional email verification by SMTP before the trial.
+- Store shows translated names for modules you have not installed yet; installing a module loads its text right away.
+- Fixed: installing a module from the Store could fail ("Buffer.from … Object").
+- Privacy & terms rewritten for plans (still a draft for the owner to review).
+
 ## 0.7.0 — Live (2026-12-12)
 - Server runs on Node 22.5+ for PikaMC / Pterodactyl: start.js, listens on 0.0.0.0:$SERVER_PORT, deploy zip has no config.txt or data/ (bun tools/deploy-server.ts)
 - First start writes config.txt with a random admin_key (never printed); trust_proxy for Cloudflare so client IPs cannot be faked

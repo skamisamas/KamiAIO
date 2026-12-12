@@ -112,9 +112,19 @@
 - `x-forwarded-for` giả được → chỉ tin header proxy khi `trust_proxy` bật (Cloudflare: `cf-connecting-ip`).
 - Khôi phục sao lưu: chép bản nguồn ra chỗ tạm **trước** khi tạo bản sao lưu "trước khi khôi phục" (dọn bớt bản cũ có thể
   xoá đúng file đang khôi phục).
+- Gói module là JSON nhưng phải tải dạng byte (`HostLink.call(..., raw=true)`), không thì agent parse rồi `Buffer.from(Object)` lỗi.
+- Lambda chạy sau `await` / timer (đóng hộp thanh toán, toast) có thể gặp node đã bị vẽ lại → kiểm `is_instance_valid`.
+- Đăng ký **không** tính là "đăng nhập từ IP" (nếu tính, người thứ 3 đăng ký đã bị khoá cả nhóm). Gỡ chặn IP phải xoá
+  `login_ips` của IP đó, không thì lần đăng nhập kế tiếp lại bị khoá.
+- Tên module chưa cài: lấy từ `lang/<mã>.json` trong gói (`catalog.ts` `localText`, `?lang=`); cài xong phải nạp lại ngôn ngữ.
+- Máy chủ sau nginx riêng: `trusted_proxies` + `log_requests` để xem yêu cầu có tới và đã trả lời chưa (`-> mã … in N ms`).
 - Label tự xuống dòng đặt `SIZE_SHRINK_CENTER` → co còn 60 px, mỗi dòng một từ; giữ `SIZE_FILL` cho chữ dài.
 
 ## 5. Trạng thái hiện tại
+- Bản **0.8.0 "Membership"** — gói BandLab (license `plan:<scope>` + `expires_at`, `canUse` trong `server/modules/plan.ts`,
+  `owned` gửi về agent = mọi module dùng được), dùng thử 7 ngày một lần / tài khoản / máy (`x-device-id`), trả trước 1 / 3 / 6
+  tháng qua SePay, hết hạn chỉ khoá; chống lạm dụng IP (`abuse.ts`, mặc định `flag`); SMTP tuỳ chọn (`mail.ts`); Pro / Ultra
+  tắt; nền KamiApp (`docs/kamiapp.md`); admin quản lý gói / IP / khoá; migration DB theo `user_version`.
 - Bản **0.7.0 "Live"** — máy chủ chạy trên Node cho PikaMC (Pterodactyl): `server.mjs`, nghe `0.0.0.0:$SERVER_PORT`, dữ liệu
   `/home/container`, gói deploy không có config / data; tự tạo `config.txt` + `admin_key` lần đầu; sau Cloudflare
   (`trust_proxy`); sao lưu SQLite tự động + khôi phục (CLI + trang admin); trang `/admin` (thống kê, người dùng, cấp / thu

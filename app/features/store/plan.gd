@@ -173,9 +173,8 @@ static func _buy(o: Dictionary, reload: Callable) -> void:
 		Ui.toast(r.key, "error")
 		return
 	var on_paid := func() -> void:
-		Ui.toast("plan.renewed", "ok")
 		await Modules.load_all()
-	Pay.open(r.data, "plan.payIntro", {n = int(o.get("months", 1)), price = Pay.money(float(r.data.get("amount", 0)))}, on_paid, reload)
+	Pay.open(r.data, "plan.payIntro", {n = int(o.get("months", 1)), price = Pay.money(float(r.data.get("amount", 0)))}, on_paid, reload, "plan.renewed")
 
 static func _email_box(reload: Callable) -> Control:
 	var code := Ui.field({label = "plan.code", numeric = true, max_length = 6, name = "plan_code"})

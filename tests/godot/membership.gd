@@ -103,6 +103,9 @@ func run() -> void:
 	check(await wait_text(t("Installed v", "Đã cài v"), 30.0), "plan module installs during the trial")
 	await Modules.load_all()
 	check(Modules.get_module("audio-tools") != null and Modules.get_module("audio-tools").allowed, "plan module is open during the trial")
+	# cài xong kho vẽ lại (nạp lại chữ + module) → chờ trang mới rồi mới cuộn
+	await wait(1.5)
+	await wait_for("soon_kamiapp")
 	await scroll_to("soon_kamiapp")
 	await shot(p("90b-store-kamiapp"))
 	# ---- Gói của tôi: dùng thử còn 7 ngày ----

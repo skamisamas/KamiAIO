@@ -8,6 +8,13 @@ so its tools can follow BandLab's playhead and put files straight into your proj
 karaoke video → WAV / MP3 / silent video background, lyrics that light up word by word, a window pinned on top of BandLab,
 Send to BandLab. Account + PIN, module store (free and paid via SePay), language files.
 
+**0.8.0 "Membership"**: the BandLab plan opens every BandLab tool (7-day free trial once per account and computer, then
+prepaid 1 / 3 / 6 months; nothing renews by itself; when a plan ends the tools lock but your data stays).
+
+> **Server owners — shared IPs (CGNAT)**: mobile networks, dorms and internet cafés put many people behind one IP. The
+> account-per-IP limits can block real people there, and `ip_abuse_action = ban` can lock them out. Start with `flag`,
+> add known shared IPs to `ip_whitelist`, and unban from `/admin`.
+
 ```
 bun install
 bun tools/build.ts --installer   # → release/KamiAIO-Setup-<version>.exe (needs godot 4.8 + nsis)
