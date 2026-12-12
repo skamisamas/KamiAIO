@@ -1,6 +1,6 @@
 // 0.8.1 "Home": trang web công khai, phiên cookie, CSRF, header bảo mật.
 import { beforeEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadServerConfig } from '../../server/config.ts';
@@ -10,6 +10,7 @@ import type { App } from '../../server/http.ts';
 import { changelogHtml, esc, parseCookies, sameOrigin } from '../../server/site.ts';
 import { addSupport, purgeSupport, SUPPORT_MAX_BODY, SUPPORT_PER_IP_DAY } from '../../server/support.ts';
 import { blockIp } from '../../server/modules/abuse.ts';
+import { joinReleaseParts } from '../../server/release.ts';
 import siteEn from '../../server/site/lang/en.json';
 import siteVi from '../../server/site/lang/vi.json';
 import { VERSION } from '../../src/shared/app-version.ts';
@@ -479,5 +480,31 @@ describe('support inbox', () => {
     const res = await handleRequest(app, new Request(`${ORIGIN}/api/app-config`), '10.2.2.2');
     const cfg = (await res.json()) as { supportUrl: string };
     expect(cfg.supportUrl).toBe(`${ORIGIN}/support`);
+  });
+});
+
+// Bộ cài lớn tải lên từng phần (giới hạn 100 MB của panel): máy chủ ghép + kiểm sha256.
+describe('release parts', () => {
+  test('joins parts when the hash matches, keeps them when it does not', async () => {
+    const dir = join(app.cfg.dataDir, 'releases');
+    mkdirSync(dir, { recursive: true });
+    const name = 'KamiAIO-Setup-0.9.0.exe';
+    const whole = Buffer.from('MZ' + 'x'.repeat(5000));
+    writeFileSync(join(dir, `${name}.part1`), whole.subarray(0, 2000));
+    writeFileSync(join(dir, `${name}.part2`), whole.subarray(2000));
+    // sai hash → không ghép
+    writeFileSync(join(dir, `${name}.parts.json`), JSON.stringify({ sha256: '0'.repeat(64), size: whole.length, parts: [`${name}.part1`, `${name}.part2`] }));
+    expect(await joinReleaseParts(app)).toEqual([]);
+    expect(existsSync(join(dir, name))).toBe(false);
+    // tên phần lạ (thoát thư mục) → bỏ qua
+    writeFileSync(join(dir, `${name}.parts.json`), JSON.stringify({ sha256: sha256Hex(whole), size: whole.length, parts: ['../config.txt'] }));
+    expect(await joinReleaseParts(app)).toEqual([]);
+    writeFileSync(join(dir, `${name}.parts.json`), JSON.stringify({ sha256: sha256Hex(whole), size: whole.length, parts: [`${name}.part1`, `${name}.part2`] }));
+    const b: Browser = { jar: {} };
+    const { text } = await get(b, '/download');
+    expect(text).toContain(name);
+    expect(readFileSync(join(dir, name)).equals(whole)).toBe(true);
+    expect(existsSync(join(dir, `${name}.part1`))).toBe(false);
+    expect(existsSync(join(dir, `${name}.parts.json`))).toBe(false);
   });
 });

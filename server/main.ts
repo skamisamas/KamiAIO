@@ -11,6 +11,7 @@ import { cfgStr, parseConfig, setConfigLine } from '../src/shared/configtxt.ts';
 import { compareVersions, isValidModuleId, isValidVersion } from '../src/shared/version.ts';
 import { adminEnabled, MIN_ADMIN_KEY } from './admin.ts';
 import { listBackups, makeBackup, restoreBackup, scheduleBackups } from './backup.ts';
+import { joinReleaseParts } from './release.ts';
 import { loadServerConfig } from './config.ts';
 import { randomToken } from './http.ts';
 import { createApp, startServer } from './index.ts';
@@ -104,6 +105,7 @@ export async function boot(opts: BootOptions): Promise<{ stop(): void; port: num
   if (cfg.trustProxy === 'no') console.warn('[host] behind Cloudflare or nginx? set trust_proxy = cloudflare (or yes + trusted_proxies) so limits see real user IPs.');
   if (!adminEnabled(app)) console.warn(`[host] admin page is off (admin_key shorter than ${MIN_ADMIN_KEY} characters).`);
 
+  await joinReleaseParts(app).catch((e) => console.warn('[host] release parts', e));
   const stopBackups = scheduleBackups(app);
   const srv = await startServer(app, cfg.port, '0.0.0.0');
   console.log(`[host] KamiAIO host ${VERSION} listening on 0.0.0.0:${srv.port} (sqlite ${SQL_ENGINE}, public ${cfg.publicUrl})`);
