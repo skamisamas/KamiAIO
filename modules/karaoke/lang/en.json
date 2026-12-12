@@ -110,7 +110,19 @@
       ],
       "sending": "Sending the audio to BandLab…",
       "sendFailed": "BandLab did not take the file: {reason}",
-      "openBandlab": "Open BandLab"
+      "openBandlab": "Open BandLab",
+      "make": "Instrumental & video",
+      "vocalRemove": "Remove vocals (simple)",
+      "vocalNote": "\"Remove vocals\" cancels whatever is in the center of a stereo mix. It works only on some songs, often leaves an echo of the voice and also removes centered bass and drums. For clean results use a real instrumental (karaoke) track.",
+      "instrumental": "Instrumental",
+      "useInstrumental": "Play the instrumental instead of the original",
+      "removing": "Removing the center vocals…",
+      "removed": "Instrumental made (instrumental.wav). Listen and judge — quality depends on the song.",
+      "needAudio": "This song has no audio yet. Import a video or an audio file first.",
+      "needTiming": "Time the lyrics first (Timing tab): the video uses the timed lines.",
+      "exportMp4": "Export MP4 video",
+      "exporting": "Making the karaoke video…",
+      "exported": "Video saved: {name} (in the song's Exports folder)."
     },
     "display": {
       "open": "Show lyrics",
@@ -137,7 +149,10 @@
         "# Open in window",
         "Opens the lyrics in a normal window. Use it to put the lyrics on a second screen or to share that window in a stream.",
         "Both windows follow the time source chosen in the player bar, even after you leave this page. Changes to the look apply right away."
-      ]
+      ],
+      "stream": "Stream screen",
+      "streamHelp": "\"Stream screen\" opens a window with only the lyrics on a plain green background. In OBS add it as Window Capture, then a Chroma Key filter, to put the lyrics over your camera or game.",
+      "streamColor": "Stream background"
     },
     "player": {
       "play": "Play / pause",
@@ -188,6 +203,10 @@
         "- Press Layout in the top bar to put KamiAIO and BandLab side by side, or BandLab full screen with a small floating bar.",
         "- Inside BandLab, the KamiAIO Dock shows the line being sung and the next one. Press Send there to add the song's WAV at the playhead.",
         "- Drag the Dock by its title; press – to fold it. You can turn it off in Settings.",
+        "# 7. Instrumental, video and streaming",
+        "- Audio & video tab → \"Remove vocals (simple)\" makes instrumental.wav by cancelling the center of the mix. It only works well on some songs; a real karaoke track is always better.",
+        "- \"Export MP4 video\" makes a video with your background (video or color), the timed lyrics lighting up word by word in the pixel font, and the music. It is saved in the song's Exports folder.",
+        "- Display tab → \"Stream screen\" opens the lyrics on a green background. In OBS: Window Capture + Chroma Key.",
         "# Files",
         "Each song is a folder in Documents/KamiAIO/Karaoke (or your chosen data folder) with song.json, lyrics.lrc, lyrics.srt and the media files. The .lrc and .srt files are saved again every time you edit, so you can use them in other apps.",
         "# Problems",

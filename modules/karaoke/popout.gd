@@ -1,5 +1,5 @@
 # Cửa sổ riêng chỉ có màn karaoke: "pinned" luôn nằm trên mọi cửa sổ (kể cả trình duyệt BandLab),
-# "window" là cửa sổ thường (màn hình thứ hai / chia sẻ khi stream). Kéo mép đổi cỡ, nhớ cỡ.
+# "window" là cửa sổ thường (màn hình thứ hai / chia sẻ khi stream), "stream" có nền xanh lá để OBS tách nền. Kéo mép đổi cỡ, nhớ cỡ.
 # Tự chạy theo nguồn thời gian đang chọn, kể cả khi đã rời trang bài hát.
 extends Window
 
@@ -42,6 +42,14 @@ func set_song(data: Dictionary) -> void:
 	song = data
 	title = str(data.title) if str(data.title) != "" else "Karaoke"
 	var v := str(data.media.get("video", ""))
+	if kind == "stream":
+		# màn stream: nền một màu (mặc định xanh lá) để OBS tách nền (Chroma Key), không video, không ảnh tối
+		var d: Dictionary = data.duplicate(true)
+		d.display.bg = "color"
+		d.display.bg_color = str(data.display.get("stream_color", "#00b140"))
+		title += " — Stream"
+		display.set_song(d, "")
+		return
 	display.set_song(data, sdk.files.path_of(folder + "/" + v) if v != "" else "")
 
 func close() -> void:

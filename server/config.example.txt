@@ -17,7 +17,7 @@ brand_name = KamiAIO
 support_url =
 announcement =
 # Menu order of modules: id:order (smaller = higher). Negative = hidden from menu.
-menu_order = karaoke:10
+menu_order = karaoke:10, audio-tools:20, lyrics-pad:30, tempo-key:40, sample-library:50, project-notes:60, reference-ab:70
 # Modules every new account gets for free
 default_modules = karaoke
 
@@ -44,6 +44,12 @@ auth_limit_per_min = 10
 # ---- Module prices (VND). 0 = free ----
 # module.<id>.price = 49000
 module.karaoke.price = 0
+module.audio-tools.price = 0
+module.tempo-key.price = 0
+module.sample-library.price = 0
+module.lyrics-pad.price = 0
+module.reference-ab.price = 0
+module.project-notes.price = 0
 
 # ---- Admin accounts (usernames, comma separated) ----
 admin_users =

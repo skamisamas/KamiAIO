@@ -460,9 +460,12 @@ var _prog
 var _prog_label: Label
 var _send_btn: Button
 var _no_plugin: Label
+var _instr_box: VBoxContainer
 
 func _draw_media() -> void:
 	_files_box = ui.col([], 6)
+	_instr_box = ui.col([], 6)
+	_draw_instr()
 	_draw_files()
 	_prog = ui.progress(0.0)
 	_prog_label = ui.para("karaoke.import.uploading", {}, "Small")
@@ -483,6 +486,13 @@ func _draw_media() -> void:
 			ui.button({label = "karaoke.media.importAudio", icon = "upload", variant = "white", on_click = _import_audio}),
 		], 8),
 		_prog_box,
+		ui.text("karaoke.media.make", {}, "H3"),
+		ui.flow([
+			ui.button({label = "karaoke.media.vocalRemove", icon = "mic", variant = "white", size = "sm", name = "karaoke_vocal", on_click = _vocal_remove}),
+			ui.button({label = "karaoke.media.exportMp4", icon = "video", variant = "white", size = "sm", name = "karaoke_mp4", on_click = _export_mp4}),
+		], 8),
+		ui.wrapl(ui.para("karaoke.media.vocalNote", {}, "SmallMuted")),
+		_instr_box,
 	], [
 		ui.text("karaoke.media.toBandlab", {}, "H3"),
 		ui.guide("karaoke.media.bandlabHelp"),
@@ -503,7 +513,9 @@ func _draw_media() -> void:
 
 func _draw_files() -> void:
 	ui.clear(_files_box)
-	for x in [["karaoke.media.video", "source", "video"], ["karaoke.media.wavFile", "wav", "note"], ["karaoke.media.mp3File", "audio", "note"]]:
+	for x in [["karaoke.media.video", "source", "video"], ["karaoke.media.wavFile", "wav", "note"], ["karaoke.media.mp3File", "audio", "note"], ["karaoke.media.instrumental", "instrumental", "volume"]]:
+		if x[1] == "instrumental" and str(song.media.get("instrumental", "")) == "":
+			continue
 		var v := str(song.media.get(x[1], ""))
 		var name_l: Label = ui.raw(v if v != "" else "—")
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -573,6 +585,75 @@ func _import_audio() -> void:
 		_sync_plugin()
 	player.set_media(_abs(Song.audio_file(song)))
 
+## Chọn phát bản đã bỏ giọng (khi có).
+func _draw_instr() -> void:
+	ui.clear(_instr_box)
+	if str(song.media.get("instrumental", "")) == "":
+		return
+	_instr_box.add_child(ui.checkbox({label = "karaoke.media.useInstrumental", checked = bool(song.media.get("use_instrumental", false)), on_change = func(v: bool) -> void:
+		song.media.use_instrumental = v
+		changed(true)
+		player.set_media(_abs(Song.audio_file(song)))}))
+
+## Nguồn nhạc cho công cụ ffmpeg: WAV (tốt nhất) → MP3.
+func _source_audio() -> String:
+	var m: Dictionary = song.media
+	for k in ["wav", "audio"]:
+		if str(m.get(k, "")) != "":
+			return folder + "/" + str(m[k])
+	return ""
+
+func _vocal_remove() -> void:
+	var src := _source_audio()
+	if src == "":
+		ui.toast("karaoke.media.needAudio", "error")
+		return
+	if not sdk.tools.has_ffmpeg():
+		ui.toast("karaoke.err.noFfmpeg", "error")
+		return
+	_report("karaoke.media.removing", 0.0)
+	var r: Dictionary = await sdk.tools.audio("vocal-remove", {input = src, output = folder + "/instrumental.wav"}, func(f: float) -> void: _report("karaoke.media.removing", f))
+	if is_instance_valid(_prog_box):
+		_prog_box.visible = false
+	if not r.ok:
+		ui.toast(r.error, "error")
+		return
+	song.media.instrumental = "instrumental.wav"
+	song.media.use_instrumental = true
+	changed(true)
+	player.set_media(_abs(Song.audio_file(song)))
+	ui.toast("karaoke.media.removed", "ok")
+	if is_instance_valid(_files_box):
+		_draw_files()
+		_draw_instr()
+
+func _export_mp4() -> void:
+	var src := folder + "/" + Song.audio_file(song) if Song.audio_file(song) != "" else ""
+	if src == "":
+		ui.toast("karaoke.media.needAudio", "error")
+		return
+	var lyr := Song.timed_lyrics(song)
+	if lyr.lines.is_empty():
+		ui.toast("karaoke.media.needTiming", "error")
+		return
+	if not sdk.tools.has_ffmpeg():
+		ui.toast("karaoke.err.noFfmpeg", "error")
+		return
+	var name := ((str(song.title) if str(song.title) != "" else folder).validate_filename())
+	var out := folder + "/Exports/" + name + ".mp4"
+	var opts := {lyrics = lyr, display = song.display, title = str(song.title), artist = str(song.artist)}
+	if song.display.get("bg") == "video" and str(song.media.get("source", "")) != "":
+		opts.background = folder + "/" + str(song.media.source)
+	_report("karaoke.media.exporting", 0.0)
+	var r: Dictionary = await sdk.tools.audio("karaoke-video", {input = src, output = out, opts = opts}, func(f: float) -> void: _report("karaoke.media.exporting", f))
+	if is_instance_valid(_prog_box):
+		_prog_box.visible = false
+	if not r.ok:
+		ui.toast(r.error, "error")
+		return
+	ui.toast("karaoke.media.exported", "ok", {name = name + ".mp4"})
+	sdk.files.open_folder(folder + "/Exports")
+
 # ================= Hiển thị =================
 func _set_display(k: String, v: Variant) -> void:
 	song.display[k] = v
@@ -593,13 +674,16 @@ func _draw_display() -> void:
 	var popout_script: GDScript = Popout
 	body.add_child(_cols([
 		ui.text("karaoke.display.open", {}, "H3"),
-		ui.row([
+		ui.flow([
 			ui.button({label = "karaoke.display.pinned", icon = "pin", name = "karaoke_pin", on_click = func() -> void: Popout.open(sdk, folder, song, "pinned", popout_script)}),
 			ui.button({label = "karaoke.display.window", icon = "video", variant = "white", on_click = func() -> void: Popout.open(sdk, folder, song, "window", popout_script)}),
+			ui.button({label = "karaoke.display.stream", icon = "window", variant = "white", name = "karaoke_stream", on_click = func() -> void: Popout.open(sdk, folder, song, "stream", popout_script)}),
 			ui.button({icon = "cross", variant = "white", size = "sm", title = "karaoke.display.closePinned", on_click = func() -> void:
-				Popout.shut("pinned")
-				Popout.shut("window")}),
+				for k in ["pinned", "window", "stream"]:
+					Popout.shut(k)}),
 		], 8),
+		ui.wrapl(ui.para("karaoke.display.streamHelp", {}, "SmallMuted")),
+		_color("karaoke.display.streamColor", "stream_color"),
 		ui.guide("karaoke.display.help"),
 	], [
 		ui.text("karaoke.display.look", {}, "H3"),

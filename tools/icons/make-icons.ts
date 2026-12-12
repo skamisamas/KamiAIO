@@ -305,6 +305,72 @@ oo.oooooooooo
 oo.oooooooooo
 oo.oooooooooo`,
   },
+  wave: {
+    art: `
+......o......
+....o.o......
+....o.o.o....
+..o.o.o.o....
+..o.o.o.o.o..
+o.o.o.o.o.o.o
+..o.o.o.o.o..
+..o.o.o.o....
+....o.o.o....
+....o.o......
+......o......`,
+  },
+  metronome: {
+    art: `
+.....ooo.....
+....oo.oo....
+....o...o....
+...oo...oo...
+...o.....o...
+..oo.....oo..
+..o.......o..
+.oo.......oo.
+.o.........o.
+ooooooooooooo
+ooooooooooooo`,
+    steps: [
+      { line: [6, 8, 10, 1], c: 'd' },
+      { circle: [8, 5, 1], c: 'y', fill: true },
+    ],
+  },
+  crate: {
+    art: `
+ooooooooooooo
+o...........o
+ooooooooooooo
+.o.........o.
+.o..ddddd..o.
+.o.........o.
+.o..ddddd..o.
+.o.........o.
+.ooooooooooo.`,
+  },
+  ab: {
+    art: `
+.ooo....yyyy.
+o...o...y...y
+o...o...y...y
+ooooo...yyyy.
+o...o...y...y
+o...o...y...y
+o...o...yyyy.`,
+  },
+  memo: {
+    art: `
+......r......
+..ooooooooo..
+..o.......o..
+..o.ddddd.o..
+..o.......o..
+..o.ddddd.o..
+..o.......o..
+..o.ddd..oo..
+..ooooooo....`,
+  },
   layout: {
     art: `
 ooooooooooooo
