@@ -43,6 +43,8 @@ export interface BridgeOptions {
 
 interface Session {
   targetId: string;
+  /** URL hiện tại của tab; rời bandlab.com → bỏ phiên (trang lạ không được giữ cầu nối) */
+  url: string;
   studio: boolean;
   seen: number;
 }
@@ -211,6 +213,7 @@ export class BandlabBridge {
     switch (m.method) {
       case 'Target.targetCreated':
       case 'Target.targetInfoChanged':
+        this.leaveIfNotBandlab(params.targetInfo as TargetInfo);
         this.maybeAttach(params.targetInfo as TargetInfo);
         break;
       case 'Target.targetDestroyed':
@@ -221,8 +224,8 @@ export class BandlabBridge {
         break;
       case 'Runtime.executionContextCreated': {
         // trang mới nạp (tải lại / chuyển trang): chèn lại nếu script tự chạy chưa kịp (có chặn chạy hai lần)
-        const ctx = params.context as { id?: number; auxData?: { isDefault?: boolean } } | undefined;
-        if (m.sessionId && this.sessions.has(m.sessionId) && ctx?.auxData?.isDefault && typeof ctx.id === 'number') {
+        const ctx = params.context as { id?: number; origin?: string; auxData?: { isDefault?: boolean } } | undefined;
+        if (m.sessionId && this.sessions.has(m.sessionId) && ctx?.auxData?.isDefault && typeof ctx.id === 'number' && isBandlabUrl(ctx.origin ?? '')) {
           void this.send('Runtime.evaluate', { expression: PAGE_JS, contextId: ctx.id }, m.sessionId).catch(() => undefined);
         }
         break;
@@ -230,6 +233,21 @@ export class BandlabBridge {
       case 'Runtime.bindingCalled':
         if (params.name === '__kamiSend' && m.sessionId) this.onPage(m.sessionId, String(params.payload ?? ''));
         break;
+    }
+  }
+
+  /** Tab đã gắn chuyển sang trang không phải BandLab (bấm link, chuyển hướng): tháo CDP, quên phiên. Binding
+   *  `__kamiSend` và script tiêm vẫn còn trong tab đó nếu không tháo → trang lạ có thể giả làm Studio và nhận file. */
+  private leaveIfNotBandlab(t: TargetInfo | undefined) {
+    if (!t) return;
+    for (const [sid, s] of this.sessions) {
+      if (s.targetId !== t.targetId) continue;
+      s.url = t.url;
+      if (isBandlabUrl(t.url)) continue;
+      this.sessions.delete(sid);
+      void this.send('Target.detachFromTarget', { sessionId: sid }).catch(() => undefined);
+      this.log('tab left bandlab.com — detached');
+      this.checkUp();
     }
   }
 
@@ -241,7 +259,7 @@ export class BandlabBridge {
       try {
         const r = await this.send('Target.attachToTarget', { targetId: t.targetId, flatten: true });
         const sid = String(r.sessionId);
-        this.sessions.set(sid, { targetId: t.targetId, studio: false, seen: Date.now() });
+        this.sessions.set(sid, { targetId: t.targetId, url: t.url, studio: false, seen: Date.now() });
         await this.send('Page.enable', {}, sid);
         await this.send('Runtime.enable', {}, sid);
         await this.send('Runtime.addBinding', { name: '__kamiSend' }, sid);
@@ -260,7 +278,7 @@ export class BandlabBridge {
   private onPage(sid: string, payload: string) {
     const s = this.sessions.get(sid);
     const m = parsePageMessage(payload);
-    if (!s || !m) return;
+    if (!s || !m || !isBandlabUrl(s.url)) return;
     s.seen = Date.now();
     if (m.type === 'ready') {
       const was = s.studio;
@@ -289,7 +307,7 @@ export class BandlabBridge {
     let pick: string | null = null;
     let at = 0;
     const now = Date.now();
-    for (const [sid, s] of this.sessions) if (s.studio && now - s.seen < 6000 && s.seen > at) (pick = sid), (at = s.seen);
+    for (const [sid, s] of this.sessions) if (s.studio && isBandlabUrl(s.url) && now - s.seen < 6000 && s.seen > at) (pick = sid), (at = s.seen);
     return pick;
   }
 

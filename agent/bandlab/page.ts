@@ -158,8 +158,10 @@ function tick() {
   }
 }
 
-// tiêm hai lần (script mới + evaluate ngay) thì bỏ qua lần sau; chỉ chạy ở khung chính (không trong iframe)
-if (!w.__kamiBandlab && window.top === window) {
+// tiêm hai lần (script mới + evaluate ngay) thì bỏ qua lần sau; chỉ chạy ở khung chính (không trong iframe) và chỉ
+// trên https://*.bandlab.com (tab chuyển sang trang khác thì không dựng cầu nối)
+const onBandlab = location.protocol === 'https:' && /(^|\.)bandlab\.com$/.test(location.hostname);
+if (!w.__kamiBandlab && window.top === window && onBandlab) {
   w.__kamiBandlab = true;
   w.__kamiChunk = (fileId, b64) => {
     const list = files.get(fileId) ?? [];

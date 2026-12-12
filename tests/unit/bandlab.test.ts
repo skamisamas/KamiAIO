@@ -72,6 +72,21 @@ describe('bandlab bridge logic', () => {
     expect(js.length).toBeLessThan(20_000);
   });
 
+  test('page script builds no bridge outside https://*.bandlab.com', () => {
+    const run = (href: string) => {
+      const u = new URL(href);
+      const w: Record<string, unknown> = {};
+      const fakeWindow = new Proxy(w, { get: (t, k) => (k === 'top' ? fakeWindow : t[k as string]), set: (t, k, v) => ((t[k as string] = v), true) });
+      // eslint-disable-next-line no-new-func
+      try { new Function('window', 'globalThis', 'location', 'document', pageScript())(fakeWindow, fakeWindow, u, undefined); } catch { /* DOM missing: fine */ }
+      return w;
+    };
+    expect(typeof run('https://www.bandlab.com/studio').__kamiChunk).toBe('function');
+    expect(run('https://evil.example/').__kamiChunk).toBeUndefined();
+    expect(run('http://www.bandlab.com/').__kamiChunk).toBeUndefined();
+    expect(run('https://bandlab.com.evil.example/').__kamiChunk).toBeUndefined();
+  });
+
   test('dock state is cleaned before it reaches BandLab', () => {
     const d = sanitizeDock({
       enabled: true,

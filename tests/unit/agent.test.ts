@@ -172,4 +172,7 @@ describe('agent', () => {
     ui.close();
     ext.close();
   });
+  test('a web page cannot log out or lock with a plain GET (no Origin)', async () => {
+    for (const a of ['logout', 'lock', 'pin', 'login']) expect((await api('GET', `/api/auth/${a}`)).status).toBe(405);
+  });
 });

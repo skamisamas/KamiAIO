@@ -360,6 +360,8 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     if (am) {
       const action = am[1]!;
       if (action === 'me') return json({ user: host.state.user, unlocked: host.state.unlocked, owned: host.state.owned });
+      // trang web lạ gửi GET không có Origin (<img src=…>) → không được đăng xuất / khoá; POST lạ thì có Origin và bị chặn ở trên
+      if (method !== 'POST') return err(405, 'method_not_allowed');
       const b = await body(req);
       const r = await host.call('POST', `/api/auth/${action}`, b);
       if (r.status === 0) return err(503, 'offline', 'err.offline');
