@@ -309,7 +309,8 @@
     "planTitle": "My plan",
     "planNone": "No plan yet.",
     "planLeft": "BandLab plan: {days} days left (until {date}).",
-    "planOpen": "Open My plan"
+    "planOpen": "Open My plan",
+    "support": "Contact support"
   },
   "modules": {
     "err": {
@@ -448,8 +449,9 @@
         "- Log files stay on your computer. Passwords, PINs, tokens and keys are removed before anything is written.",
         "# How long we keep it",
         "- Account data, plan and trial records are kept while your account exists. Server backups are kept for a limited time and then deleted automatically.",
+        "- Support messages (your email, the message, your IP) are kept for 1 year, then deleted.",
         "# Your choices",
-        "- Ask the owner (support contact in the app) to see, correct or delete your account data, including the IP and computer records linked to it."
+        "- Ask us (the Support page on the website, or Settings → Contact support in the app) to see, correct or delete your account data, including the IP and computer records linked to it."
       ]
     },
     "terms": {
@@ -469,8 +471,8 @@
         "- When a plan ends, only the plan tools lock. Your data and your account are not deleted because a plan ended.",
         "- A module bought on its own is a one-time purchase and stays on your account.",
         "# If a payment goes wrong",
-        "- Most payments unlock within a few minutes. If you paid and nothing unlocked, contact support with the transfer note. We answer within ___ (to be filled in by the owner).",
-        "- If a problem is our fault (wrong amount taken, the plan did not open, a long outage), we refund you or add extra days, as you prefer. Refund requests: within ___ days of the payment (to be filled in by the owner).",
+        "- Most payments unlock within a few minutes. If you paid and nothing unlocked, contact support (the Support page on our website, or Settings → Contact support in the app) with the transfer note. We answer within 48 hours.",
+        "- If a problem is our fault (wrong amount taken, the plan did not open, a long outage), we refund you or add extra days, as you prefer. Refund requests: within 7 days of the payment.",
         "# Limits and suspensions",
         "- To stop free-trial abuse we limit how many accounts can be created or used from one network. Shared networks (mobile data, some home internet) can be caught by mistake.",
         "- If you were limited or suspended by mistake, contact support with your username. A person reviews it and lifts it if it was wrong.",

@@ -8,6 +8,8 @@ import { MIGRATIONS, openDb } from '../../server/db.ts';
 import { createApp, handleRequest } from '../../server/index.ts';
 import type { App } from '../../server/http.ts';
 import { changelogHtml, esc, parseCookies, sameOrigin } from '../../server/site.ts';
+import { addSupport, purgeSupport, SUPPORT_MAX_BODY, SUPPORT_PER_IP_DAY } from '../../server/support.ts';
+import { blockIp } from '../../server/modules/abuse.ts';
 import siteEn from '../../server/site/lang/en.json';
 import siteVi from '../../server/site/lang/vi.json';
 import { VERSION } from '../../src/shared/app-version.ts';
@@ -388,5 +390,94 @@ describe('migration 0.8.1', () => {
     expect(db.get<{ kind: string }>(`SELECT kind FROM sessions WHERE token_hash='h'`)!.kind).toBe('app');
     expect(db.get<{ username: string }>(`SELECT username FROM users`)!.username).toBe('old');
     db.close();
+  });
+});
+
+// 0.8.2 "Support": hộp thư hỗ trợ trên web, chủ trả lời ở /admin.
+describe('support inbox', () => {
+  const KEY = 'k'.repeat(40);
+
+  test('addSupport checks email, topic, body and the per-IP daily limit', () => {
+    const base = { userId: null, email: 'a@example.com', topic: 'payment', body: 'I paid but nothing happened', ip: '10.9.9.9' };
+    expect(addSupport(app, { ...base, email: 'nope' })).toEqual({ ok: false, error: 'email' });
+    expect(addSupport(app, { ...base, topic: 'free stuff' })).toEqual({ ok: false, error: 'topic' });
+    expect(addSupport(app, { ...base, body: 'hi' })).toEqual({ ok: false, error: 'body' });
+    expect(addSupport(app, { ...base, body: 'x'.repeat(SUPPORT_MAX_BODY + 1) })).toEqual({ ok: false, error: 'body' });
+    for (let i = 0; i < SUPPORT_PER_IP_DAY; i++) expect(addSupport(app, { ...base, orderCode: 'kami-ab12 ' }).ok).toBe(true);
+    expect(addSupport(app, base)).toEqual({ ok: false, error: 'limit' });
+    expect(addSupport(app, { ...base, ip: '10.9.9.8' }).ok).toBe(true);
+    clock += 86400_001;
+    expect(addSupport(app, base).ok).toBe(true);
+    expect(app.db.get<{ order_code: string }>(`SELECT order_code FROM support_msgs LIMIT 1`)!.order_code).toBe('KAMIAB12');
+    // giữ 1 năm
+    clock += 366 * 86400_000;
+    purgeSupport(app);
+    expect(app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM support_msgs`)!.n).toBe(0);
+  });
+
+  test('anonymous: needs an email, CSRF, sent note; html is escaped', async () => {
+    const b: Browser = { jar: {} };
+    const page = await get(b, '/support');
+    expect(page.res.status).toBe(200);
+    expect(page.text).toContain('name="email"');
+    expect(page.text).not.toContain('<script');
+    const bad = await post(b, '/support', { topic: 'bug', body: 'it crashes' });
+    expect(bad.res.status).toBe(400);
+    const noCsrf = await post(b, '/support', { csrf: 'x', email: 'a@example.com', topic: 'bug', body: 'it crashes' });
+    expect(noCsrf.res.status).toBe(403);
+    const ok = await post(b, '/support', { email: 'a@example.com', topic: 'bug', body: '<b>it crashes</b>' });
+    expect(ok.res.status).toBe(303);
+    expect(ok.res.headers.get('location')).toBe('/support?m=sent');
+    const row = app.db.get<{ user_id: number | null; body: string }>(`SELECT user_id, body FROM support_msgs`)!;
+    expect(row.user_id).toBeNull();
+    expect(row.body).toBe('<b>it crashes</b>');
+  });
+
+  test('logged in: no email field, sees the reply; admin lists and replies', async () => {
+    app = makeApp({ admin_key: KEY });
+    const b: Browser = { jar: {} };
+    await signUp(b, 'helpme', 'help@example.com');
+    const page = await get(b, '/support');
+    expect(page.text).not.toContain('name="email"');
+    expect((await post(b, '/support', { topic: 'payment', body: 'Order <KAMI1> not active', order: 'KAMI1' })).res.status).toBe(303);
+    const adm = (path: string, body?: unknown) =>
+      handleRequest(
+        app,
+        new Request(`${ORIGIN}${path}`, {
+          method: body ? 'POST' : 'GET',
+          headers: { 'x-admin-key': KEY, 'content-type': 'application/json' },
+          body: body ? JSON.stringify(body) : undefined,
+        }),
+        '127.0.0.1',
+      );
+    const list = (await (await adm('/api/admin/support')).json()) as { messages: { id: number; username: string; email: string }[] };
+    expect(list.messages).toHaveLength(1);
+    expect(list.messages[0]!.username).toBe('helpme');
+    expect(list.messages[0]!.email).toBe('help@example.com');
+    expect((await adm('/api/admin/support/reply', { id: list.messages[0]!.id, reply: 'Fixed <now>', done: true })).status).toBe(200);
+    expect(((await (await adm('/api/admin/support')).json()) as { messages: unknown[] }).messages).toHaveLength(0);
+    expect(((await (await adm('/api/admin/support?all=1')).json()) as { messages: unknown[] }).messages).toHaveLength(1);
+    const after = await get(b, '/support');
+    expect(after.text).toContain('Fixed &lt;now&gt;');
+    expect(after.text).toContain('Order &lt;KAMI1&gt; not active');
+    expect(after.text).not.toContain('Fixed <now>');
+    // không có khoá admin thì không đọc được
+    const anon = await handleRequest(app, new Request(`${ORIGIN}/api/admin/support`), '127.0.0.1');
+    expect(anon.status).not.toBe(200);
+  });
+
+  test('a blocked IP can still reach support', async () => {
+    blockIp(app, '10.2.2.2', 'test');
+    const b: Browser = { jar: {} };
+    await get(b, '/support');
+    const r = await post(b, '/support', { email: 'blocked@example.com', topic: 'account', body: 'Why am I blocked?' });
+    expect(r.res.status).toBe(303);
+    expect(app.db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM support_msgs`)!.n).toBe(1);
+  });
+
+  test('the app gets /support as its support link when the site is on', async () => {
+    const res = await handleRequest(app, new Request(`${ORIGIN}/api/app-config`), '10.2.2.2');
+    const cfg = (await res.json()) as { supportUrl: string };
+    expect(cfg.supportUrl).toBe(`${ORIGIN}/support`);
   });
 });

@@ -100,7 +100,8 @@ export function appConfig(app: App): AppConfig {
   return {
     brandName: c.brandName,
     publicUrl: c.publicUrl,
-    supportUrl: c.supportUrl,
+    // trống mà có trang web → trang /support của máy chủ
+    supportUrl: c.supportUrl || (c.siteEnabled ? `${c.publicUrl}/support` : ''),
     menuOrder: c.menuOrder,
     defaultModules: c.defaultModules,
     announcement: c.announcement,

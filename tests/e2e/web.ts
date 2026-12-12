@@ -55,6 +55,7 @@ async function layoutOk(pg: any, label: string) {
   check(r.scripts === 0, `${label}: no scripts`);
 }
 
+let supportSent = 0;
 for (const lang of ['en', 'vi'] as const) {
   for (const w of [1366, 360]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: w > 500 ? 800 : 740 }, deviceScaleFactor: 1, javaScriptEnabled: false, locale: lang === 'vi' ? 'vi-VN' : 'en-US' });
@@ -132,6 +133,30 @@ for (const lang of ['en', 'vi'] as const) {
     await pg.fill('#password', 'demo1234');
     await pg.click('form.f button[type=submit]');
     await pg.waitForURL(/\/account$/);
+
+    // hỗ trợ: đã đăng nhập thì không hỏi email, gửi xong thấy tin của mình
+    await pg.click('footer a[href="/support"]');
+    await pg.waitForURL(/\/support$/);
+    check((await pg.locator('#email').count()) === 0, `${tag}: support form has no email field when signed in`);
+    await pg.selectOption('#topic', 'payment');
+    await pg.fill('#order', 'KAMI12345');
+    await pg.fill('#body', T('I paid but the plan is not active yet.', 'Mình đã chuyển khoản nhưng gói chưa bật.'));
+    await pg.click('form[action="/support"] button[type=submit]');
+    supportSent++;
+    if (supportSent <= 3) {
+      await pg.waitForURL(/\/support\?m=sent$/);
+      check((await pg.textContent('.msg.ok'))?.length, `${tag}: support sent message`);
+      check((await pg.locator('.ticket').count()) === 1, `${tag}: own support message listed`);
+      await layoutOk(pg, `${tag} support`);
+      await shot('support');
+    } else {
+      // lần thứ 4 trong 10 phút từ cùng IP: chặn, giữ nguyên chữ đã gõ
+      check((await pg.textContent('.msg.err'))?.length, `${tag}: support rate limit message`);
+      check((await pg.inputValue('#body')).length > 5, `${tag}: support text kept after the limit`);
+      await layoutOk(pg, `${tag} support-limit`);
+      await shot('support-limit');
+    }
+    await pg.goto(`${base}/account`);
 
     // đổi mật khẩu → mọi phiên bị huỷ
     const other = await browser.newContext({ javaScriptEnabled: false });

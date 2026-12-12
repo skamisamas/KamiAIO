@@ -14,6 +14,7 @@ import { createSession } from './modules/session.ts';
 import { listPublished, localText } from './modules/catalog.ts';
 import { myPlans, plansInfo } from './modules/plan.ts';
 import { latestRelease, listReleases } from './release.ts';
+import { addSupport, mySupport, SUPPORT_MAX_BODY, SUPPORT_TOPICS } from './support.ts';
 import siteEn from './site/lang/en.json';
 import siteVi from './site/lang/vi.json';
 import appEn from '../lang/en.json';
@@ -219,7 +220,7 @@ function redirect(r: Req, to: string): Response {
   return new Response(null, { status: 303, headers: h });
 }
 
-type Page = 'home' | 'download' | 'changelog' | 'login' | 'register' | 'account' | 'none';
+type Page = 'home' | 'download' | 'changelog' | 'login' | 'register' | 'account' | 'support' | 'none';
 
 function layout(r: Req, page: Page, title: string, main: string): string {
   const { lang } = r;
@@ -229,7 +230,9 @@ function layout(r: Req, page: Page, title: string, main: string): string {
   const auth = r.web
     ? `${link('/account', 'nav.account', 'account')}<form method="post" action="/logout"><input type="hidden" name="csrf" value="${esc(r.csrf)}"><button type="submit">${esc(st(lang, 'nav.logout'))}</button></form>`
     : `${link('/login', 'nav.login', 'login')}${link('/register', 'nav.register', 'register')}`;
-  const support = r.app.cfg.supportUrl && /^(https:\/\/|mailto:)/.test(r.app.cfg.supportUrl) ? `<a href="${esc(r.app.cfg.supportUrl)}" rel="noopener">${esc(st(lang, 'foot.support'))}</a>` : '';
+  // kênh hỗ trợ: trang /support của máy chủ (support_url ngoài — https / mailto — hiện thêm nếu chủ đặt)
+  const ext = r.app.cfg.supportUrl && /^(https:\/\/|mailto:)/.test(r.app.cfg.supportUrl) && !r.app.cfg.supportUrl.endsWith('/support') ? r.app.cfg.supportUrl : '';
+  const support = `<a href="/support">${esc(st(lang, 'foot.support'))}</a>${ext ? `<a href="${esc(ext)}" rel="noopener">${esc(ext.replace(/^mailto:/, ''))}</a>` : ''}`;
   const path = r.c.path;
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -406,7 +409,8 @@ function loginPage(r: Req, err = '', note = '', login = ''): string {
     field(r, 'login', 'auth.login', 'text', login, 'autocomplete="username" required maxlength="120"') +
     field(r, 'password', 'auth.password', 'password', '', 'autocomplete="current-password" required maxlength="200"') +
     `<button class="btn red block" type="submit">${esc(st(lang, 'auth.loginBtn'))}</button></form>` +
-    `<p class="alt"><a href="/register">${esc(st(lang, 'auth.toRegister'))}</a></p>`;
+    `<p class="alt"><a href="/register">${esc(st(lang, 'auth.toRegister'))}</a></p>` +
+    `<p class="alt"><a href="/support">${esc(st(lang, 'support.link'))}</a></p>`;
   return layout(r, 'login', st(lang, 'auth.loginTitle'), `<div class="narrow">${card(st(lang, 'auth.loginTitle'), body, 'user')}</div>`);
 }
 
@@ -468,6 +472,45 @@ function accountPage(r: Req, err = '', note = ''): string {
   return layout(r, 'account', st(lang, 'account.title'), main);
 }
 
+function supportPage(r: Req, err = '', note = '', v: Record<string, string> = {}): string {
+  const { lang, app } = r;
+  const topics = SUPPORT_TOPICS.map((t) => `<option value="${t}"${(v.topic ?? '') === t ? ' selected' : ''}>${esc(st(lang, `support.topic.${t}`))}</option>`).join('');
+  const emailField = r.web
+    ? `<p class="muted">${esc(st(lang, 'support.asUser', { name: r.web.user.username, email: r.web.user.email }))}</p>`
+    : field(r, 'email', 'auth.email', 'email', v.email ?? '', 'autocomplete="email" required maxlength="120"') + `<p class="muted">${esc(st(lang, 'support.emailHint'))}</p>`;
+  const form =
+    msg('err', err) +
+    msg('ok', note) +
+    `<form class="f" method="post" action="/support"><input type="hidden" name="csrf" value="${esc(r.csrf)}">` +
+    emailField +
+    `<label for="topic">${esc(st(lang, 'support.topicLabel'))}</label><select id="topic" name="topic" required>${topics}</select>` +
+    field(r, 'order', 'support.order', 'text', v.order ?? '', 'maxlength="24" autocomplete="off"') +
+    `<label for="body">${esc(st(lang, 'support.body'))}</label><textarea id="body" name="body" rows="6" required minlength="5" maxlength="${SUPPORT_MAX_BODY}">${esc(v.body ?? '')}</textarea>` +
+    `<p class="muted">${esc(st(lang, 'support.noSecrets'))}</p>` +
+    `<button class="btn red block" type="submit">${esc(st(lang, 'support.send'))}</button></form>`;
+  let mine = '';
+  if (r.web) {
+    const rows = mySupport(app, r.web.user.id);
+    mine = card(
+      st(lang, 'support.mine'),
+      rows.length
+        ? rows
+            .map(
+              (m) =>
+                `<div class="ticket"><p class="muted">#${m.id} · ${esc(date(m.at))} · ${esc(st(lang, `support.topic.${m.topic}`))} · ${esc(st(lang, m.status === 'done' ? 'support.done' : 'support.open'))}</p><p class="pre">${esc(m.body)}</p>` +
+                (m.order_code ? `<p class="muted">${esc(st(lang, 'support.orderShort'))}: ${esc(m.order_code)}</p>` : '') +
+                (m.reply ? `<p class="reply"><b>${esc(st(lang, 'support.reply'))}</b> ${esc(m.reply)}</p>` : '') +
+                `</div>`,
+            )
+            .join('')
+        : `<p class="muted">${esc(st(lang, 'support.none'))}</p>`,
+      'book',
+    );
+  }
+  const intro = `<p class="lead">${esc(st(lang, 'support.intro'))}</p>`;
+  return layout(r, 'support', st(lang, 'support.title'), `<div class="narrow"><h1>${esc(st(lang, 'support.title'))}</h1>${intro}${card(st(lang, 'support.formTitle'), form, 'memo')}${mine}</div>`);
+}
+
 function notFoundPage(r: Req): string {
   return layout(r, 'none', st(r.lang, 'err.notFound'), `<div class="narrow"><div class="panel"><h1>${esc(st(r.lang, 'err.notFound'))}</h1><p><a href="/">${esc(st(r.lang, 'err.back'))}</a></p></div></div>`);
 }
@@ -506,8 +549,8 @@ export function pickSiteLang(c: Ctx, cookies: Record<string, string>): SiteLang 
   return /^vi\b/i.test(c.req.headers.get('accept-language') ?? '') ? 'vi' : 'en';
 }
 
-const PAGES = new Set(['/', '/download', '/changelog', '/login', '/register', '/account']);
-const POSTS = new Set(['/login', '/register', '/logout', '/account/password']);
+const PAGES = new Set(['/', '/download', '/changelog', '/login', '/register', '/account', '/support']);
+const POSTS = new Set(['/login', '/register', '/logout', '/account/password', '/support']);
 
 function authLimited(r: Req): boolean {
   return !r.app.limiter.allow(`auth:${r.c.ip}`, r.app.cfg.authLimitPerMin, 60_000);
@@ -551,6 +594,8 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       case '/account':
         if (!r.web) return redirect(r, '/login');
         return html(r, accountPage(r), 200, true);
+      case '/support':
+        return html(r, supportPage(r, '', c.url.searchParams.get('m') === 'sent' ? st(r.lang, 'support.sent') : ''), 200, true);
     }
     return null;
   }
@@ -568,6 +613,7 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
     const err = st(r.lang, 'auth.csrf');
     if (c.path === '/register') return html(r, registerPage(r, err, { email: f.email ?? '', username: f.username ?? '' }), 403, true);
     if (c.path === '/account/password' && r.web) return html(r, accountPage(r, err), 403, true);
+    if (c.path === '/support') return html(r, supportPage(r, err, '', f), 403, true);
     return html(r, loginPage(r, err), 403, true);
   }
 
@@ -576,7 +622,7 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       if (authLimited(r)) return html(r, loginPage(r, st(r.lang, 'auth.slow'), '', f.login ?? ''), 429, true);
       const res = await checkLogin(app, c.ip, String(f.login ?? ''), String(f.password ?? ''));
       if (!res.ok) {
-        const err =
+            const err =
           res.error === 'limit' ? st(r.lang, 'auth.limit') : res.error === 'suspended' ? st(r.lang, 'auth.suspended', { date: date(res.until ?? app.now()) }) : st(r.lang, 'auth.badLogin');
         return html(r, loginPage(r, err, '', f.login ?? ''), res.error === 'bad_login' ? 401 : 403, true);
       }
@@ -594,6 +640,21 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       }
       console.log(`[site] web sign-up user #${made.user.id}`);
       return startWeb(r, made.user);
+    }
+    case '/support': {
+      // không chặn IP bị chặn / tài khoản bị khoá: họ cần kênh này để khiếu nại
+      if (!app.limiter.allow(`support:${c.ip}`, 3, 10 * 60_000)) return html(r, supportPage(r, st(r.lang, 'support.err.slow'), '', f), 429, true);
+      const res = addSupport(app, {
+        userId: r.web?.user.id ?? null,
+        email: r.web ? r.web.user.email : String(f.email ?? ''),
+        topic: String(f.topic ?? ''),
+        body: String(f.body ?? ''),
+        orderCode: String(f.order ?? ''),
+        ip: c.ip,
+      });
+      if (!res.ok) return html(r, supportPage(r, st(r.lang, `support.err.${res.error}`), '', f), res.error === 'limit' ? 429 : 400, true);
+      console.log(`[site] support message #${res.id}`);
+      return redirect(r, '/support?m=sent');
     }
     case '/logout': {
       if (r.web) app.db.run(`DELETE FROM sessions WHERE token_hash=?`, [r.web.session.token_hash]);

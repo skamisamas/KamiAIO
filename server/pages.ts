@@ -6,7 +6,7 @@ import viLang from '../lang/vi.json';
 
 const STYLE = `body{font:15px/1.55 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;background:#2b1f24;color:#f6ead8}
 h1,h2{color:#f4c35a}a{color:#9ad1ff}button,input,select{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #8a5a4a;background:#fff8ea;color:#3b2026;min-height:44px}
-button{background:#dc9a78;cursor:pointer}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #5a4048;padding:6px;text-align:left;vertical-align:top}
+button{background:#dc9a78;cursor:pointer}#support textarea{width:100%;min-width:220px;font:inherit;padding:6px;box-sizing:border-box}#support button{white-space:nowrap}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #5a4048;padding:6px;text-align:left;vertical-align:top}
 .card{background:#3b2a30;border-radius:10px;padding:14px 18px;margin:14px 0}.muted{opacity:.7}.err{color:#ff9a9a}.ok{color:#9ae6a0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 code{background:#1f171a;padding:1px 5px;border-radius:4px}`;
 
@@ -26,6 +26,8 @@ export const ADMIN_HTML = `<!doctype html><html lang="vi"><head><meta charset="u
 <div class="row"><input id="ipVal" placeholder="địa chỉ IP"><input id="ipReason" placeholder="lý do"><button id="ipBlock">Chặn IP</button><button id="ipUnblock">Bỏ chặn</button></div>
 <div class="row"><input id="bUser" placeholder="tên người dùng"><input id="bDays" type="number" placeholder="số ngày" size="8"><button id="ban">Khoá tài khoản</button><button id="unban">Gỡ khoá</button></div>
 <h3>Tài khoản đang bị khoá</h3><table id="bans"></table><h3>IP bị chặn</h3><table id="blacklist"></table><h3>Đáng ngờ</h3><table id="flags"></table></div>
+<div class="card"><h2>Hỗ trợ</h2><p class="muted">Tin gửi từ trang /support. Người đã đăng nhập thấy câu trả lời ở /support; người chưa đăng nhập: trả lời qua email của họ.</p>
+<div class="row"><button id="supAll">Xem cả tin đã xong</button></div><table id="support"></table></div>
 <div class="card"><h2>Đơn hàng gần đây</h2><table id="orders"></table></div>
 <div class="card"><h2>Sao lưu</h2><p class="muted" id="bkInfo"></p><div class="row"><button id="backup">Sao lưu ngay</button></div><table id="backups"></table></div>
 </div><p class="err" id="err"></p>
@@ -59,7 +61,19 @@ async function load() {
    ['Bản app mới nhất', s.release ? s.release.version + ' · ' + size(s.release.size) : 'chưa có'], ['Module', s.modules.map((m) => m.id + ' ' + m.version + (m.price ? ' (' + money(m.price) + ')' : '')).join(', ')],
    ['Chạy được', Math.round(s.uptimeSec / 60) + ' phút']].forEach(([k, v]) => { const p = el('p'); p.append(el('b', k + ': '), document.createTextNode(String(v))); st.append(p); });
   $('ann').value = s.announcement || '';
-  await users(); await orders(); await backups(); await abuse();
+  await users(); await orders(); await backups(); await abuse(); await support();
+}
+let supAll = false;
+const TOPIC = { payment: 'Thanh toán', account: 'Tài khoản / bị khoá', bug: 'Lỗi app', other: 'Khác' };
+async function support() {
+  const d = await api('GET', '/api/admin/support' + (supAll ? '?all=1' : ''));
+  table($('support'), ['Lúc', 'Người gửi', 'Chủ đề', 'Nội dung', 'Trả lời', ''], d.messages.map((m) => {
+    const who = (m.username ? m.username + ' · ' : '') + m.email + (m.order_code ? ' · đơn ' + m.order_code : '');
+    const box = el('textarea'); box.rows = 2; box.cols = 30; box.maxLength = 2000; box.value = m.reply || '';
+    const btn = el('button', m.status === 'done' ? 'Lưu' : 'Trả lời & xong');
+    btn.onclick = async () => { try { await api('POST', '/api/admin/support/reply', { id: m.id, reply: box.value, done: true }); ok('Đã lưu trả lời #' + m.id); await support(); } catch (e) { show(e.message); } };
+    return [when(m.at), who, TOPIC[m.topic] || m.topic, m.body, box, btn];
+  }));
 }
 async function abuse() {
   const d = await api('GET', '/api/admin/abuse');
@@ -117,6 +131,7 @@ $('revoke').onclick = () => grant('revoke');
 async function post(path, body, msg) { try { await api('POST', path, body); ok(msg); await users(); await abuse(); } catch (e) { show(e.message); } }
 $('planGive').onclick = () => post('/api/admin/user/plan', { username: $('pUser').value.trim(), days: Number($('pDays').value) }, 'Đã cập nhật gói.');
 $('trialReset').onclick = () => post('/api/admin/trial/reset', { username: $('pUser').value.trim() }, 'Tài khoản (và máy của nó) được dùng thử lại.');
+$('supAll').onclick = async () => { supAll = !supAll; $('supAll').textContent = supAll ? 'Chỉ tin chưa xong' : 'Xem cả tin đã xong'; try { await support(); } catch (e) { show(e.message); } };
 $('ipBlock').onclick = () => post('/api/admin/ip/block', { ip: $('ipVal').value.trim(), reason: $('ipReason').value.trim() }, 'Đã chặn IP.');
 $('ipUnblock').onclick = () => post('/api/admin/ip/unblock', { ip: $('ipVal').value.trim() }, 'Đã bỏ chặn IP.');
 $('ban').onclick = () => post('/api/admin/user/ban', { username: $('bUser').value.trim(), days: Number($('bDays').value) || undefined }, 'Đã khoá tài khoản.');

@@ -309,7 +309,8 @@
     "planTitle": "Gói của tôi",
     "planNone": "Chưa có gói.",
     "planLeft": "Gói BandLab: còn {days} ngày (đến {date}).",
-    "planOpen": "Mở Gói của tôi"
+    "planOpen": "Mở Gói của tôi",
+    "support": "Liên hệ hỗ trợ"
   },
   "modules": {
     "err": {
@@ -448,8 +449,9 @@
         "- File log nằm trên máy bạn. Mật khẩu, PIN, mã phiên và khoá bị xoá trước khi ghi.",
         "# Lưu bao lâu",
         "- Dữ liệu tài khoản, gói và dùng thử được giữ khi tài khoản còn tồn tại. Bản sao lưu máy chủ chỉ giữ một thời gian rồi tự xoá.",
+        "- Tin nhắn hỗ trợ (email, nội dung, IP) được giữ 1 năm rồi xoá.",
         "# Quyền của bạn",
-        "- Liên hệ chủ (mục hỗ trợ trong app) để xem, sửa hoặc xoá dữ liệu tài khoản, kể cả bản ghi IP và mã máy gắn với tài khoản."
+        "- Liên hệ chúng tôi (trang Hỗ trợ trên website, hoặc Cài đặt → Liên hệ hỗ trợ trong app) để xem, sửa hoặc xoá dữ liệu tài khoản, kể cả bản ghi IP và mã máy gắn với tài khoản."
       ]
     },
     "terms": {
@@ -469,8 +471,8 @@
         "- Khi gói hết hạn, chỉ các công cụ trong gói bị khoá. Dữ liệu và tài khoản của bạn không bị xoá vì gói hết hạn.",
         "- Module mua lẻ là mua một lần và ở lại trong tài khoản của bạn.",
         "# Khi thanh toán gặp sự cố",
-        "- Phần lớn thanh toán mở khoá trong vài phút. Nếu đã chuyển tiền mà chưa mở, hãy liên hệ hỗ trợ kèm nội dung chuyển khoản. Chúng tôi trả lời trong vòng ___ (chủ điền).",
-        "- Nếu lỗi do chúng tôi (trừ sai tiền, gói không mở, máy chủ ngừng lâu), chúng tôi hoàn tiền hoặc cộng thêm ngày, tuỳ bạn chọn. Yêu cầu hoàn tiền: trong vòng ___ ngày kể từ khi thanh toán (chủ điền).",
+        "- Phần lớn thanh toán mở khoá trong vài phút. Nếu đã chuyển tiền mà chưa mở, hãy liên hệ hỗ trợ (trang Hỗ trợ trên website, hoặc Cài đặt → Liên hệ hỗ trợ trong app) kèm nội dung chuyển khoản. Chúng tôi trả lời trong vòng 48 giờ.",
+        "- Nếu lỗi do chúng tôi (trừ sai tiền, gói không mở, máy chủ ngừng lâu), chúng tôi hoàn tiền hoặc cộng thêm ngày, tuỳ bạn chọn. Yêu cầu hoàn tiền: trong vòng 7 ngày kể từ khi thanh toán.",
         "# Giới hạn và tạm khoá",
         "- Để chống lạm dụng dùng thử, chúng tôi giới hạn số tài khoản được tạo hoặc dùng từ một mạng. Mạng dùng chung (4G, một số mạng gia đình) có thể bị giới hạn nhầm.",
         "- Nếu bạn bị giới hạn hoặc khoá nhầm, hãy liên hệ hỗ trợ kèm tên tài khoản. Người thật sẽ xem lại và gỡ nếu nhầm.",

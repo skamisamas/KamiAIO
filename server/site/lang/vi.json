@@ -142,5 +142,38 @@
   "err": {
     "notFound": "Không tìm thấy trang.",
     "back": "Về trang chủ"
+  },
+  "support": {
+    "title": "Hỗ trợ",
+    "intro": "Có thắc mắc về thanh toán, tài khoản, bị khoá hay lỗi app? Gửi tin cho chúng tôi. Chúng tôi trả lời trong vòng 48 giờ.",
+    "formTitle": "Gửi tin nhắn",
+    "asUser": "Gửi với tài khoản {name} ({email}).",
+    "emailHint": "Chúng tôi trả lời qua email này. Nếu có tài khoản KamiAIO, hãy dùng email của tài khoản.",
+    "topicLabel": "Về việc",
+    "topic": {
+      "payment": "Thanh toán hoặc gói",
+      "account": "Tài khoản / bị giới hạn hoặc bị khoá",
+      "bug": "Lỗi trong app",
+      "other": "Việc khác"
+    },
+    "order": "Nội dung chuyển khoản hoặc mã đơn (nếu về thanh toán)",
+    "body": "Nội dung",
+    "noSecrets": "Đừng bao giờ gửi mật khẩu hay mã PIN. Chúng tôi không bao giờ hỏi những thứ đó.",
+    "send": "Gửi",
+    "sent": "Cảm ơn bạn! Tin đã được gửi. Chúng tôi trả lời trong vòng 48 giờ.",
+    "mine": "Tin bạn đã gửi",
+    "none": "Chưa có tin nào.",
+    "open": "đang chờ",
+    "done": "đã trả lời",
+    "reply": "Trả lời:",
+    "link": "Không đăng nhập được? Liên hệ hỗ trợ",
+    "err": {
+      "email": "Nhập email hợp lệ để chúng tôi trả lời được.",
+      "topic": "Chọn bạn cần hỗ trợ về việc gì.",
+      "body": "Viết nội dung (5 đến 2000 ký tự).",
+      "limit": "Mạng của bạn đã gửi quá nhiều tin hôm nay. Thử lại vào ngày mai.",
+      "slow": "Bạn vừa gửi vài tin. Chờ 10 phút rồi gửi tiếp nhé."
+    },
+    "orderShort": "Mã đơn"
   }
 }

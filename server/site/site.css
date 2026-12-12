@@ -193,6 +193,21 @@ form.f input {
   border: 2px solid var(--wood-dark);
   border-radius: 6px;
 }
+form.f select, form.f textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--cream);
+  border: 2px solid var(--wood-dark);
+  border-radius: 6px;
+}
+form.f textarea { resize: vertical; line-height: 1.5; }
+.ticket { border-bottom: 1px dashed rgba(74, 44, 39, 0.3); padding: 6px 0 8px; }
+.ticket:last-child { border-bottom: 0; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reply { background: var(--cream2); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 form.f .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 form.f .btn { margin-top: 16px; }
 .msg { padding: 10px 12px; border-radius: 6px; margin: 0 0 12px; font-size: 14px; }

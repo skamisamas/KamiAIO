@@ -58,6 +58,11 @@ Chi tiết cho chủ: `server/deploy/README.txt`. Lệnh trong console: `stop`, 
 - Chữ: `site/lang/{en,vi}.json` (gói vào bundle); file tĩnh `site/` (css, font BoldPixels, ảnh FullAsset + ảnh chụp app)
   được giữ trong bộ nhớ và không tính vào giới hạn tốc độ chung. Gói deploy có `site/` + `CAP-NHAT.txt`.
 - Node: nhiều `Set-Cookie` phải gửi thành nhiều header (`serve.ts` dùng `getSetCookie()`).
+- 0.8.2 `/support` (`support.ts`): form gửi tin (chủ đề, mã đơn, nội dung 5–2000 ký tự); đã đăng nhập thì không hỏi email và
+  thấy tin + câu trả lời. 3 tin / 10 phút và 8 tin / ngày / IP; IP bị chặn / tài khoản bị khoá **vẫn gửi được** (đó là lúc cần
+  hỗ trợ). Chủ đọc / trả lời ở `/admin` → thẻ "Hỗ trợ" (`GET /api/admin/support[?all=1]`, `POST /api/admin/support/reply`).
+  Chưa gửi mail: người chưa đăng nhập được trả lời qua email họ để lại. Tin giữ 1 năm. `support_url` trống → app dùng
+  `public_url/support`.
 
 ## Header
 - Mọi phản hồi có `x-app-version` và `x-public-url`. Client gửi `x-app-version`; thấp hơn `min_app_version` → 426 `app_outdated`.

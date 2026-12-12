@@ -1,7 +1,7 @@
 # HANDOFF — bàn giao giữa các phiên
 
 ## 0. Đang ở đâu (đọc mục này trước)
-- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.8.1 "Home"** (`PLAN-0.8.1.md`; trước đó 0.8.0 "Membership", 0.7.0 "Live", 0.6.0 "Comfort", 0.5.0 "Toolbox", 0.4.0 "Studio Link", 0.3.0 "Native").
+- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.8.2 "Support"** (`PLAN-0.8.2.md`; trước đó 0.8.1 "Home", 0.8.0 "Membership", 0.7.0 "Live", 0.6.0 "Comfort", 0.5.0 "Toolbox", 0.4.0 "Studio Link", 0.3.0 "Native").
 - App là **Godot 4.8** (`app/`), không webview / Electron / plugin. Agent Bun chạy ngầm (`KamiAIO-agent.exe`), mở BandLab
   trong trình duyệt thật (profile riêng, CDP chỉ 127.0.0.1) và tiêm `agent/bandlab/page.ts`.
 - Gate g0 xanh. e2e xanh, ảnh đã tự xem: `bun tests/e2e/run.ts` (app Godot dưới xvfb, ảnh `01`–`13`),
@@ -10,7 +10,7 @@
   `comfort.ts` (tour, Ctrl+K, phím tắt, kéo thả, cài đặt, undo/sao lưu karaoke, phóng to, 455 px không cuộn ngang,
   bản chạy thứ hai; lượt tiếng Việt với `LANG=vi_VN.UTF-8`; ảnh `5*`–`7*`), `live.ts` (cập nhật, quyền riêng tư, host không
   an toàn; ảnh `80`–`87`), `server-node.ts` (gói deploy chạy bằng `node server.mjs`), `admin.ts` (ảnh `88`–`89`, `98` chống lạm
-  dụng), `membership.ts` (gói / dùng thử / hết hạn / gia hạn / IP; ảnh `90`–`99`, en + vi, có 455 px), `web.ts` (trang web, ảnh `web-*`).
+  dụng, `99-admin-support`), `membership.ts` (gói / dùng thử / hết hạn / gia hạn / IP; ảnh `90`–`99`, en + vi, có 455 px), `web.ts` (trang web + hỗ trợ, ảnh `web-*`).
   Cần `apt-get install openbox` cho bandlab / studio.
 - Bộ cài: `bun tools/build.ts --installer` → `release/KamiAIO-Setup-<bản>.exe` (~110 MB, kèm ffmpeg LGPL, **chưa ký**).
   Chưa chạy thử trên Windows thật (phiên này là Linux): cần chủ cài thử.
@@ -70,6 +70,8 @@
     Khi chạy: đặt `trusted_proxies = 103.95.196.155`, `log_requests = no`; URL webhook SePay
     `https://privatesocial.site/api/pay/sepay-webhook`; đổi mọi khoá cũ đã lộ trong chat (khoá panel PikaMC, khoá trong
     config HVM cũ).
+  - ✅ 0.8.2 "Support": trang `/support` + hộp thư ở `/admin` (`server/support.ts`, migration 4), Cài đặt → "Liên hệ hỗ trợ",
+    điều khoản hoàn tiền 7 ngày / trả lời 48 giờ. Chủ để AI tự quyết các câu còn mở (xem `PLAN-0.8.2.md`).
   - ✅ 0.8.1 "Home": trang web của máy chủ (`server/site.ts`, `server/site/`; xem `server/README.md`). e2e `tests/e2e/web.ts`
     (Playwright tắt JS, ảnh `web-*` 1366 / 360, en + vi); `server-node.ts` kiểm trang chạy bằng Node.
     **Chủ cần**: câu giới thiệu (`site_tagline`) + kênh hỗ trợ (`support_url`, https hoặc mailto); có cho đăng ký trên web

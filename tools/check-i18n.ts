@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 import { flatten } from '../src/shared/i18n-core.ts';
 
 const ROOT = join(import.meta.dir, '..');
-const SITE_NS = { nav: 1, home: 1, download: 1, changelog: 1, auth: 1, account: 1, foot: 1, err: 1, plan: 1 };
+const SITE_NS = { nav: 1, home: 1, download: 1, changelog: 1, auth: 1, account: 1, foot: 1, err: 1, plan: 1, support: 1 };
 const NS = ['common', 'err', 'auth', 'setup', 'menu', 'shell', 'home', 'store', 'pay', 'settings', 'offline', 'modules'];
 
 function walk(dir: string, out: string[] = []): string[] {

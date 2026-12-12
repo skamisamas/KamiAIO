@@ -120,9 +120,13 @@
 - Node `http`: `Headers.forEach` gộp nhiều `Set-Cookie` bằng dấu phẩy → trình duyệt chỉ nhận cái đầu; dùng `getSetCookie()`.
 - Trang web tải ~20 file tĩnh mỗi lần → không tính `/site/*` vào giới hạn tốc độ chung (không thì 429 ngay trang đầu).
 - Máy chủ sau nginx riêng: `trusted_proxies` + `log_requests` để xem yêu cầu có tới và đã trả lời chưa (`-> mã … in N ms`).
+- Giới hạn tốc độ của form web cố định trong code (hỗ trợ 3 tin / 10 phút / IP) → e2e chạy 4 lượt cùng IP thì lượt 4 bị chặn; test kiểm luôn câu báo.
 - Label tự xuống dòng đặt `SIZE_SHRINK_CENTER` → co còn 60 px, mỗi dòng một từ; giữ `SIZE_FILL` cho chữ dài.
 
 ## 5. Trạng thái hiện tại
+- Bản **0.8.2 "Support"** — trang `/support` trên web (gửi tin, xem trả lời; IP bị chặn vẫn gửi được) + hộp thư ở `/admin`;
+  Cài đặt → "Liên hệ hỗ trợ"; điều khoản: hoàn tiền 7 ngày, trả lời 48 giờ. Chủ để AI tự quyết: `flag`, chưa SMTP, gói BandLab
+  = 6 module Toolbox, Karaoke miễn phí (xem `PLAN-0.8.2.md`).
 - Bản **0.8.1 "Home"** — trang web của máy chủ (`server/site.ts` + `server/site/`): giới thiệu, tải về (sha256), có gì mới,
   đăng ký / đăng nhập / tài khoản; phiên cookie `kind = 'web'` (API app không nhận), CSRF + Origin, CSP không script, tắt JS vẫn
   chạy; 1366 / 360 px, en + vi. Luật "không web" chỉ áp cho giao diện **app**.

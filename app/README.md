@@ -22,6 +22,7 @@ Autoload (thứ tự trong `project.godot`): Prefs, Agent, Api, I18n, Sfx, Ui, H
 - Dock: module gọi `sdk.dock.set_line(câu, câu_sau)` / `sdk.dock.set_files([{path, name}])` (manifest `"dock": {lines, files}`)
   → `Studio` → `Hub.send_dock` (kèm chữ đã dịch) → agent làm sạch → trang BandLab (chỉ tên file, không đường dẫn).
 - Tuỳ chọn (Cài đặt): `bandlab_app` (mở dạng app), `dock_on`, `layout_auto`.
+- Cài đặt → "Liên hệ hỗ trợ" mở `appConfig.supportUrl` (chỉ https) bằng trình duyệt mặc định (0.8.2).
 
 ## Gói thuê bao (0.8.0)
 - `features/store/plan.gd` (trang `plan` = "Gói của tôi": hạn, dùng thử, gói 1 / 3 / 6 tháng, giá / tháng + tiết kiệm,

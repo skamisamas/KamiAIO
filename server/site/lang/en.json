@@ -142,5 +142,38 @@
   "err": {
     "notFound": "Page not found.",
     "back": "Back to home"
+  },
+  "support": {
+    "title": "Support",
+    "intro": "Questions about payments, your account, a suspension or a bug? Send us a message. We answer within 48 hours.",
+    "formTitle": "Send a message",
+    "asUser": "Sending as {name} ({email}).",
+    "emailHint": "We reply to this email. Use the email of your KamiAIO account if you have one.",
+    "topicLabel": "About",
+    "topic": {
+      "payment": "A payment or plan",
+      "account": "My account / I was limited or suspended",
+      "bug": "A problem in the app",
+      "other": "Something else"
+    },
+    "order": "Transfer note or order code (if about a payment)",
+    "body": "Your message",
+    "noSecrets": "Never send your password or PIN. We will never ask for them.",
+    "send": "Send",
+    "sent": "Thanks! Your message was sent. We answer within 48 hours.",
+    "mine": "Your messages",
+    "none": "No messages yet.",
+    "open": "waiting",
+    "done": "answered",
+    "reply": "Reply:",
+    "link": "Can't log in? Contact support",
+    "err": {
+      "email": "Please enter a valid email so we can reply.",
+      "topic": "Please choose what it is about.",
+      "body": "Please write a message (5 to 2000 characters).",
+      "limit": "Too many messages from your network today. Please try again tomorrow.",
+      "slow": "You just sent a few messages. Please wait 10 minutes before sending another."
+    },
+    "orderShort": "Order code"
   }
 }

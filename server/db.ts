@@ -101,6 +101,22 @@ export const MIGRATIONS: string[] = [
   );`,
   // 0.8.1: phiên đăng nhập trên web (cookie) tách khỏi phiên của app (Bearer)
   `ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'app';`,
+  // 0.8.2: hộp thư hỗ trợ (trang /support → /admin)
+  `CREATE TABLE support_msgs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    email TEXT NOT NULL,
+    topic TEXT NOT NULL,
+    body TEXT NOT NULL,
+    order_code TEXT,
+    ip TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    reply TEXT,
+    replied_at INTEGER
+  );
+  CREATE INDEX support_user ON support_msgs(user_id, at);
+  CREATE INDEX support_ip ON support_msgs(ip, at);`,
 ];
 
 export function openDb(file: string): Db {

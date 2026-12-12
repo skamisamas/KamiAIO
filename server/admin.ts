@@ -1,6 +1,7 @@
 // Quản trị máy chủ cho chủ: chỉ mở khi config.txt có `admin_key` (≥ 24 ký tự). Mọi API cần header `x-admin-key`.
 // Sai khoá 5 lần / 10 phút / IP → chặn tạm. Trang /admin chỉ là khung tĩnh, dữ liệu lấy qua API bằng khoá chủ nhập.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { listSupport, purgeSupport, replySupport } from './support.ts';
 import { setConfigLine } from '../src/shared/configtxt.ts';
 import { isValidModuleId } from '../src/shared/version.ts';
 import { listBackups, makeBackup, restoreBackup } from './backup.ts';
@@ -121,6 +122,20 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       else app.db.run(`DELETE FROM licenses WHERE user_id=? AND module_id=?`, [u.id, b.moduleId as string]);
       console.log(`[host] admin: ${route.endsWith('grant') ? 'grant' : 'revoke'} ${b.moduleId} for user #${u.id}`);
       return json({ ok: true, owned: usableModules(app, u.id) });
+    }
+
+    // ---- 0.8.2: hộp thư hỗ trợ ----
+    case 'GET /api/admin/support': {
+      purgeSupport(app);
+      return json({ messages: listSupport(app, c.url.searchParams.get('all') !== '1') });
+    }
+    case 'POST /api/admin/support/reply': {
+      const b = await readJson<Body>(c.req);
+      const id = Number(b?.id);
+      if (!b || !Number.isInteger(id) || id <= 0) return fail(400, 'bad_request');
+      if (!replySupport(app, id, typeof b.reply === 'string' ? b.reply : '', b.done !== false)) return fail(404, 'not_found');
+      console.log(`[host] admin: support #${id} answered`);
+      return json({ ok: true });
     }
 
     // ---- 0.8.0: gói + chống lạm dụng ----

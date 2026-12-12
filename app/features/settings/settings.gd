@@ -157,6 +157,7 @@ static func _render(page: Control) -> Variant:
 		Ui.wrapl(Ui.raw("BoldPixels by YukiPixels — CC BY-SA 4.0 — yukipixels.itch.io/boldpixels", "Small")),
 		Ui.wrapl(Ui.raw("Godot Engine — MIT — godotengine.org/license", "Small")),
 		Ui.button({label = "legal.title", icon = "note", variant = "white", size = "sm", name = "settings_legal", on_click = func() -> void: Legal.open()}),
+		_support_button(),
 	]))
 	return func() -> void:
 		if Hub.sources_changed.is_connected(draw_bl):
@@ -337,3 +338,12 @@ static func _change_pin() -> void:
 			else:
 				pw.set_error(r.key)},
 	]})
+
+
+## Nút "Liên hệ hỗ trợ": mở trang /support của máy chủ (chỉ https) trong trình duyệt mặc định.
+static func _support_button() -> Control:
+	var url := str(Session.app_config().get("supportUrl", ""))
+	if not url.begins_with("https://"):
+		return Control.new()
+	return Ui.button({label = "settings.support", icon = "globe", variant = "white", size = "sm", name = "settings_support",
+		on_click = func() -> void: OS.shell_open(url)})
