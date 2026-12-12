@@ -3,6 +3,8 @@ extends RefCounted
 
 const Validate := preload("res://shared/validate.gd")
 const Version := preload("res://shared/version.gd")
+const Update := preload("update.gd")
+const Legal := preload("legal.gd")
 
 static func register() -> void:
 	Router.register("settings", func(page: Control, _p: Dictionary) -> Variant: return _render(page))
@@ -93,6 +95,7 @@ static func _render(page: Control) -> Variant:
 
 	# ---- dữ liệu & log (0.6.0) ----
 	grid.add_child(_data_section())
+	grid.add_child(_section("update.title", "download", [Update.box()]))
 
 	# ---- tài khoản ----
 	var u: Dictionary = st.get("user", {}) if st.get("user") is Dictionary else {}
@@ -119,6 +122,7 @@ static func _render(page: Control) -> Variant:
 		Ui.para("settings.credits", {}, "Small"),
 		Ui.wrapl(Ui.raw("BoldPixels by YukiPixels — CC BY-SA 4.0 — yukipixels.itch.io/boldpixels", "Small")),
 		Ui.wrapl(Ui.raw("Godot Engine — MIT — godotengine.org/license", "Small")),
+		Ui.button({label = "legal.title", icon = "note", variant = "white", size = "sm", name = "settings_legal", on_click = func() -> void: Legal.open()}),
 	]))
 	return func() -> void:
 		if Hub.sources_changed.is_connected(draw_bl):

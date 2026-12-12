@@ -2,7 +2,7 @@
 // API cho app: tài khoản (giữ token, chuyển tiếp lên host), module, ngôn ngữ, ffmpeg, WebSocket nguồn thời gian,
 // cầu nối BandLab (mở trình duyệt thật + tiêm script qua CDP, xem bandlab/).
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
-import { join, normalize } from 'node:path';
+import { basename, join, normalize } from 'node:path';
 import type { ServerWebSocket } from 'bun';
 import type { AgentStatus, WsMessage } from '../src/shared/contracts.ts';
 import { VERSION } from '../src/shared/app-version.ts';
@@ -20,6 +20,7 @@ import { openFolder } from './open.ts';
 import { RotatingLog, teeConsole } from './log.ts';
 import { autostartArgs, cleanup, cleanupTargets, diskUsage, exportAgentSettings, parseAutostart, sanitizeImport, SETTINGS_KIND } from './system.ts';
 import { BandlabBridge } from './bandlab/bridge.ts';
+import { downloadRelease, isNewer, parseLatest, runInstaller, setupFileName, type LatestRelease } from './update.ts';
 import { CONNECTOR_NAME, parseLayout, sanitizeDock } from './bandlab/logic.ts';
 
 interface WsData {
@@ -87,6 +88,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
   }
 
   const host = new HostLink(hostUrl, sessionFilePath(cfg.homeDir));
+  if (host.insecure) console.error(`[agent] host_url is not https:// — refusing to talk to it (only https or this computer is allowed)`);
   const modules = new ModuleStore(join(cfg.installDir, 'modules'), join(cfg.homeDir, 'modules'), join(kamiDir, 'modules.json'));
   const langs = new LangStore(join(cfg.installDir, 'lang'), join(cfg.homeDir, 'lang'), () =>
     modules.list(host.state.owned).map((m) => join(m.dir, 'lang')),
@@ -98,6 +100,8 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
   }
   const hasFfmpeg = await ffmpegAvailable(cfg.ffmpegPath);
   const setupFile = join(kamiDir, 'setup.json');
+  const updateDir = join(kamiDir, 'updates');
+  let latestRelease: LatestRelease | null = null;
 
   const sockets = new Set<ServerWebSocket<WsData>>();
   const broadcast = (msg: WsMessage, role: 'ui' | 'connector' | 'all' = 'ui') => {
@@ -189,6 +193,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     ffmpeg: hasFfmpeg,
     lastOnlineAt: host.state.lastOnlineAt,
     appConfig: host.state.appConfig,
+    hostError: host.insecure ? 'err.hostInsecure' : null,
   });
 
   /** Sẵn sàng dùng tính năng: có mạng + đã đăng nhập + đã mở PIN. */
@@ -255,6 +260,52 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     }
 
     // ---- hệ thống (Cài đặt → Dữ liệu / Cửa sổ) ----
+    // ---- tự cập nhật (0.7.0) ----
+    if (p === '/api/update' && method === 'GET') {
+      if (!host.state.online) return err(503, 'offline', 'err.offline');
+      const r = await host.call('GET', '/api/app/latest');
+      if (r.status !== 200) return err(502, 'update_check', 'err.updateCheck');
+      latestRelease = parseLatest(r.body);
+      const newer = !!latestRelease && isNewer(latestRelease.version, VERSION);
+      const file = latestRelease ? join(updateDir, setupFileName(latestRelease.version)) : '';
+      return json({
+        current: VERSION,
+        latest: latestRelease ? { version: latestRelease.version, notes: latestRelease.notes, size: latestRelease.size } : null,
+        newer,
+        downloaded: newer && existsSync(file),
+        canInstall: process.platform === 'win32' || process.env.KAMI_UPDATE_DRY_RUN === '1',
+      });
+    }
+    if (p === '/api/update/download' && method === 'POST') {
+      const rel = latestRelease;
+      if (!rel || !isNewer(rel.version, VERSION)) return err(400, 'no_update', 'err.updateNone');
+      const job = jobs.create('update-download');
+      void (async () => {
+        jobs.update(job.id, { state: 'running' });
+        try {
+          const file = await downloadRelease(rel, updateDir, (f) => jobs.update(job.id, { progress: f }));
+          console.log(`[agent] update ${rel.version} downloaded and verified (sha256 ok)`);
+          jobs.update(job.id, { state: 'done', progress: 1, result: { version: rel.version, file: basename(file) } });
+        } catch (e) {
+          const m = String((e as Error).message ?? e);
+          console.warn(`[agent] update download failed: ${m}`);
+          jobs.update(job.id, { state: 'error', message: m.startsWith('err.') ? m : 'err.updateDownload' });
+        }
+      })();
+      return json({ jobId: job.id }, 202);
+    }
+    if (p === '/api/update/install' && method === 'POST') {
+      const b = (await req.json().catch(() => null)) as { version?: string } | null;
+      const rel = latestRelease;
+      if (!rel || b?.version !== rel.version) return err(400, 'no_update', 'err.updateNone');
+      try {
+        await runInstaller(join(updateDir, setupFileName(rel.version)), rel.sha256);
+      } catch (e) {
+        return err(400, 'update_install', String((e as Error).message ?? 'err.updateDownload'));
+      }
+      console.log(`[agent] installer ${rel.version} started (/S /RELAUNCH)`);
+      return json({ ok: true });
+    }
     if (p === '/api/system/open-logs' && method === 'POST') {
       mkdirSync(logDir(cfg), { recursive: true });
       openFolder(logDir(cfg));

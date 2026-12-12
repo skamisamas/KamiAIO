@@ -69,6 +69,12 @@ Section "KamiAIO" SecMain
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoRepair" 1
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   WriteRegDWORD HKCU "${UNINST_KEY}" "EstimatedSize" "$0"
+  ; tự cập nhật từ trong app: bộ cài chạy /S /RELAUNCH → cài xong mở lại KamiAIO
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/RELAUNCH" $R1
+  IfErrors +2 0
+  Exec '"$INSTDIR\KamiAIO.exe"'
 SectionEnd
 
 Section "Uninstall"

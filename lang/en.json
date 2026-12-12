@@ -39,7 +39,14 @@
     "noBrowser": "No supported browser found. Install Google Chrome, Microsoft Edge or Cốc Cốc, or set its path in config.txt (browser = …).",
     "browserStart": "The browser for BandLab did not start. Close any window KamiAIO opened before and try again.",
     "openLogs": "Open logs folder",
-    "autostart": "Could not change the Windows start-up setting."
+    "autostart": "Could not change the Windows start-up setting.",
+    "hostInsecure": "This KamiAIO is set to use a server that is not secure (not https://). To protect your password, KamiAIO will not connect. Ask the owner for the correct address (host_url in config.txt).",
+    "updateCheck": "Could not check for updates. Try again later.",
+    "updateNone": "There is no newer version to install.",
+    "updateDownload": "The update could not be downloaded. Check your connection and try again.",
+    "updateHash": "The downloaded update did not match its checksum, so it was deleted. Try again later.",
+    "updateInsecure": "The update address is not secure (https), so KamiAIO did not download it.",
+    "updateWindowsOnly": "Updates install on Windows only."
   },
   "auth": {
     "welcome": "Welcome to KamiAIO",
@@ -383,5 +390,56 @@
     "some": "Opens {n} of {total} files",
     "none": "No tool can open these files ({ext}).",
     "failed": "The files could not be opened."
+  },
+  "update": {
+    "title": "Updates",
+    "current": "You have KamiAIO {v}.",
+    "check": "Check for updates",
+    "upToDate": "You have the newest version.",
+    "available": "Version {v} is ready ({size}).",
+    "download": "Download",
+    "downloaded": "Version {v} downloaded and checked.",
+    "install": "Install and restart",
+    "hint": "KamiAIO checks the download (SHA-256) before installing, and only installs after you confirm. Your songs and settings stay.",
+    "confirmTitle": "Install the update?",
+    "confirmBody": "KamiAIO will close, install version {v} and open again. Unsaved work in open windows may be lost.",
+    "installing": "Installing {v}… KamiAIO will open again in a moment.",
+    "toast": "KamiAIO {v} is available.",
+    "view": "View"
+  },
+  "legal": {
+    "title": "Privacy & terms",
+    "draft": "Draft text — the owner will review it before KamiAIO is sold.",
+    "privacy": {
+      "title": "Privacy",
+      "body": [
+        "# What the KamiAIO server stores",
+        "- Your account: email, username, the time it was created. Your password and PIN are stored only as salted hashes; nobody can read them back.",
+        "- Sign-in sessions: a hashed token, when it was used last, and the app version.",
+        "- Modules you own and your orders (module, amount, status, time). Bank payments are confirmed by SePay; KamiAIO never sees your bank login or card.",
+        "# What stays on your computer",
+        "- Your songs, lyrics, audio, video, samples and notes stay in your data folder. They are not uploaded to the KamiAIO server.",
+        "- BandLab runs in your own browser with a separate profile. KamiAIO talks to that window only on your computer (127.0.0.1) and does not send your BandLab account or projects to the KamiAIO server.",
+        "- Log files stay on your computer. Passwords, PINs, tokens and keys are removed before anything is written.",
+        "# How long we keep it",
+        "- Account data is kept while your account exists. Server backups are kept for a limited time and then deleted automatically.",
+        "# Your choices",
+        "- Ask the owner (support contact in the app) to see, correct or delete your account data."
+      ]
+    },
+    "terms": {
+      "title": "Terms of use",
+      "body": [
+        "# Using KamiAIO",
+        "- KamiAIO is a set of tools that works next to BandLab. It is not made by, endorsed by or connected to BandLab Technologies.",
+        "- You are responsible for following BandLab's own terms when you use BandLab, and for having the rights to any song, video or lyrics you import.",
+        "- Keep your password and PIN private. Accounts are personal.",
+        "# Paid modules",
+        "- A paid module is a one-time purchase for your account. The price shown before you pay is the price you pay.",
+        "- If a payment went through but the module did not unlock, contact support with the payment code.",
+        "# No warranty",
+        "- KamiAIO is provided as is. Keep your own copies of important files. We may change or stop features, and will try to give notice in the app."
+      ]
+    }
   }
 }

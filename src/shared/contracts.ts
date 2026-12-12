@@ -135,6 +135,8 @@ export interface AgentStatus {
   ffmpeg: boolean;
   lastOnlineAt: number;
   appConfig: AppConfig | null;
+  /** khoá i18n khi host_url không dùng được (vd. err.hostInsecure: không phải https) */
+  hostError?: string | null;
 }
 
 export interface ApiError {

@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import type { AppConfig, PublicUser } from '../src/shared/contracts.ts';
 import { VERSION } from '../src/shared/app-version.ts';
+import { isTrustedHostUrl } from '../src/shared/hosturl.ts';
 
 export interface HostState {
   online: boolean;
@@ -24,12 +25,15 @@ export class HostLink {
   private token: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private listeners = new Set<() => void>();
+  /** host_url không phải https:// (và không phải máy này) → không bao giờ gửi mật khẩu / token tới đó. */
+  readonly insecure: boolean;
 
   constructor(
     public hostUrl: string,
     private sessionFile: string,
     private now: () => number = () => Date.now(),
   ) {
+    this.insecure = !isTrustedHostUrl(hostUrl);
     try {
       if (existsSync(sessionFile)) {
         const s = JSON.parse(readFileSync(sessionFile, 'utf8')) as { token?: string; host?: string };
@@ -63,6 +67,7 @@ export class HostLink {
 
   /** Gọi host. Lỗi mạng → status 0. */
   async call(method: string, path: string, body?: unknown, timeoutMs = 10_000): Promise<HostReply> {
+    if (this.insecure) return { status: 0, body: { error: 'host_insecure', message: 'err.hostInsecure' } };
     const headers: Record<string, string> = { 'x-app-version': VERSION };
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (this.token) headers.authorization = `Bearer ${this.token}`;

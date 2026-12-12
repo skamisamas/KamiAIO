@@ -39,7 +39,14 @@
     "noBrowser": "Không tìm thấy trình duyệt phù hợp. Cài Google Chrome, Microsoft Edge hoặc Cốc Cốc, hoặc khai đường dẫn trong config.txt (browser = …).",
     "browserStart": "Trình duyệt cho BandLab không mở được. Đóng các cửa sổ KamiAIO đã mở trước đó rồi thử lại.",
     "openLogs": "Mở thư mục log",
-    "autostart": "Không đổi được cài đặt khởi động cùng Windows."
+    "autostart": "Không đổi được cài đặt khởi động cùng Windows.",
+    "hostInsecure": "KamiAIO này được đặt dùng máy chủ không an toàn (không phải https://). Để bảo vệ mật khẩu của bạn, KamiAIO sẽ không kết nối. Hỏi chủ địa chỉ đúng (host_url trong config.txt).",
+    "updateCheck": "Không kiểm tra được bản cập nhật. Thử lại sau.",
+    "updateNone": "Không có bản mới hơn để cài.",
+    "updateDownload": "Không tải được bản cập nhật. Kiểm tra mạng rồi thử lại.",
+    "updateHash": "Bản cập nhật tải về không khớp mã kiểm tra nên đã bị xoá. Thử lại sau.",
+    "updateInsecure": "Địa chỉ tải bản cập nhật không an toàn (https) nên KamiAIO không tải.",
+    "updateWindowsOnly": "Bản cập nhật chỉ cài được trên Windows."
   },
   "auth": {
     "welcome": "Chào mừng đến với KamiAIO",
@@ -383,5 +390,56 @@
     "some": "Mở được {n} / {total} file",
     "none": "Không công cụ nào mở được các file này ({ext}).",
     "failed": "Không mở được các file."
+  },
+  "update": {
+    "title": "Cập nhật",
+    "current": "Bạn đang dùng KamiAIO {v}.",
+    "check": "Kiểm tra bản mới",
+    "upToDate": "Bạn đang dùng bản mới nhất.",
+    "available": "Đã có bản {v} ({size}).",
+    "download": "Tải về",
+    "downloaded": "Đã tải và kiểm tra bản {v}.",
+    "install": "Cài và mở lại",
+    "hint": "KamiAIO kiểm tra file tải về (SHA-256) trước khi cài và chỉ cài khi bạn đồng ý. Bài hát và cài đặt của bạn vẫn giữ nguyên.",
+    "confirmTitle": "Cài bản cập nhật?",
+    "confirmBody": "KamiAIO sẽ đóng, cài bản {v} rồi mở lại. Việc chưa lưu trong các cửa sổ đang mở có thể bị mất.",
+    "installing": "Đang cài {v}… KamiAIO sẽ mở lại sau giây lát.",
+    "toast": "Đã có KamiAIO {v}.",
+    "view": "Xem"
+  },
+  "legal": {
+    "title": "Quyền riêng tư & điều khoản",
+    "draft": "Bản nháp — chủ sẽ đọc lại trước khi bán KamiAIO.",
+    "privacy": {
+      "title": "Quyền riêng tư",
+      "body": [
+        "# Máy chủ KamiAIO lưu gì",
+        "- Tài khoản: email, tên người dùng, thời điểm tạo. Mật khẩu và mã PIN chỉ lưu dạng băm có muối; không ai đọc ngược lại được.",
+        "- Phiên đăng nhập: mã phiên đã băm, lần dùng gần nhất và phiên bản app.",
+        "- Module bạn sở hữu và đơn hàng (module, số tiền, trạng thái, thời gian). Thanh toán ngân hàng do SePay xác nhận; KamiAIO không bao giờ thấy thông tin đăng nhập ngân hàng hay thẻ của bạn.",
+        "# Những gì nằm trên máy bạn",
+        "- Bài hát, lời, âm thanh, video, sample và ghi chú nằm trong thư mục dữ liệu của bạn, không tải lên máy chủ KamiAIO.",
+        "- BandLab chạy trong trình duyệt của bạn với hồ sơ riêng. KamiAIO chỉ nói chuyện với cửa sổ đó ngay trên máy bạn (127.0.0.1) và không gửi tài khoản hay project BandLab của bạn lên máy chủ KamiAIO.",
+        "- File log nằm trên máy bạn. Mật khẩu, PIN, mã phiên và khoá bị xoá trước khi ghi.",
+        "# Lưu bao lâu",
+        "- Dữ liệu tài khoản được giữ khi tài khoản còn tồn tại. Bản sao lưu máy chủ chỉ giữ một thời gian rồi tự xoá.",
+        "# Quyền của bạn",
+        "- Liên hệ chủ (mục hỗ trợ trong app) để xem, sửa hoặc xoá dữ liệu tài khoản."
+      ]
+    },
+    "terms": {
+      "title": "Điều khoản sử dụng",
+      "body": [
+        "# Dùng KamiAIO",
+        "- KamiAIO là bộ công cụ chạy cạnh BandLab. KamiAIO không do BandLab Technologies làm ra, bảo trợ hay liên kết.",
+        "- Bạn tự chịu trách nhiệm tuân theo điều khoản của BandLab khi dùng BandLab, và phải có quyền với mọi bài hát, video hay lời bạn nhập vào.",
+        "- Giữ kín mật khẩu và mã PIN. Tài khoản là của riêng từng người.",
+        "# Module trả phí",
+        "- Module trả phí mua một lần cho tài khoản của bạn. Giá hiện trước khi thanh toán là giá bạn trả.",
+        "- Nếu đã chuyển tiền mà module chưa mở, liên hệ hỗ trợ kèm mã thanh toán.",
+        "# Không bảo hành",
+        "- KamiAIO được cung cấp nguyên trạng. Hãy tự giữ bản sao các file quan trọng. Tính năng có thể thay đổi hoặc ngừng; chúng tôi sẽ cố báo trước trong app."
+      ]
+    }
   }
 }

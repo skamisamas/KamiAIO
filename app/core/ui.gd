@@ -497,7 +497,8 @@ func progress(v := 0.0) -> Bar:
 # ---------------- thông báo / hộp thoại ----------------
 
 ## kind: info | ok | error
-func toast(key: String, kind := "info", params: Dictionary = {}) -> void:
+## action: {label, on_click} — nút phụ trong thông báo (vd. "Xem" khi có bản cập nhật).
+func toast(key: String, kind := "info", params: Dictionary = {}, action: Dictionary = {}) -> void:
 	Sfx.play("warning" if kind == "error" else ("success" if kind == "ok" else "dialogue-blip"))
 	# cùng thông báo (vd. "Size: 120%" khi bấm Ctrl+= liên tục) → thay cái cũ; tối đa 4 cái cùng lúc
 	for old in _toasts.get_children():
@@ -518,7 +519,14 @@ func toast(key: String, kind := "info", params: Dictionary = {}) -> void:
 	l.custom_minimum_size.x = 300
 	var line := row([icon("cross" if kind == "error" else ("tick" if kind == "ok" else "star")), l], 8)
 	# lỗi của hệ thống (err.*) có nút mở log; lỗi do dữ liệu người dùng nhập thì không cần
-	if kind == "error" and on_open_logs.is_valid() and key.begins_with("err."):
+	if not action.is_empty():
+		p.mouse_filter = Control.MOUSE_FILTER_PASS
+		var act := link(str(action.label), func() -> void:
+			p.queue_free()
+			(action.on_click as Callable).call())
+		act.name = "toast_action"
+		p.add_child(col([line, act], 2))
+	elif kind == "error" and on_open_logs.is_valid() and key.begins_with("err."):
 		p.mouse_filter = Control.MOUSE_FILTER_PASS
 		var logs := link("err.openLogs", on_open_logs)
 		logs.name = "toast_logs"
@@ -529,7 +537,7 @@ func toast(key: String, kind := "info", params: Dictionary = {}) -> void:
 	p.set_meta("key", key)
 	_toasts.add_child(p)
 	var tw := p.create_tween()
-	tw.tween_interval(6.0 if kind == "error" else 3.6)
+	tw.tween_interval(6.0 if kind == "error" else (12.0 if not action.is_empty() else 3.6))
 	tw.tween_property(p, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(p.queue_free)
 

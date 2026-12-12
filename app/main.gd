@@ -15,6 +15,7 @@ const Palette := preload("res://features/comfort/palette.gd")
 const Shortcuts := preload("res://features/comfort/shortcuts.gd")
 const Tour := preload("res://features/comfort/tour.gd")
 const Drop := preload("res://features/comfort/drop.gd")
+const Update := preload("res://features/settings/update.gd")
 
 var stage := ""
 var shell_cleanup: Variant = null
@@ -119,7 +120,8 @@ func decide(force := false) -> void:
 		"setup":
 			Setup.render(screen, func() -> void: decide(true))
 		"offline":
-			_offline("offline.body")
+			var he := str(st.get("hostError", "")) if st.get("hostError") != null else ""
+			_offline(he if he != "" else "offline.body")
 		"auth":
 			Auth.render_auth(screen, func() -> void: decide(true))
 		"pin":
@@ -180,6 +182,17 @@ func _after_shell() -> void:
 	var e2e := OS.get_environment("KAMI_E2E") != ""
 	if not bool(Prefs.get_value("tour_done", false)) and (not e2e or OS.get_environment("KAMI_E2E_TOUR") == "1"):
 		start_tour()
+	if not update_checked and (not e2e or OS.get_environment("KAMI_E2E_UPDATE") == "1"):
+		update_checked = true
+		_check_update()
+
+var update_checked := false
+
+## Mở app: có bản mới thì báo một lần (không tự tải, không tự cài).
+func _check_update() -> void:
+	var r := await Update.check()
+	if r.ok and Update.newer():
+		Ui.toast("update.toast", "info", {v = Update.latest_version()}, {label = "update.view", on_click = func() -> void: Router.go("settings")})
 
 func start_tour() -> void:
 	if Router.route != "home":
