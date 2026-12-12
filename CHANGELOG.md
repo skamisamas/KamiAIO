@@ -4,6 +4,7 @@
 - New Support page on the website: send a message about payments, your account, a bug or anything else; signed-in users see their messages and our replies there. Works even if your account or network is blocked.
 - Settings → Contact support opens that page.
 - Fixed: the website could time out (504) behind the owner's nginx; replies now always carry their length, like the old server.
+- BandLab sign-in with Google works: Settings → Sign in to BandLab opens a normal browser window (Google refuses sign-in in a remote-controlled browser); close it after signing in and BandLab reopens signed in. KamiAIO switches to that window by itself when Google shows "Couldn't sign you in".
 - The owner can build the app for a plain-http server address (`--host=http://…`): only that exact address is trusted; app updates still need https.
 - Refunds within 7 days and replies within 48 hours are now written in the terms; privacy says support messages are kept for 1 year.
 ## 0.8.1 — Home (2026-12-12)

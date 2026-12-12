@@ -17,6 +17,8 @@ import {
   type DockState,
   type PlayState,
   type WindowBounds,
+  isGoogleSignInRejected,
+  loginArgs,
   type Project,
 } from './logic.ts';
 import { pageScript } from './bundle.ts' with { type: 'macro' };
@@ -66,6 +68,11 @@ export class BandlabBridge {
   browserName = '';
   /** lệnh mở trình duyệt lần cuối (test kiểm chế độ app) */
   lastArgs: string[] = [];
+  /** cửa sổ đăng nhập (không CDP) đang mở */
+  private loginProc: Subprocess | null = null;
+  private loginApp = true;
+  private autoLoginAt = 0;
+  private lastApp = true;
   /** dịch vụ BandLab không thấy */
   broken: string[] = [];
   /** project của tab Studio đang dùng */
@@ -100,6 +107,9 @@ export class BandlabBridge {
   /** Mở BandLab Studio: dùng trình duyệt đang mở nếu có, không thì khởi động. */
   async open(opts: { app?: boolean } = {}): Promise<{ ok: boolean; error?: string; browser?: string; app?: boolean }> {
     const app = opts.app !== false;
+    this.lastApp = app;
+    // cùng hồ sơ không chạy hai trình duyệt được: chờ người dùng đóng cửa sổ đăng nhập
+    if (this.loginProc) return { ok: false, error: 'err.bandlabLoginOpen' };
     if (!this.running && !(await this.connectExisting())) {
       const b = findBrowser(this.o.browser, process.env, existsSync, process.platform);
       if (!b) return { ok: false, error: 'err.noBrowser' };
@@ -120,6 +130,51 @@ export class BandlabBridge {
     }
     await this.focus(app);
     return { ok: true, browser: this.browserName, app };
+  }
+
+  get loggingIn(): boolean {
+    return !!this.loginProc;
+  }
+
+  /** Đăng nhập BandLab (Google, Apple…): đóng trình duyệt đang điều khiển, mở cùng hồ sơ **không** CDP để Google cho đăng
+   *  nhập; người dùng đóng cửa sổ đó → mở lại BandLab như thường (đã đăng nhập). */
+  async login(opts: { app?: boolean } = {}): Promise<{ ok: boolean; error?: string }> {
+    if (this.loginProc) return { ok: true };
+    const b = findBrowser(this.o.browser, process.env, existsSync, process.platform);
+    if (!b) return { ok: false, error: 'err.noBrowser' };
+    this.loginApp = opts.app !== false;
+    if (this.running || (await this.connectExisting())) {
+      try {
+        await this.send('Browser.close', {}, undefined, 5000);
+      } catch {
+        /* đã đóng */
+      }
+    }
+    if (this.proc) await Promise.race([this.proc.exited, Bun.sleep(8000)]);
+    this.proc = null;
+    await Bun.sleep(800); // trình duyệt nhả khoá hồ sơ
+    rmSync(this.portFile(), { force: true });
+    mkdirSync(this.o.profileDir, { recursive: true });
+    const args = loginArgs({ exe: b.path, profileDir: this.o.profileDir, extra: this.o.extraArgs });
+    this.lastArgs = args;
+    this.browserName = b.name;
+    this.log(`login window (${b.name}, no remote control)`);
+    const proc = Bun.spawn(args, { stdout: 'ignore', stderr: 'ignore' });
+    this.loginProc = proc;
+    const started = Date.now();
+    void proc.exited.then(async () => {
+      if (this.loginProc !== proc) return;
+      this.loginProc = null;
+      // thoát ngay = trình duyệt cùng hồ sơ vẫn còn chạy và nhận cửa sổ thay → không tự mở lại
+      if (Date.now() - started < 3000) {
+        this.log('login window handed off to a running browser');
+        return;
+      }
+      this.log('login window closed — reopening BandLab');
+      const r = await this.open({ app: this.loginApp });
+      if (!r.ok) this.log(`reopen failed: ${r.error}`);
+    });
+    return { ok: true };
   }
 
   /** Nối CDP qua file DevToolsActivePort của hồ sơ. */
@@ -212,10 +267,18 @@ export class BandlabBridge {
     const params = m.params ?? {};
     switch (m.method) {
       case 'Target.targetCreated':
-      case 'Target.targetInfoChanged':
+      case 'Target.targetInfoChanged': {
+        // Google từ chối đăng nhập trong trình duyệt bị điều khiển → tự mở cửa sổ đăng nhập không CDP (tối đa 1 lần / phút)
+        const ti = params.targetInfo as TargetInfo | undefined;
+        if (ti?.type === 'page' && isGoogleSignInRejected(ti.url) && Date.now() - this.autoLoginAt > 60_000) {
+          this.autoLoginAt = Date.now();
+          this.log('Google refused sign-in in the controlled browser — switching to the sign-in window');
+          void this.login({ app: this.lastApp });
+        }
         this.leaveIfNotBandlab(params.targetInfo as TargetInfo);
         this.maybeAttach(params.targetInfo as TargetInfo);
         break;
+      }
       case 'Target.targetDestroyed':
         for (const [sid, s] of this.sessions) if (s.targetId === params.targetId) this.sessions.delete(sid);
         break;

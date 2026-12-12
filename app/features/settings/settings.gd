@@ -107,6 +107,10 @@ static func _render(page: Control) -> Variant:
 			var r := await Studio.open_bandlab()
 			if not r.ok:
 				Ui.toast(r.key, "error")}),
+		Ui.button({label = "settings.bandlabLogin", icon = "user", variant = "white", size = "sm", name = "loginBandlab", on_click = func() -> void:
+			var r := await Studio.login_bandlab()
+			Ui.toast("settings.bandlabLoginStarted" if r.ok else r.key, "info" if r.ok else "error")}),
+		Ui.para("settings.bandlabLoginHint", {}, "Small"),
 		Ui.checkbox({label = "settings.bandlabApp", checked = Studio.app_mode(), on_change = func(v: bool) -> void: Studio.set_option("bandlab_app", v)}),
 		Ui.para("settings.bandlabAppHint", {}, "Small"),
 		Ui.checkbox({label = "settings.dockOn", checked = Studio.dock_on(), on_change = func(v: bool) -> void: Studio.set_option("dock_on", v)}),

@@ -7,6 +7,7 @@ const join = (...p: string[]) => p.join('\\');
 /** tên connector mà app thấy */
 export const CONNECTOR_NAME = 'bandlab';
 export const BANDLAB_STUDIO = 'https://www.bandlab.com/studio';
+export const BANDLAB_LOGIN = 'https://www.bandlab.com/login';
 /** cỡ khúc file (byte) gửi vào trang qua CDP */
 export const CHUNK_BYTES = 2 * 1024 * 1024;
 
@@ -153,6 +154,13 @@ export function parseLayout(raw: unknown): WindowBounds | null {
   return { left, top, width, height, windowState: 'normal' };
 }
 
+/** Cửa sổ đăng nhập: cùng hồ sơ nhưng **không** có cổng điều khiển (CDP) và không dạng app — Google từ chối đăng nhập
+ *  ("This browser or app may not be secure") khi trình duyệt đang bị điều khiển. Cookie đăng nhập nằm trong hồ sơ nên lần
+ *  mở BandLab sau (có CDP) vẫn đăng nhập sẵn. */
+export function loginArgs(o: { exe: string; profileDir: string; extra?: string[] }): string[] {
+  return [o.exe, `--user-data-dir=${o.profileDir}`, '--no-first-run', '--no-default-browser-check', ...(o.extra ?? []), '--new-window', BANDLAB_LOGIN];
+}
+
 /** Lệnh mở trình duyệt: hồ sơ riêng, CDP cổng ngẫu nhiên (chỉ 127.0.0.1), BandLab dạng app nếu app = true. */
 export function browserArgs(o: { exe: string; profileDir: string; app: boolean; extra?: string[]; url?: string }): string[] {
   const url = o.url ?? BANDLAB_STUDIO;
@@ -212,6 +220,16 @@ export function parsePageMessage(payload: string): FromPage | null {
 }
 
 /** Trang thuộc BandLab (https, bandlab.com hoặc tên miền con). */
+/** Trang "Couldn't sign you in — This browser or app may not be secure" của Google (chặn vì trình duyệt đang có CDP). */
+export function isGoogleSignInRejected(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && u.hostname === 'accounts.google.com' && /\/(rejected|deniedsigninrejected)\b/.test(u.pathname);
+  } catch {
+    return false;
+  }
+}
+
 export function isBandlabUrl(url: string): boolean {
   try {
     const u = new URL(url);

@@ -56,6 +56,12 @@ func open_bandlab() -> Dictionary:
 	var r := await Api.post("/api/bandlab/open", {app = app_mode()})
 	return {ok = r.ok, key = r.key}
 
+## Đăng nhập BandLab bằng Google / Apple: agent mở cửa sổ trình duyệt không bị điều khiển (Google chặn trình duyệt có
+## CDP); người dùng đóng cửa sổ đó thì BandLab tự mở lại, đã đăng nhập. {ok, key}
+func login_bandlab() -> Dictionary:
+	var r := await Api.post("/api/bandlab/login", {app = app_mode()})
+	return {ok = r.ok, key = r.key}
+
 func _on_sources(_l: Array) -> void:
 	var now := connected()
 	if now and not _connected:

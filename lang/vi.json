@@ -46,7 +46,8 @@
     "updateDownload": "Không tải được bản cập nhật. Kiểm tra mạng rồi thử lại.",
     "updateHash": "Bản cập nhật tải về không khớp mã kiểm tra nên đã bị xoá. Thử lại sau.",
     "updateInsecure": "Địa chỉ tải bản cập nhật không an toàn (https) nên KamiAIO không tải.",
-    "updateWindowsOnly": "Bản cập nhật chỉ cài được trên Windows."
+    "updateWindowsOnly": "Bản cập nhật chỉ cài được trên Windows.",
+    "bandlabLoginOpen": "Hãy đóng cửa sổ đăng nhập BandLab trước. Sau đó BandLab sẽ tự mở lại."
   },
   "auth": {
     "welcome": "Chào mừng đến với KamiAIO",
@@ -266,7 +267,7 @@
     "bandlabOpen": "Mở BandLab",
     "bandlabGuide": [
       "KamiAIO mở BandLab trong một cửa sổ riêng của trình duyệt (Chrome, Edge hoặc Cốc Cốc) và kết nối với nó. Không cần cài thêm gì.",
-      "- Bấm Mở BandLab (hoặc BandLab ở trên cùng). Lần đầu, đăng nhập BandLab trong cửa sổ đó — KamiAIO sẽ nhớ.",
+      "- Lần đầu: đăng nhập BandLab trong cửa sổ đó. Nếu dùng Google mà bị báo trình duyệt \"không an toàn\", bấm nút Đăng nhập BandLab bên dưới. KamiAIO sẽ nhớ lần đăng nhập.",
       "- Mở một project trong Studio. Chấm chuyển xanh khi KamiAIO đã kết nối.",
       "- Karaoke sẽ chạy theo đầu phát của BandLab, và Gửi vào BandLab đưa âm thanh thẳng vào project thành track mới.",
       "- Hãy dùng cửa sổ đó cho BandLab. Cửa sổ trình duyệt thường của bạn không được kết nối."
@@ -310,7 +311,10 @@
     "planNone": "Chưa có gói.",
     "planLeft": "Gói BandLab: còn {days} ngày (đến {date}).",
     "planOpen": "Mở Gói của tôi",
-    "support": "Liên hệ hỗ trợ"
+    "support": "Liên hệ hỗ trợ",
+    "bandlabLogin": "Đăng nhập BandLab (Google, Apple…)",
+    "bandlabLoginHint": "Nếu Google báo \"This browser or app may not be secure\", bấm nút này: một cửa sổ trình duyệt thường sẽ mở, đăng nhập trong đó rồi đóng nó lại. BandLab sẽ tự mở lại, đã đăng nhập sẵn.",
+    "bandlabLoginStarted": "Đăng nhập trong cửa sổ vừa mở, xong thì đóng nó lại. BandLab sẽ tự mở lại."
   },
   "modules": {
     "err": {

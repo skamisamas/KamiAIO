@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { BANDLAB_STUDIO, browserArgs, browserCandidates, chunks, DOCK_MAX_FILES, dockView, findBrowser, isBandlabUrl, mimeOf, parseDevToolsActivePort, parseLayout, parsePageMessage, sanitizeDock, shouldSend, trackName } from '../../agent/bandlab/logic.ts';
+import { BANDLAB_LOGIN, BANDLAB_STUDIO, browserArgs, isGoogleSignInRejected, loginArgs, browserCandidates, chunks, DOCK_MAX_FILES, dockView, findBrowser, isBandlabUrl, mimeOf, parseDevToolsActivePort, parseLayout, parsePageMessage, sanitizeDock, shouldSend, trackName } from '../../agent/bandlab/logic.ts';
 import { pageScript } from '../../agent/bandlab/bundle.ts';
 
 describe('bandlab bridge logic', () => {
@@ -141,5 +141,23 @@ describe('bandlab bridge logic', () => {
     expect(a).toContain('--user-data-dir=C:\\p');
     expect(a.at(-1)).toBe(`--app=${BANDLAB_STUDIO}`);
     expect(browserArgs({ exe: 'c', profileDir: 'p', app: false, extra: ['--x'] }).slice(-2)).toEqual(['--x', BANDLAB_STUDIO]);
+  });
+});
+
+describe('BandLab login window', () => {
+  test('same profile, no remote debugging, no app mode (Google refuses sign-in in a controlled browser)', () => {
+    const a = loginArgs({ exe: 'chrome.exe', profileDir: 'C:\\p' });
+    expect(a[0]).toBe('chrome.exe');
+    expect(a).toContain('--user-data-dir=C:\\p');
+    expect(a.some((x) => x.startsWith('--remote-debugging'))).toBe(false);
+    expect(a.some((x) => x.startsWith('--app'))).toBe(false);
+    expect(a.at(-1)).toBe(BANDLAB_LOGIN);
+  });
+
+  test('detects Google "Couldn\'t sign you in" page', () => {
+    expect(isGoogleSignInRejected('https://accounts.google.com/v3/signin/rejected?continue=x')).toBe(true);
+    expect(isGoogleSignInRejected('https://accounts.google.com/signin/v2/deniedsigninrejected?x=1')).toBe(true);
+    expect(isGoogleSignInRejected('https://accounts.google.com/v3/signin/identifier')).toBe(false);
+    expect(isGoogleSignInRejected('https://evil.example/v3/signin/rejected')).toBe(false);
   });
 });

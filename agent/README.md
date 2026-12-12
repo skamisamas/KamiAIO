@@ -99,3 +99,9 @@ Biến test: `KAMI_DEVICE_SEED`, `KAMI_FAKE_NOW_FILE` (đồng hồ host thử),
 ## config.txt
 Xem `config.example.txt`: port, host_url (`embedded` = host thử chạy kèm), data_dir, lang, browser (default / đường dẫn
 exe), ffmpeg_path, audio_sample_rate, mp3_bitrate.
+
+## Đăng nhập BandLab bằng Google
+Google chặn đăng nhập trong trình duyệt đang mở cổng điều khiển (CDP). `POST /api/bandlab/login` (Cài đặt → "Đăng nhập BandLab")
+đóng trình duyệt, mở cùng hồ sơ `~/.kami/browser` **không** CDP và không dạng app ở trang đăng nhập BandLab; người dùng đóng
+cửa sổ đó → agent mở lại BandLab có CDP, đã đăng nhập. Khi Google hiện trang "Couldn't sign you in" agent tự chuyển sang
+cửa sổ đó (tối đa 1 lần / phút). Trong lúc cửa sổ đăng nhập mở, `/api/bandlab/open` trả `err.bandlabLoginOpen`.

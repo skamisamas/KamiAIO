@@ -46,7 +46,8 @@
     "updateDownload": "The update could not be downloaded. Check your connection and try again.",
     "updateHash": "The downloaded update did not match its checksum, so it was deleted. Try again later.",
     "updateInsecure": "The update address is not secure (https), so KamiAIO did not download it.",
-    "updateWindowsOnly": "Updates install on Windows only."
+    "updateWindowsOnly": "Updates install on Windows only.",
+    "bandlabLoginOpen": "Close the BandLab sign-in window first. BandLab reopens by itself after that."
   },
   "auth": {
     "welcome": "Welcome to KamiAIO",
@@ -266,7 +267,7 @@
     "bandlabOpen": "Open BandLab",
     "bandlabGuide": [
       "KamiAIO opens BandLab in its own window of your browser (Chrome, Edge or Cốc Cốc) and connects to it. Nothing to install.",
-      "- Press Open BandLab (or BandLab at the top). The first time, sign in to BandLab in that window — KamiAIO remembers it.",
+      "- First time: sign in to BandLab in that window. If you use Google and it says the browser \"may not be secure\", press Sign in to BandLab below instead. KamiAIO remembers the sign-in.",
       "- Open a project in Studio. The dot turns green when KamiAIO is connected.",
       "- Karaoke then follows BandLab's playhead, and Send to BandLab puts audio straight into your project as a new track.",
       "- Keep using that window for BandLab. Your normal browser window is not connected."
@@ -310,7 +311,10 @@
     "planNone": "No plan yet.",
     "planLeft": "BandLab plan: {days} days left (until {date}).",
     "planOpen": "Open My plan",
-    "support": "Contact support"
+    "support": "Contact support",
+    "bandlabLogin": "Sign in to BandLab (Google, Apple…)",
+    "bandlabLoginHint": "If Google says \"This browser or app may not be secure\", use this button: a normal browser window opens, sign in there, then close it. BandLab reopens already signed in.",
+    "bandlabLoginStarted": "Sign in in the window that just opened, then close it. BandLab will reopen by itself."
   },
   "modules": {
     "err": {

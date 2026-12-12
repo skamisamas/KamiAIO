@@ -539,12 +539,19 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     if (p === '/api/connectors') return json(connectorList());
 
     // ---- BandLab (trình duyệt thật của máy, tiêm script qua CDP) ----
-    if (p === '/api/bandlab' && method === 'GET') return json({ running: bandlab.running, connected: bandlab.connected, browser: bandlab.browserName, broken: bandlab.broken, project: bandlab.project });
+    if (p === '/api/bandlab' && method === 'GET') return json({ running: bandlab.running, connected: bandlab.connected, loggingIn: bandlab.loggingIn, browser: bandlab.browserName, broken: bandlab.broken, project: bandlab.project });
     if (p === '/api/bandlab/open' && method === 'POST') {
       const nr = ready();
       if (nr) return nr;
       const body = (await req.json().catch(() => ({}))) as { app?: unknown };
       const r = await bandlab.open({ app: body?.app !== false });
+      return r.ok ? json(r) : err(503, 'bandlab', r.error ?? 'err.server');
+    }
+    if (p === '/api/bandlab/login' && method === 'POST') {
+      const nr = ready();
+      if (nr) return nr;
+      const body = (await req.json().catch(() => ({}))) as { app?: unknown };
+      const r = await bandlab.login({ app: body?.app !== false });
       return r.ok ? json(r) : err(503, 'bandlab', r.error ?? 'err.server');
     }
     if (p === '/api/bandlab/layout') {
