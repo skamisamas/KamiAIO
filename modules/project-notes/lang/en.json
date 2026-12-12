@@ -1,0 +1,46 @@
+{
+  "projectNotes": {
+    "name": "Project Notes",
+    "description": "Notes and a to-do list for every BandLab project. Open a project in BandLab and its notes show up by themselves. Everything stays on your PC.",
+    "menu": "Project Notes",
+    "title": "Project Notes",
+    "guideBtn": "Guide",
+    "openFolder": "Open folder",
+    "general": "General notes",
+    "noProject": "No BandLab project is open right now, so these are your general notes. Open a project in BandLab and its own notes appear here.",
+    "openBandlab": "Open BandLab",
+    "current": "Open in BandLab:",
+    "toCurrent": "Back to the open project",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "placeholder": "Ideas, lyrics to fix, mix notes, who plays what…",
+    "todos": "To do",
+    "todo": "To do",
+    "todoCount": "{done}/{total} done",
+    "noTodos": "Nothing to do yet. Add a task below.",
+    "addPh": "New task, e.g. \"Re-record chorus vocals\"",
+    "add": "Add",
+    "deleteTodo": "Delete task",
+    "others": "Other projects",
+    "open": "Open",
+    "delete": "Delete notes",
+    "deleteTitle": "Delete these notes?",
+    "deleteBody": "The notes and tasks of \"{name}\" will be removed from your PC. The BandLab project is not touched.",
+    "guide": {
+      "title": "Project Notes guide",
+      "body": [
+        "# 1. Notes follow your project",
+        "- Open a project in BandLab Studio (KamiAIO opens BandLab for you). Project Notes sees which project is open and shows its notes.",
+        "- Switch to another project in BandLab and the page switches too.",
+        "- With no project open you write in \"General notes\".",
+        "",
+        "# 2. Notes and tasks",
+        "- Type anything in the notes box: it saves by itself.",
+        "- Add tasks, tick them when done. Finished tasks move to the bottom.",
+        "",
+        "# 3. Your data",
+        "- Notes are saved on your PC only (\"Open folder\"), one file per project. Nothing is sent to BandLab."
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "tempo-key",
+  "version": "0.5.0",
+  "name": "tempoKey.name",
+  "description": "tempoKey.description",
+  "icon": "metronome",
+  "entry": "main.gd",
+  "minApp": "0.5.0",
+  "menu": [
+    { "section": "main", "order": 40, "label": "tempoKey.menu", "route": "home" }
+  ],
+  "needs": { "tools": ["ffmpeg"] },
+  "builtin": false,
+  "paid": false,
+  "guide": "tempoKey.guide.body"
+}

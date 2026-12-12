@@ -1,0 +1,72 @@
+{
+  "tempoKey": {
+    "name": "Tempo & Key",
+    "description": "Tap the tempo, find the BPM and key of any song file, and run a metronome that clicks in time with BandLab's playhead.",
+    "menu": "Tempo & Key",
+    "title": "Tempo & Key",
+    "guideBtn": "Guide",
+    "bpm": "BPM",
+    "tap": {
+      "title": "Tap tempo",
+      "tap": "TAP",
+      "hint": "Click TAP (or press T) on every beat.",
+      "count": "{n} taps — keep going for a steadier number",
+      "use": "Use in metronome",
+      "half": "÷2",
+      "double": "×2",
+      "reset": "Reset"
+    },
+    "metro": {
+      "title": "Metronome",
+      "bpm": "Tempo (BPM)",
+      "bar": "Beats per bar",
+      "bar2": "2 (march)",
+      "bar3": "3 (waltz)",
+      "bar4": "4 (most songs)",
+      "bar6": "6 (6/8)",
+      "follow": "Follow the playhead (BandLab or the app player)",
+      "sourceBpm": "Use BandLab's tempo when it sends one",
+      "sound": "Click sound",
+      "start": "Start",
+      "stop": "Stop",
+      "following": "Clicking with {src} at {bpm} BPM.",
+      "running": "Running on its own at {bpm} BPM.",
+      "waiting": "Waiting: press play in BandLab, or press Start.",
+      "stopped": "Stopped."
+    },
+    "analyze": {
+      "title": "BPM & key of a file",
+      "intro": "Pick a song or loop (mp3, wav, flac, ogg, m4a). KamiAIO listens to the first 2.5 minutes on your PC and guesses its tempo and key.",
+      "pick": "Choose a file",
+      "working": "Listening to \"{name}\"…",
+      "sure": "sure",
+      "guess": "rough guess",
+      "relative": "Same notes as {key} (relative key).",
+      "useBpm": "Use this BPM",
+      "recent": "Recent files"
+    },
+    "err": {
+      "noFfmpeg": "The audio tool (ffmpeg) is missing. Reinstall KamiAIO to get it back.",
+      "copy": "Could not read that file."
+    },
+    "guide": {
+      "title": "Tempo & Key guide",
+      "body": [
+        "# 1. Tap tempo",
+        "- Click TAP, or press T, on every beat you hear. After a few taps you see the BPM.",
+        "- If it shows double or half of what you feel, use ×2 or ÷2.",
+        "- \"Use in metronome\" sends the number to the metronome.",
+        "",
+        "# 2. BPM and key of a file",
+        "- \"Choose a file\" and wait a few seconds. You get the tempo and the key, and whether it is sure or a rough guess.",
+        "- Songs with a steady drum beat give the best tempo. Songs that change key give the main key.",
+        "- The relative key uses the same notes (A minor and C major), so both fit.",
+        "",
+        "# 3. Metronome with BandLab",
+        "- With \"Follow the playhead\" on, the metronome clicks when BandLab (or the app player) plays and stays on the beat when you jump around.",
+        "- \"Use BandLab's tempo\" takes the project tempo from BandLab; turn it off to click at your own tempo.",
+        "- Press Start to run it on its own, without BandLab."
+      ]
+    }
+  }
+}

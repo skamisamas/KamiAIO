@@ -29,6 +29,8 @@ func _init() -> void:
 	shared(V, Ver)
 	layout(load("res://shared/layout.gd"))
 	pad(load(base.path_join("modules/lyrics-pad/pad.gd")))
+	notes(load(base.path_join("modules/project-notes/notes.gd")))
+	beat(load(base.path_join("modules/tempo-key/beat.gd")))
 	print("%d checks, %d failed" % [count, fails])
 	quit(1 if fails else 0)
 
@@ -217,3 +219,42 @@ func pad(P: GDScript) -> void:
 	eq(P.transpose_chord("G/B", -2), "F/A", "transpose slash")
 	eq(P.transpose_text("[C]la [Chorus] [F#m]", 1), "[C#]la [Chorus] [G]m".replace("[G]m", "[Gm]"), "transpose text")
 	eq(P.stats(doc), {lines = 3, words = 6, sections = 2}, "stats")
+
+func notes(N: GDScript) -> void:
+	eq(N.safe_id("abc-123_X"), "abc-123_X", "safe id")
+	eq(N.safe_id("../../etc"), "etc", "safe id strips path")
+	eq(N.safe_id(""), "general", "empty id")
+	eq(N.file_for("../x"), "Projects/x.json", "file for")
+	var n: Dictionary = N.from_json('{"name":"Old","text":"hi","todos":[{"text":" a ","done":true},{"text":""},5,{"text":"b"}],"updated_at":12}', "p1", "Beat")
+	eq(n.name, "Beat", "name from BandLab wins")
+	eq(n.text, "hi", "text kept")
+	eq(n.todos, [{text = "a", done = true}, {text = "b", done = false}], "todos cleaned")
+	eq(N.counts(n), {done = 1, total = 2}, "counts")
+	eq(N.sorted_todos(n), [1, 0], "open first")
+	ok(N.add_todo(n, " c ") and not N.add_todo(n, "  "), "add todo")
+	eq(N.from_json("not json", "x", "").todos, [], "bad json")
+
+func beat(B: GDScript) -> void:
+	var t: Array = []
+	for x in [0.0, 0.5, 1.0, 1.52, 2.0, 2.49]:
+		t = B.add_tap(t, x)
+	eq(B.bpm_from_taps(t), 120.0, "tap 120")
+	eq(B.bpm_from_taps(B.add_tap(t, 10.0)), 0.0, "long pause resets")
+	eq(B.bpm_from_taps([0.0, 0.5, 1.0, 3.0, 3.5]), 120.0, "median ignores one bad gap")
+	var many: Array = []
+	for i in 30:
+		many = B.add_tap(many, i * 0.6)
+	eq(many.size(), 13, "keep last taps")
+	eq(B.bpm_from_taps(many), 100.0, "tap 100")
+	eq(B.beat_index(0.0, 120.0), 0, "beat 0")
+	eq(B.beat_index(0.4999, 120.0), 0, "before beat 1")
+	eq(B.beat_index(0.5, 120.0), 1, "beat 1")
+	eq(B.beat_index(1.0, 120.0, 0.25), 1, "offset")
+	eq(B.beat_in_bar(5, 4), 1, "in bar")
+	eq(B.beat_in_bar(-1, 4), 3, "in bar negative")
+	eq(B.relative_key("A minor"), "C major", "relative of A minor")
+	eq(B.relative_key("D# major"), "C minor", "relative of D# major")
+	eq(B.relative_key("x"), "", "relative bad")
+	eq(B.scale_bpm(70.0, 2.0), 140.0, "double")
+	eq(B.scale_bpm(200.0, 2.0), 200.0, "double out of range")
+	eq(B.click_pcm(1000.0).size(), 44100 * 45 / 1000 * 2, "click bytes")

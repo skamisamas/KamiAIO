@@ -1,0 +1,16 @@
+{
+  "id": "project-notes",
+  "version": "0.5.0",
+  "name": "projectNotes.name",
+  "description": "projectNotes.description",
+  "icon": "memo",
+  "entry": "main.gd",
+  "minApp": "0.5.0",
+  "menu": [
+    { "section": "main", "order": 60, "label": "projectNotes.menu", "route": "home" }
+  ],
+  "needs": { "connectors": ["bandlab"] },
+  "builtin": false,
+  "paid": false,
+  "guide": "projectNotes.guide.body"
+}
