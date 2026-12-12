@@ -203,6 +203,7 @@ form.f .btn { margin-top: 16px; }
 table.kv { width: 100%; border-collapse: collapse; }
 table.kv th, table.kv td { text-align: left; padding: 6px 4px; border-bottom: 1px dashed rgba(74, 44, 39, 0.3); vertical-align: top; }
 table.kv th { width: 34%; font-weight: normal; color: var(--ink-soft); }
+table.kv th a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* nhật ký thay đổi */
 .log h2 { margin-top: 18px; }

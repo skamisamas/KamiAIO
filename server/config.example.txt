@@ -22,6 +22,10 @@ log_requests = no
 # ---- Brand / menu (sent to every app) ----
 brand_name = KamiAIO
 support_url =
+# Trang web công khai (0.8.1): /, /download, /changelog, /register, /login, /account. no = chỉ còn API như trước.
+# support_url (https://… hoặc mailto:…) hiện ở chân trang. site_tagline trống = câu giới thiệu mặc định (en / vi).
+site_enabled = yes
+site_tagline =
 announcement =
 # Menu order of modules: id:order (smaller = higher). Negative = hidden from menu.
 menu_order = karaoke:10, audio-tools:20, lyrics-pad:30, tempo-key:40, sample-library:50, project-notes:60, reference-ab:70

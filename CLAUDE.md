@@ -117,10 +117,15 @@
 - Đăng ký **không** tính là "đăng nhập từ IP" (nếu tính, người thứ 3 đăng ký đã bị khoá cả nhóm). Gỡ chặn IP phải xoá
   `login_ips` của IP đó, không thì lần đăng nhập kế tiếp lại bị khoá.
 - Tên module chưa cài: lấy từ `lang/<mã>.json` trong gói (`catalog.ts` `localText`, `?lang=`); cài xong phải nạp lại ngôn ngữ.
+- Node `http`: `Headers.forEach` gộp nhiều `Set-Cookie` bằng dấu phẩy → trình duyệt chỉ nhận cái đầu; dùng `getSetCookie()`.
+- Trang web tải ~20 file tĩnh mỗi lần → không tính `/site/*` vào giới hạn tốc độ chung (không thì 429 ngay trang đầu).
 - Máy chủ sau nginx riêng: `trusted_proxies` + `log_requests` để xem yêu cầu có tới và đã trả lời chưa (`-> mã … in N ms`).
 - Label tự xuống dòng đặt `SIZE_SHRINK_CENTER` → co còn 60 px, mỗi dòng một từ; giữ `SIZE_FILL` cho chữ dài.
 
 ## 5. Trạng thái hiện tại
+- Bản **0.8.1 "Home"** — trang web của máy chủ (`server/site.ts` + `server/site/`): giới thiệu, tải về (sha256), có gì mới,
+  đăng ký / đăng nhập / tài khoản; phiên cookie `kind = 'web'` (API app không nhận), CSRF + Origin, CSP không script, tắt JS vẫn
+  chạy; 1366 / 360 px, en + vi. Luật "không web" chỉ áp cho giao diện **app**.
 - Bản **0.8.0 "Membership"** — gói BandLab (license `plan:<scope>` + `expires_at`, `canUse` trong `server/modules/plan.ts`,
   `owned` gửi về agent = mọi module dùng được), dùng thử 7 ngày một lần / tài khoản / máy (`x-device-id`), trả trước 1 / 3 / 6
   tháng qua SePay, hết hạn chỉ khoá; chống lạm dụng IP (`abuse.ts`, mặc định `flag`); SMTP tuỳ chọn (`mail.ts`); Pro / Ultra

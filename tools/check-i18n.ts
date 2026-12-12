@@ -1,11 +1,13 @@
 // Kiểm i18n: mọi khoá chữ dùng trong code phải có trong lang/en.json (app) hoặc modules/<id>/lang/en.json.
 // Quét TypeScript (agent, server, shared) và GDScript (app/, modules/). Cũng báo chữ cứng đáng ngờ (.text = "Chữ").
+// Trang web (server/site.ts) có từ điển riêng server/site/lang/en.json (+ khoá của app).
 // Chạy: bun tools/check-i18n.ts   (thoát mã 1 nếu thiếu)
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { flatten } from '../src/shared/i18n-core.ts';
 
 const ROOT = join(import.meta.dir, '..');
+const SITE_NS = { nav: 1, home: 1, download: 1, changelog: 1, auth: 1, account: 1, foot: 1, err: 1, plan: 1 };
 const NS = ['common', 'err', 'auth', 'setup', 'menu', 'shell', 'home', 'store', 'pay', 'settings', 'offline', 'modules'];
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -27,6 +29,9 @@ export function checkI18n(): { missing: string[]; hardcoded: string[]; unused: s
     if (existsSync(f)) dicts[id] = flatten(JSON.parse(readFileSync(f, 'utf8')));
   }
   const all = Object.assign({}, ...Object.values(dicts)) as Record<string, string>;
+  const siteFile = join(ROOT, 'server', 'site', 'lang', 'en.json');
+  const site = existsSync(siteFile) ? flatten(JSON.parse(readFileSync(siteFile, 'utf8'))) : {};
+  const siteAll = { ...all, ...site } as Record<string, string>;
   const files = [...walk(join(ROOT, 'src')), ...walk(join(ROOT, 'app')).filter((f) => !f.includes('.godot')), ...walk(join(ROOT, 'modules')), ...walk(join(ROOT, 'server')), ...walk(join(ROOT, 'agent'))];
   const namespaces = new Set([...NS, ...Object.keys(dicts).filter((k) => k !== 'app')]);
   const used = new Set<string>();
@@ -37,12 +42,14 @@ export function checkI18n(): { missing: string[]; hardcoded: string[]; unused: s
     const rel = relative(ROOT, file);
     for (const m of src.matchAll(/['"`]([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)+)['"`]/g)) {
       const key = m[1]!;
-      if (!namespaces.has(key.split('.')[0]!)) continue;
+      if (!namespaces.has(key.split('.')[0]!) && !(rel.split('\\').join('/') === 'server/site.ts' && key.split('.')[0]! in SITE_NS)) continue;
       if (/\.(ts|js|gd|json|png|mp3|wav|ogg|ogv|txt|lrc|srt|html|css|cfg)$/.test(key)) continue;
       // tiền tố động: 'menu.section.' + x, `err.${code}` → bỏ qua
       if (key.endsWith('.')) continue;
-      used.add(key);
-      if (!(key in all)) missing.push(`${rel}: ${key}`);
+      const isSite = rel.split('\\').join('/') === 'server/site.ts';
+      if (!isSite) used.add(key);
+      else if (key in all) used.add(key);
+      if (!(key in (isSite ? siteAll : all))) missing.push(`${rel}: ${key}`);
     }
     if (rel.endsWith('.gd') && !rel.includes('tests')) {
       for (const m of src.matchAll(/\.(text|tooltip_text)\s*=\s*"([^"]*[A-Za-z]{3,} [A-Za-z]{2,}[^"]*)"/g)) hardcoded.push(`${rel}: ${m[2]}`);

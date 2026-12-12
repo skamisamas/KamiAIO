@@ -43,6 +43,22 @@ Chi tiết cho chủ: `server/deploy/README.txt`. Lệnh trong console: `stop`, 
 - Dùng thử: một lần cho mỗi tài khoản **và** mỗi máy (`x-device-id` = sha256(MachineGuid + muối), agent gửi). Có SMTP → phải
   xác minh email trước khi nhận dùng thử; chưa có SMTP → bỏ bước này (ghi trong HANDOFF).
 
+## Trang web (0.8.1, `site.ts` + `site/`)
+- `/` (giới thiệu, ảnh, công cụ lấy từ kho, các gói, cấu hình máy, hỏi đáp, cột tải), `/download` (bộ cài trong
+  `data/releases` mới → cũ + sha256, hướng dẫn SmartScreen; chưa có → "Sắp có bản tải"), `/changelog` (từ `CAP-NHAT.txt`),
+  `/register`, `/login`, `/account` (gói, công cụ đã mua, đổi mật khẩu), POST `/logout`. 404 dạng HTML cho trình duyệt
+  (API vẫn JSON). Tắt: `site_enabled = no`.
+- Không có script, không style inline: CSP `default-src 'self'; script-src 'none'; frame-ancestors 'none'…`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `nosniff`. Tắt JS vẫn dùng được hết.
+- Phiên web: cookie `kami_web` (HttpOnly, Secure, SameSite=Lax, 30 ngày), DB chỉ lưu sha256, `sessions.kind = 'web'`;
+  API của app **không** nhận phiên web. Mọi POST cần `csrf` trùng cookie `kami_csrf` (SameSite=Strict) + Origin / Referer
+  cùng gốc (`public_url` hoặc chính địa chỉ được gọi). Đăng ký / đăng nhập dùng chung `createAccount` / `checkLogin` với app
+  (giới hạn IP, khoá, chặn IP). Đăng ký trên web **không** nhận dùng thử (vào app mới nhận, cần mã máy). Lỗi không lộ tài
+  khoản có tồn tại hay không. Đổi mật khẩu trên web huỷ **mọi** phiên (web + app); đổi trong app huỷ mọi phiên khác.
+- Chữ: `site/lang/{en,vi}.json` (gói vào bundle); file tĩnh `site/` (css, font BoldPixels, ảnh FullAsset + ảnh chụp app)
+  được giữ trong bộ nhớ và không tính vào giới hạn tốc độ chung. Gói deploy có `site/` + `CAP-NHAT.txt`.
+- Node: nhiều `Set-Cookie` phải gửi thành nhiều header (`serve.ts` dùng `getSetCookie()`).
+
 ## Header
 - Mọi phản hồi có `x-app-version` và `x-public-url`. Client gửi `x-app-version`; thấp hơn `min_app_version` → 426 `app_outdated`.
 - Đăng nhập: `Authorization: Bearer <token>` (chỉ agent giữ token; DB lưu sha256).
@@ -91,7 +107,7 @@ allow_register, rate limit, `module.<id>.price`, admin_users, sepay_* , order_pr
 0.7.x: `trusted_proxies`, `log_requests`. 0.8.0: `plan.scope` (bandlab), `plan.trial.days` (7), `plan.<id>.months / price`
 (m1 / m3 / m6 = 20000 / 51000 / 90000), `tier.pro|ultra.enabled / price` (tắt), `max_accounts_per_ip`,
 `account_ip_window_days`, `max_logins_per_ip`, `login_ip_window_days`, `ip_abuse_action` (flag / ban), `ban_days`,
-`ip_whitelist`, `smtp_host / port / secure / user / pass / from`. Module có `"plan": "bandlab"` trong manifest được gói mở.
+`ip_whitelist`, `smtp_host / port / secure / user / pass / from`. 0.8.1: `site_enabled`, `site_tagline`. Module có `"plan": "bandlab"` trong manifest được gói mở.
 
 ## Phát hành bản app
 Đặt `KamiAIO-Setup-x.y.z.exe` (+ ghi chú `x.y.z.txt`) vào `data/releases/` trên máy chủ → app báo bản mới, agent tải

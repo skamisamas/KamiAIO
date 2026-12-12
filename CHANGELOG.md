@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 — Home (2026-12-12)
+- KamiAIO website on the server: home page with screenshots, tools, plans, system requirements and questions; download page with SHA-256 and a SmartScreen guide; What's new; sign up, log in and My account (plan, bought tools, change password).
+- Works without JavaScript, on phones (360 px) and PCs, in English and Vietnamese.
+- Safe web sign-in: HttpOnly cookie, form protection against other sites, errors that never reveal whether an account exists; changing the password logs out everywhere.
+- Fixed: on the Node server only the first cookie of a reply reached the browser.
 ## 0.8.0 — Membership (2026-12-12)
 - BandLab plan: one plan opens every BandLab tool in the Store. 7-day free trial (once per account and per computer), then prepaid 1 / 3 / 6 months by bank transfer (20.000đ / 51.000đ / 90.000đ by default, price per month and savings shown). Nothing renews or charges by itself; renewing early adds time on top.
 - When a plan ends only the tools lock — songs, notes and settings are kept. Reminders 3 days and 1 day before (toast + Settings), a Renew button on Home.
