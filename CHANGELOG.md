@@ -4,6 +4,7 @@
 - New Support page on the website: send a message about payments, your account, a bug or anything else; signed-in users see their messages and our replies there. Works even if your account or network is blocked.
 - Settings → Contact support opens that page.
 - Fixed: the website could time out (504) behind the owner's nginx; replies now always carry their length, like the old server.
+- The owner can build the app for a plain-http server address (`--host=http://…`): only that exact address is trusted; app updates still need https.
 - Refunds within 7 days and replies within 48 hours are now written in the terms; privacy says support messages are kept for 1 year.
 ## 0.8.1 — Home (2026-12-12)
 - KamiAIO website on the server: home page with screenshots, tools, plans, system requirements and questions; download page with SHA-256 and a SmartScreen guide; What's new; sign up, log in and My account (plan, bought tools, change password).

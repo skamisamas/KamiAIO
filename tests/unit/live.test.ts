@@ -203,6 +203,14 @@ describe('agent update + host trust', async () => {
   test('only https or this computer is trusted', () => {
     expect(isTrustedHostUrl('https://kami.example.com')).toBe(true);
     expect(isTrustedHostUrl('http://127.0.0.1:8787')).toBe(true);
+    // địa chỉ http chủ ghi cứng lúc build: chỉ đúng địa chỉ đó
+    const pin = 'http://matrix.pikamc.vn:26036';
+    expect(isTrustedHostUrl('http://matrix.pikamc.vn:26036', pin)).toBe(true);
+    expect(isTrustedHostUrl('http://matrix.pikamc.vn:26036/api/x', pin)).toBe(true);
+    expect(isTrustedHostUrl('http://matrix.pikamc.vn:26037', pin)).toBe(false);
+    expect(isTrustedHostUrl('http://evil.example', pin)).toBe(false);
+    expect(isTrustedHostUrl('http://u:p@matrix.pikamc.vn:26036', pin)).toBe(false);
+    expect(isTrustedHostUrl('http://matrix.pikamc.vn:26036', 'https://matrix.pikamc.vn:26036')).toBe(false);
     expect(isTrustedHostUrl('http://localhost:1')).toBe(true);
     expect(isTrustedHostUrl('http://kami.example.com')).toBe(false);
     expect(isTrustedHostUrl('http://127.0.0.1.evil.com')).toBe(false);

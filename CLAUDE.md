@@ -122,6 +122,7 @@
 - Máy chủ sau nginx riêng: `trusted_proxies` + `log_requests` để xem yêu cầu có tới và đã trả lời chưa (`-> mã … in N ms`).
 - Giới hạn tốc độ của form web cố định trong code (hỗ trợ 3 tin / 10 phút / IP) → e2e chạy 4 lượt cùng IP thì lượt 4 bị chặn; test kiểm luôn câu báo.
 - Sau nginx của chủ (privatesocial.site): trả lời `Transfer-Encoding: chunked` không tới được trình duyệt (máy chủ trả lời 3 ms, nginx vẫn 504; HVM cũ dùng Express luôn có `Content-Length`) → `serve.ts` đọc hết thân rồi gửi kèm `Content-Length`; `keepAliveTimeout` 65 s.
+- Chủ chọn tạm cho app trỏ `http://matrix.pikamc.vn:26036` (tên miền còn 504): `isTrustedHostUrl(url, DEFAULT_HOST_URL)` chỉ tin đúng địa chỉ http ghi cứng lúc build; tải bản cập nhật vẫn chỉ https. Khi tên miền chạy lại: build lại với `--host=https://privatesocial.site`.
 - Label tự xuống dòng đặt `SIZE_SHRINK_CENTER` → co còn 60 px, mỗi dòng một từ; giữ `SIZE_FILL` cho chữ dài.
 
 ## 5. Trạng thái hiện tại

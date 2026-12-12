@@ -68,6 +68,8 @@ function buildModules(): void {
 
 function buildAgent(): void {
   const host = arg('host') ?? 'embedded';
+  if (host.startsWith('http://') && !/^http:\/\/(127\.0\.0\.1|localhost)/.test(host))
+    console.warn(`WARNING: --host=${host} is plain http — passwords / PIN travel unencrypted; app updates still need https.`);
   // Bun chỉ gắn icon / tên vào exe khi build trên chính Windows; build chéo từ Linux thì exe agent không có icon.
   const winOpts = process.platform === 'win32'
     ? [`--windows-icon=${join(ROOT, 'app', 'assets', 'ui', 'brand', 'kamiaio.ico')}`, '--windows-hide-console', '--windows-title=KamiAIO agent', `--windows-version=${VERSION}.0`]

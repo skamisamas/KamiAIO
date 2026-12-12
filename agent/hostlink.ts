@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import type { AppConfig, PlanGrant, PublicUser } from '../src/shared/contracts.ts';
 import { VERSION } from '../src/shared/app-version.ts';
 import { isTrustedHostUrl } from '../src/shared/hosturl.ts';
+import { DEFAULT_HOST_URL } from './build-info.ts';
 
 export interface HostState {
   online: boolean;
@@ -39,7 +40,7 @@ export class HostLink {
     /** sha256 mã máy (agent/device.ts) */
     private deviceId = '',
   ) {
-    this.insecure = !isTrustedHostUrl(hostUrl);
+    this.insecure = !isTrustedHostUrl(hostUrl, DEFAULT_HOST_URL);
     try {
       if (existsSync(sessionFile)) {
         const s = JSON.parse(readFileSync(sessionFile, 'utf8')) as { token?: string; host?: string };
