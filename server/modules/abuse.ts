@@ -4,6 +4,9 @@
 import type { App } from '../http.ts';
 
 const DAY = 86400_000;
+/** thời gian giữ dữ liệu chống lạm dụng — khớp với văn bản quyền riêng tư (legal.privacy) */
+export const LOGIN_IP_KEEP_DAYS = 90;
+export const FLAG_KEEP_DAYS = 180;
 
 function norm(ip: string): string {
   return ip.replace(/^::ffff:/, '').trim();
@@ -22,6 +25,8 @@ export function ipBlocked(app: App, ip: string): boolean {
 export function flag(app: App, ip: string, kind: string, detail: string): void {
   const now = app.now();
   if (app.db.get(`SELECT 1 FROM abuse_flags WHERE ip=? AND kind=? AND at>?`, [norm(ip), kind, now - DAY])) return;
+  // giữ 180 ngày (điều khoản quyền riêng tư)
+  app.db.run(`DELETE FROM abuse_flags WHERE at<?`, [now - FLAG_KEEP_DAYS * DAY]);
   app.db.run(`INSERT INTO abuse_flags(ip,kind,detail,at) VALUES(?,?,?,?)`, [norm(ip), kind, detail.slice(0, 200), now]);
   console.warn(`[abuse] ${kind} from ${norm(ip)}: ${detail}`);
 }
@@ -72,6 +77,8 @@ export function blockIp(app: App, ip: string, reason: string): void {
 
 export function unblockIp(app: App, ip: string): void {
   app.db.run(`DELETE FROM ip_blacklist WHERE ip=?`, [norm(ip)]);
+  // xoá lịch sử đăng nhập của IP: không thì lần đăng nhập kế tiếp lại vượt ngưỡng và bị chặn ngay
+  app.db.run(`DELETE FROM login_ips WHERE ip=?`, [norm(ip)]);
 }
 
 /**
@@ -83,6 +90,8 @@ export function noteLogin(app: App, ip: string, userId: number): 'ok' | 'banned'
   const now = app.now();
   const addr = norm(ip);
   app.db.run(`INSERT INTO login_ips(ip,user_id,at) VALUES(?,?,?) ON CONFLICT(ip,user_id) DO UPDATE SET at=excluded.at`, [addr, userId, now]);
+  // IP đăng nhập giữ 90 ngày (điều khoản quyền riêng tư)
+  app.db.run(`DELETE FROM login_ips WHERE at<?`, [now - LOGIN_IP_KEEP_DAYS * DAY]);
   const max = app.cfg.maxLoginsPerIp;
   if (whitelisted(app, addr) || max <= 0) return 'ok';
   const since = now - app.cfg.loginIpWindowDays * DAY;

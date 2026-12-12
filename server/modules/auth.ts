@@ -94,7 +94,6 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
         email, username, passHash, pinHash, app.now(), smtpOn(app) ? 0 : 1, device, c.ip.replace(/^::ffff:/, ''),
       ]);
       const userId = Number(res.lastInsertRowid);
-      noteLogin(app, c.ip, userId);
       for (const m of app.cfg.defaultModules) grantModule(app, userId, m, 'default');
       const token = createSession(app, userId, c.req.headers.get('x-app-version'));
       // vừa tạo PIN xong thì coi như đã mở khoá

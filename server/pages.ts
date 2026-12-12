@@ -1,6 +1,8 @@
 // Trang tĩnh của máy chủ: /admin (công cụ của chủ), /privacy, /terms. Không phải giao diện app (app là Godot).
 // Nội dung quyền riêng tư / điều khoản là BẢN NHÁP — chủ cần đọc và sửa trước khi mở bán.
 import { fail, type App, type Ctx } from './http.ts';
+import enLang from '../lang/en.json';
+import viLang from '../lang/vi.json';
 
 const STYLE = `body{font:15px/1.55 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;background:#2b1f24;color:#f6ead8}
 h1,h2{color:#f4c35a}a{color:#9ad1ff}button,input,select{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #8a5a4a;background:#fff8ea;color:#3b2026;min-height:44px}
@@ -18,7 +20,12 @@ export const ADMIN_HTML = `<!doctype html><html lang="vi"><head><meta charset="u
 <div class="card"><h2>Thông báo cho mọi app</h2><div class="row"><input id="ann" size="60" maxlength="300"><button id="annSave">Lưu</button></div><p class="muted">Ghi thẳng vào dòng <code>announcement</code> của config.txt.</p></div>
 <div class="card"><h2>Người dùng</h2><div class="row"><input id="q" placeholder="tên hoặc email"><button id="search">Tìm</button></div>
 <div class="row"><input id="gUser" placeholder="tên người dùng"><input id="gMod" placeholder="id module (vd. karaoke)"><button id="grant">Cấp</button><button id="revoke">Thu hồi</button></div>
+<div class="row"><input id="pUser" placeholder="tên người dùng"><input id="pDays" type="number" placeholder="số ngày (âm = trừ)" size="14"><button id="planGive">Cấp / gia hạn gói</button><button id="trialReset">Cho dùng thử lại</button></div>
 <table id="users"></table></div>
+<div class="card"><h2>Chống lạm dụng</h2><p class="muted" id="abInfo"></p>
+<div class="row"><input id="ipVal" placeholder="địa chỉ IP"><input id="ipReason" placeholder="lý do"><button id="ipBlock">Chặn IP</button><button id="ipUnblock">Bỏ chặn</button></div>
+<div class="row"><input id="bUser" placeholder="tên người dùng"><input id="bDays" type="number" placeholder="số ngày" size="8"><button id="ban">Khoá tài khoản</button><button id="unban">Gỡ khoá</button></div>
+<h3>Tài khoản đang bị khoá</h3><table id="bans"></table><h3>IP bị chặn</h3><table id="blacklist"></table><h3>Đáng ngờ</h3><table id="flags"></table></div>
 <div class="card"><h2>Đơn hàng gần đây</h2><table id="orders"></table></div>
 <div class="card"><h2>Sao lưu</h2><p class="muted" id="bkInfo"></p><div class="row"><button id="backup">Sao lưu ngay</button></div><table id="backups"></table></div>
 </div><p class="err" id="err"></p>
@@ -52,11 +59,30 @@ async function load() {
    ['Bản app mới nhất', s.release ? s.release.version + ' · ' + size(s.release.size) : 'chưa có'], ['Module', s.modules.map((m) => m.id + ' ' + m.version + (m.price ? ' (' + money(m.price) + ')' : '')).join(', ')],
    ['Chạy được', Math.round(s.uptimeSec / 60) + ' phút']].forEach(([k, v]) => { const p = el('p'); p.append(el('b', k + ': '), document.createTextNode(String(v))); st.append(p); });
   $('ann').value = s.announcement || '';
-  await users(); await orders(); await backups();
+  await users(); await orders(); await backups(); await abuse();
+}
+async function abuse() {
+  const d = await api('GET', '/api/admin/abuse');
+  const st = d.settings;
+  $('abInfo').textContent = 'Khi một IP có hơn ' + st.maxLoginsPerIp + ' tài khoản đăng nhập: ' + (st.action === 'ban' ? 'chặn IP + khoá ' + st.banDays + ' ngày' : 'chỉ đánh dấu') + '. Tối đa ' + st.maxAccountsPerIp + ' tài khoản mới / IP. Danh sách trắng: ' + (st.whitelist.join(', ') || 'trống') + '. Lưu ý: mạng di động / CGNAT dùng chung IP.';
+  table($('bans'), ['Tên', 'Email', 'Đến', 'Lý do', ''], d.bans.map((b) => {
+    const btn = el('button', 'Gỡ khoá');
+    btn.onclick = async () => { try { await api('POST', '/api/admin/user/unban', { username: b.username }); ok('Đã gỡ khoá ' + b.username); await abuse(); await users(); } catch (e) { show(e.message); } };
+    return [b.username, b.email, when(b.until), b.reason, btn];
+  }));
+  table($('blacklist'), ['IP', 'Lý do', 'Lúc', ''], d.blacklist.map((b) => {
+    const btn = el('button', 'Bỏ chặn');
+    btn.onclick = async () => { try { await api('POST', '/api/admin/ip/unblock', { ip: b.ip }); ok('Đã bỏ chặn ' + b.ip); await abuse(); } catch (e) { show(e.message); } };
+    return [b.ip, b.reason, when(b.at), btn];
+  }));
+  table($('flags'), ['IP', 'Loại', 'Chi tiết', 'Lúc'], d.flags.map((f) => [f.ip, f.kind, f.detail, when(f.at)]));
+}
+function plansText(u) {
+  return (u.plans || []).map((p) => p.id + ' → ' + when(p.expiresAt) + (p.source === 'trial' ? ' (thử)' : '')).join(', ');
 }
 async function users() {
   const d = await api('GET', '/api/admin/users?q=' + encodeURIComponent($('q').value));
-  table($('users'), ['#', 'Tên', 'Email', 'Tạo lúc', 'Module'], d.users.map((u) => [u.id, u.username, u.email, when(u.created_at), u.owned.join(', ')]));
+  table($('users'), ['#', 'Tên', 'Email', 'Tạo lúc', 'Gói', 'Module', 'Khoá'], d.users.map((u) => [u.id, u.username, u.email, when(u.created_at), plansText(u), u.owned.join(', '), u.ban ? 'đến ' + when(u.ban.until) + ' (' + u.ban.reason + ')' : '']));
 }
 async function orders() {
   const d = await api('GET', '/api/admin/orders');
@@ -88,6 +114,13 @@ $('refresh').onclick = () => load().catch((e) => show(e.message));
 $('search').onclick = () => users().catch((e) => show(e.message));
 $('grant').onclick = () => grant('grant');
 $('revoke').onclick = () => grant('revoke');
+async function post(path, body, msg) { try { await api('POST', path, body); ok(msg); await users(); await abuse(); } catch (e) { show(e.message); } }
+$('planGive').onclick = () => post('/api/admin/user/plan', { username: $('pUser').value.trim(), days: Number($('pDays').value) }, 'Đã cập nhật gói.');
+$('trialReset').onclick = () => post('/api/admin/trial/reset', { username: $('pUser').value.trim() }, 'Tài khoản (và máy của nó) được dùng thử lại.');
+$('ipBlock').onclick = () => post('/api/admin/ip/block', { ip: $('ipVal').value.trim(), reason: $('ipReason').value.trim() }, 'Đã chặn IP.');
+$('ipUnblock').onclick = () => post('/api/admin/ip/unblock', { ip: $('ipVal').value.trim() }, 'Đã bỏ chặn IP.');
+$('ban').onclick = () => post('/api/admin/user/ban', { username: $('bUser').value.trim(), days: Number($('bDays').value) || undefined }, 'Đã khoá tài khoản.');
+$('unban').onclick = () => post('/api/admin/user/unban', { username: $('bUser').value.trim() }, 'Đã gỡ khoá.');
 $('backup').onclick = async () => { try { const r = await api('POST', '/api/admin/backup'); ok('Đã sao lưu ' + r.backup.name); await load(); } catch (e) { show(e.message); } };
 $('annSave').onclick = async () => { try { await api('POST', '/api/admin/announcement', { text: $('ann').value }); ok('Đã lưu thông báo.'); } catch (e) { show(e.message); } };
 if (key) enter();
@@ -100,73 +133,12 @@ interface Doc {
 }
 type Lang = 'en' | 'vi';
 
-export const PRIVACY: Record<Lang, Doc> = {
-  en: {
-    title: 'Privacy',
-    body: [
-      '# What the KamiAIO server stores',
-      '- Your account: email, username, the time it was created. Your password and PIN are stored only as salted hashes; nobody can read them back.',
-      '- Sign-in sessions: a hashed token, when it was used last, and the app version.',
-      '- Modules you own and your orders (module, amount, status, time). Bank payments are confirmed by SePay; KamiAIO never sees your bank login or card.',
-      '# What stays on your computer',
-      '- Your songs, lyrics, audio, video, samples and notes stay in your data folder. They are not uploaded to the KamiAIO server.',
-      '- BandLab runs in your own browser with a separate profile. KamiAIO talks to that window only on your computer (127.0.0.1) and does not send your BandLab account or projects to the KamiAIO server.',
-      '- Log files stay on your computer. Passwords, PINs, tokens and keys are removed before anything is written.',
-      '# How long we keep it',
-      '- Account data is kept while your account exists. Server backups are kept for a limited time and then deleted automatically.',
-      '# Your choices',
-      '- Ask the owner (support contact in the app) to see, correct or delete your account data.',
-    ],
-  },
-  vi: {
-    title: 'Quyền riêng tư',
-    body: [
-      '# Máy chủ KamiAIO lưu gì',
-      '- Tài khoản: email, tên người dùng, thời điểm tạo. Mật khẩu và mã PIN chỉ lưu dạng băm có muối; không ai đọc ngược lại được.',
-      '- Phiên đăng nhập: mã phiên đã băm, lần dùng gần nhất và phiên bản app.',
-      '- Module bạn sở hữu và đơn hàng (module, số tiền, trạng thái, thời gian). Thanh toán ngân hàng do SePay xác nhận; KamiAIO không bao giờ thấy thông tin đăng nhập ngân hàng hay thẻ của bạn.',
-      '# Những gì nằm trên máy bạn',
-      '- Bài hát, lời, âm thanh, video, sample và ghi chú nằm trong thư mục dữ liệu của bạn, không tải lên máy chủ KamiAIO.',
-      '- BandLab chạy trong trình duyệt của bạn với hồ sơ riêng. KamiAIO chỉ nói chuyện với cửa sổ đó ngay trên máy bạn (127.0.0.1) và không gửi tài khoản hay project BandLab của bạn lên máy chủ KamiAIO.',
-      '- File log nằm trên máy bạn. Mật khẩu, PIN, mã phiên và khoá bị xoá trước khi ghi.',
-      '# Lưu bao lâu',
-      '- Dữ liệu tài khoản được giữ khi tài khoản còn tồn tại. Bản sao lưu máy chủ chỉ giữ một thời gian rồi tự xoá.',
-      '# Quyền của bạn',
-      '- Liên hệ chủ (mục hỗ trợ trong app) để xem, sửa hoặc xoá dữ liệu tài khoản.',
-    ],
-  },
-};
+// Một nguồn duy nhất: khoá legal.* trong lang/*.json (app hiện cùng nội dung). Bản nháp — chủ duyệt trước khi bán.
+type LegalLang = { legal: { privacy: Doc; terms: Doc; draft: string } };
+const LEGAL: Record<Lang, LegalLang['legal']> = { en: (enLang as unknown as LegalLang).legal, vi: (viLang as unknown as LegalLang).legal };
 
-export const TERMS: Record<Lang, Doc> = {
-  en: {
-    title: 'Terms of use',
-    body: [
-      '# Using KamiAIO',
-      '- KamiAIO is a set of tools that works next to BandLab. It is not made by, endorsed by or connected to BandLab Technologies.',
-      '- You are responsible for following BandLab\'s own terms when you use BandLab, and for having the rights to any song, video or lyrics you import.',
-      '- Keep your password and PIN private. Accounts are personal.',
-      '# Paid modules',
-      '- A paid module is a one-time purchase for your account. The price shown before you pay is the price you pay.',
-      '- If a payment went through but the module did not unlock, contact support with the payment code.',
-      '# No warranty',
-      '- KamiAIO is provided as is. Keep your own copies of important files. We may change or stop features, and will try to give notice in the app.',
-    ],
-  },
-  vi: {
-    title: 'Điều khoản sử dụng',
-    body: [
-      '# Dùng KamiAIO',
-      '- KamiAIO là bộ công cụ chạy cạnh BandLab. KamiAIO không do BandLab Technologies làm ra, bảo trợ hay liên kết.',
-      '- Bạn tự chịu trách nhiệm tuân theo điều khoản của BandLab khi dùng BandLab, và phải có quyền với mọi bài hát, video hay lời bạn nhập vào.',
-      '- Giữ kín mật khẩu và mã PIN. Tài khoản là của riêng từng người.',
-      '# Module trả phí',
-      '- Module trả phí mua một lần cho tài khoản của bạn. Giá hiện trước khi thanh toán là giá bạn trả.',
-      '- Nếu đã chuyển tiền mà module chưa mở, liên hệ hỗ trợ kèm mã thanh toán.',
-      '# Không bảo hành',
-      '- KamiAIO được cung cấp nguyên trạng. Hãy tự giữ bản sao các file quan trọng. Tính năng có thể thay đổi hoặc ngừng; chúng tôi sẽ cố báo trước trong app.',
-    ],
-  },
-};
+export const PRIVACY: Record<Lang, Doc> = { en: LEGAL.en.privacy, vi: LEGAL.vi.privacy };
+export const TERMS: Record<Lang, Doc> = { en: LEGAL.en.terms, vi: LEGAL.vi.terms };
 
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -202,7 +174,7 @@ export function handle(c: Ctx, app: App): Response | null {
   const lang = pickLang(c);
   const docs = c.path === '/privacy' ? PRIVACY : TERMS;
   const other: Lang = lang === 'vi' ? 'en' : 'vi';
-  const html = renderDoc(docs[lang], app.cfg.brandName, { href: `${c.path}?lang=${other}`, label: other === 'vi' ? 'Tiếng Việt' : 'English' });
+  const html = renderDoc({ ...docs[lang], body: [...docs[lang].body, LEGAL[lang].draft] }, app.cfg.brandName, { href: `${c.path}?lang=${other}`, label: other === 'vi' ? 'Tiếng Việt' : 'English' });
   if (!html) return fail(404, 'not_found');
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'cache-control': 'public, max-age=600' } });
 }

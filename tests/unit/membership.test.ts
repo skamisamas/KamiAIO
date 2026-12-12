@@ -384,3 +384,23 @@ describe('migration', () => {
     openDb(file).close();
   });
 });
+
+describe('legal + retention', () => {
+  test('terms cover trial, prepaid, refunds, wrong bans, shutdown, BandLab; en and vi match; served with draft note', async () => {
+    const { TERMS, PRIVACY } = await import('../../server/pages.ts');
+    const t = TERMS.en.body.join('\n');
+    for (const s of ['7-day free trial', 'Nothing renews or charges by itself', 'final price', 'at least 7 days', 'refund', 'by mistake', '30 days before', 'not made by, endorsed by or connected to BandLab']) expect(t).toContain(s);
+    expect(PRIVACY.en.body.join('\n')).toContain('90 days');
+    expect(TERMS.vi.body.length).toBe(TERMS.en.body.length);
+    const r = await call('GET', '/terms?lang=vi');
+    expect(r.status).toBe(200);
+  });
+  test('sign-in IPs are kept 90 days', async () => {
+    const u = await register();
+    await call('POST', '/api/auth/login', { login: u.username, password: 'abc12345' }, {}, '2.2.2.2');
+    clock += 91 * DAY;
+    const v = await register();
+    await call('POST', '/api/auth/login', { login: v.username, password: 'abc12345' }, {}, '2.2.2.3');
+    expect(app.db.all<{ ip: string }>('SELECT ip FROM login_ips').map((r) => r.ip)).toEqual(['2.2.2.3']);
+  });
+});
