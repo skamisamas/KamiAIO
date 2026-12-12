@@ -78,7 +78,14 @@ describe('bandlab bridge logic', () => {
       const w: Record<string, unknown> = {};
       const fakeWindow = new Proxy(w, { get: (t, k) => (k === 'top' ? fakeWindow : t[k as string]), set: (t, k, v) => ((t[k as string] = v), true) });
       // eslint-disable-next-line no-new-func
-      try { new Function('window', 'globalThis', 'location', 'document', pageScript())(fakeWindow, fakeWindow, u, undefined); } catch { /* DOM missing: fine */ }
+      // hẹn giờ / DOM giả: không để việc của page script chạy tiếp sau test
+      const noop = () => 0;
+      const doc = { readyState: 'loading', addEventListener: noop, querySelector: () => null, querySelectorAll: () => [] };
+      try {
+        new Function('window', 'globalThis', 'location', 'document', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'MutationObserver', pageScript())(
+          fakeWindow, fakeWindow, u, doc, noop, noop, noop, class { observe() {} disconnect() {} },
+        );
+      } catch { /* DOM thiếu: bỏ qua */ }
       return w;
     };
     expect(typeof run('https://www.bandlab.com/studio').__kamiChunk).toBe('function');
