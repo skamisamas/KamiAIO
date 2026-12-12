@@ -87,6 +87,8 @@ export interface MyPlanInfo extends PlansInfo {
   emailVerified: boolean;
   /** module mở bởi gói (để app vẽ danh sách) */
   planModules: string[];
+  /** tên đã dịch của các module đó (theo ?lang=) */
+  planModuleNames: Record<string, string>;
   /** còn ≤ 3 / ≤ 1 ngày thì 3 / 1, không thì 0 */
   warn: 0 | 1 | 3;
   /** giờ của máy chủ (ms) — app tính "còn N ngày" theo giờ này, không theo đồng hồ máy người dùng */

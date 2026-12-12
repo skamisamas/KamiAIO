@@ -414,7 +414,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
         return json({ ok: true });
       }
       if (action === 'uninstall') return json({ ok: modules.uninstall(id) });
-      const r = await host.call('GET', `/api/modules/${id}/package`, undefined, 60_000);
+      const r = await host.call('GET', `/api/modules/${id}/package`, undefined, 60_000, true);
       if (r.status !== 200) return json(r.body, r.status || 503);
       const raw = Buffer.from(r.body as ArrayBuffer);
       const sha = new Bun.CryptoHasher('sha256').update(raw).digest('hex');
@@ -435,7 +435,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     }
     if (p === '/api/plan' && method === 'GET') {
       if (!host.loggedIn) return err(401, 'unauthorized');
-      const r = await host.call('GET', '/api/plan/me');
+      const r = await host.call('GET', `/api/plan/me?lang=${encodeURIComponent(cfg.lang)}`);
       return json(r.body, r.status || 503);
     }
     if (p === '/api/plan/order' && method === 'POST') {
@@ -453,7 +453,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
 
     // ---- kho module + thanh toán ----
     if (p === '/api/store' && method === 'GET') {
-      const r = await host.call('GET', '/api/catalog');
+      const r = await host.call('GET', `/api/catalog?lang=${encodeURIComponent(cfg.lang)}`);
       if (r.status !== 200) return json(r.body, r.status || 503);
       const installed = new Map(modules.list(host.state.owned).map((m) => [m.manifest.id, m.manifest.version]));
       const list = (r.body as { modules: Record<string, unknown>[] }).modules.map((x) => ({ ...x, installed: installed.get(x.id as string) ?? null }));

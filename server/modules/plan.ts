@@ -4,7 +4,7 @@
 import type { ModuleManifest, MyPlanInfo, PlanGrant, PlansInfo } from '../../src/shared/contracts.ts';
 import type { UserRow } from '../db.ts';
 import { fail, json, readJson, type App, type Ctx } from '../http.ts';
-import { listPublished } from './catalog.ts';
+import { listPublished, localText } from './catalog.ts';
 import { createOrder, orderView } from './pay.ts';
 import { requireAuth } from './session.ts';
 
@@ -144,7 +144,7 @@ export function warnLevel(expiresAt: number, now: number): 0 | 1 | 3 {
   return 0;
 }
 
-export function myPlanInfo(app: App, user: UserRow, deviceId: string | null): MyPlanInfo {
+export function myPlanInfo(app: App, user: UserRow, deviceId: string | null, lang = 'en'): MyPlanInfo {
   const mine = myPlans(app, user.id);
   const main = mine.find((p) => p.id === app.cfg.planScope);
   return {
@@ -153,6 +153,7 @@ export function myPlanInfo(app: App, user: UserRow, deviceId: string | null): My
     trial: trialState(app, user, deviceId),
     emailVerified: !smtpOn(app) || !!user.email_verified,
     planModules: planModules(app),
+    planModuleNames: Object.fromEntries(listPublished(app).filter((p) => p.manifest.plan === app.cfg.planScope).map((p) => [p.manifest.id, localText(p, lang).name])),
     warn: main ? warnLevel(main.expiresAt, app.now()) : 0,
     now: app.now(),
   };
@@ -166,7 +167,7 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
     case 'GET /api/plan/me': {
       const a = requireAuth(c, app);
       if (a instanceof Response) return a;
-      return json(myPlanInfo(app, a.user, deviceIdOf(c)));
+      return json(myPlanInfo(app, a.user, deviceIdOf(c), (c.url.searchParams.get('lang') ?? 'en').slice(0, 5)));
     }
     case 'POST /api/plan/trial': {
       const a = requireAuth(c, app);

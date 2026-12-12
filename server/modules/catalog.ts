@@ -19,6 +19,39 @@ interface Published {
   file: string;
   sha256: string;
   size: number;
+  /** tên / mô tả đã dịch (từ lang/<mã>.json trong gói) — kho và trang web hiện được cả module chưa cài */
+  texts: Record<string, { name: string; description: string }>;
+}
+
+/** "a.b.c" trong file lang lồng nhau. */
+function pick(obj: unknown, key: string): string | null {
+  let cur: unknown = obj;
+  for (const k of key.split('.')) {
+    if (!cur || typeof cur !== 'object') return null;
+    cur = (cur as Record<string, unknown>)[k];
+  }
+  return typeof cur === 'string' ? cur : null;
+}
+
+function textsOf(pkg: PackageFile): Published['texts'] {
+  const out: Published['texts'] = {};
+  for (const [rel, b64] of Object.entries(pkg.files ?? {})) {
+    const m = rel.match(/^lang\/([a-z]{2})\.json$/);
+    if (!m) continue;
+    try {
+      const j = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
+      const name = pick(j, pkg.manifest.name);
+      if (name) out[m[1]!] = { name, description: pick(j, pkg.manifest.description) ?? '' };
+    } catch {
+      /* file lang hỏng → dùng khoá gốc */
+    }
+  }
+  return out;
+}
+
+/** Tên + mô tả theo ngôn ngữ (không có thì tiếng Anh, không nữa thì khoá i18n gốc). */
+export function localText(p: Published, lang: string): { name: string; description: string } {
+  return p.texts[lang] ?? p.texts.en ?? { name: p.manifest.name, description: p.manifest.description };
 }
 
 const cache = new Map<string, { mtime: number; pub: Published }>();
@@ -31,7 +64,7 @@ function readPublished(file: string): Published | null {
     const raw = readFileSync(file);
     const pkg = JSON.parse(raw.toString('utf8')) as PackageFile;
     if (!isValidModuleId(pkg.manifest?.id) || !isValidVersion(pkg.manifest?.version)) return null;
-    const pub = { manifest: pkg.manifest, file, sha256: sha256Hex(raw), size: raw.length };
+    const pub = { manifest: pkg.manifest, file, sha256: sha256Hex(raw), size: raw.length, texts: textsOf(pkg) };
     cache.set(file, { mtime: st.mtimeMs, pub });
     return pub;
   } catch {
@@ -94,14 +127,15 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
     if (a instanceof Response) return a;
     const acc = loadAccess(app, a.user.id);
     const now = app.now();
+    const lang = (c.url.searchParams.get('lang') ?? 'en').slice(0, 5);
     const list: CatalogEntry[] = listPublished(app).map((p) => {
       const price = app.cfg.modulePrice(p.manifest.id);
       const lic = acc.licenses.get(p.manifest.id);
       return {
         id: p.manifest.id,
         version: p.manifest.version,
-        name: p.manifest.name,
-        description: p.manifest.description,
+        name: localText(p, lang).name,
+        description: localText(p, lang).description,
         icon: p.manifest.icon,
         paid: price > 0,
         price,

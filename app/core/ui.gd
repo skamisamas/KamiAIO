@@ -500,9 +500,11 @@ func progress(v := 0.0) -> Bar:
 ## action: {label, on_click} — nút phụ trong thông báo (vd. "Xem" khi có bản cập nhật).
 func toast(key: String, kind := "info", params: Dictionary = {}, action: Dictionary = {}) -> void:
 	Sfx.play("warning" if kind == "error" else ("success" if kind == "ok" else "dialogue-blip"))
-	# cùng thông báo (vd. "Size: 120%" khi bấm Ctrl+= liên tục) → thay cái cũ; tối đa 4 cái cùng lúc
+	# cùng thông báo (vd. "Size: 120%" khi bấm Ctrl+= liên tục) hoặc cùng nhóm (action.group, vd. "sắp hết hạn" rồi
+	# "đã hết hạn") → thay cái cũ; tối đa 4 cái cùng lúc
+	var group: String = str(action.get("group", key))
 	for old in _toasts.get_children():
-		if old.get_meta("key", "") == key:
+		if old.get_meta("key", "") == group:
 			old.queue_free()
 			_toasts.remove_child(old)
 	while _toasts.get_child_count() >= 4:
@@ -536,7 +538,7 @@ func toast(key: String, kind := "info", params: Dictionary = {}, action: Diction
 	else:
 		p.add_child(line)
 	p.name = "toast"
-	p.set_meta("key", key)
+	p.set_meta("key", group)
 	_toasts.add_child(p)
 	var tw := p.create_tween()
 	tw.tween_interval(6.0 if kind == "error" else (12.0 if not action.is_empty() else 3.6))

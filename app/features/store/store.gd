@@ -18,6 +18,9 @@ static func _render(page: Control) -> void:
 	var grid := Ui.grid(250)
 	var ref := {}  # lambda tự gọi lại chính nó: phải qua Dictionary
 	var load_fn := func() -> void:
+		# trang đã bị vẽ lại / rời đi (vd. đóng hộp thanh toán sau khi đổi trang)
+		if not is_instance_valid(grid):
+			return
 		Ui.clear(grid)
 		grid.add_child(Ui.text("common.loading"))
 		var r := await Api.request("GET", "/api/store")
@@ -95,6 +98,8 @@ static func _install(id: String, reload: Callable) -> void:
 	var r := await Api.post("/api/modules/%s/install" % id, {})
 	if r.ok:
 		Ui.toast("store.installed", "ok")
+		# chữ của module mới cài (menu, trang) nằm trong lang/ của nó → nạp lại ngôn ngữ
+		await Session.load_lang(I18n.code)
 		await Modules.load_all()
 	else:
 		Ui.toast(r.key, "error")

@@ -72,7 +72,7 @@ export class HostLink {
   }
 
   /** Gọi host. Lỗi mạng → status 0. */
-  async call(method: string, path: string, body?: unknown, timeoutMs = 10_000): Promise<HostReply> {
+  async call(method: string, path: string, body?: unknown, timeoutMs = 10_000, raw = false): Promise<HostReply> {
     if (this.insecure) return { status: 0, body: { error: 'host_insecure', message: 'err.hostInsecure' } };
     const headers: Record<string, string> = { 'x-app-version': VERSION };
     if (body !== undefined) headers['content-type'] = 'application/json';
@@ -87,7 +87,8 @@ export class HostLink {
       });
       this.markOnline();
       const ct = res.headers.get('content-type') ?? '';
-      const data = ct.includes('json') ? await res.json().catch(() => null) : await res.arrayBuffer();
+      // raw: lấy nguyên byte (gói module là JSON nhưng phải kiểm sha256 trên đúng byte nhận được)
+      const data = ct.includes('json') && !(raw && res.ok) ? await res.json().catch(() => null) : await res.arrayBuffer();
       // chỉ lỗi "unauthorized" mới là mất phiên (sai PIN / sai mật khẩu cũng trả 401 nhưng mã khác)
       if (res.status === 401 && this.token && (data as { error?: string } | null)?.error === 'unauthorized') {
         // token hết hạn / bị thu hồi

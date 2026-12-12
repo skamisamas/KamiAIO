@@ -13,6 +13,14 @@ static func register() -> void:
 		_render(page)
 		return null)
 	Session.changed.connect(_on_status)
+	# app để mở nhiều ngày: vẫn báo trước 3 / 1 ngày (mỗi mốc một lần)
+	var timer := Timer.new()
+	timer.wait_time = 3600.0
+	timer.autostart = true
+	timer.timeout.connect(func() -> void:
+		if Session.status.get("loggedIn", false) and Session.status.get("unlocked", false):
+			check_warn())
+	Router.add_child(timer)
 
 static func _on_status(s: Dictionary) -> void:
 	if not s.get("loggedIn", false) or not s.get("unlocked", false):
@@ -58,12 +66,15 @@ static func check_warn() -> void:
 	Prefs.set_value("plan_warned", pref)
 	var key := "plan.toastExpired" if tag == "x" else "plan.toastWarn"
 	Ui.toast(key, "error" if tag == "x" else "info", {days = int(tag) if tag != "x" else 0, date = Pay.date(exp)},
-		{label = "plan.renewNow", on_click = func() -> void: Router.go("plan")})
+		{label = "plan.renewNow", group = "plan_toast", on_click = func() -> void: Router.go("plan")})
 
 static func _render(page: Control) -> void:
 	var holder := Ui.col([], 18)
 	var ref := {}
 	var load_fn := func() -> void:
+		# trang đã bị vẽ lại / rời đi (vd. đóng hộp thanh toán sau khi đổi trang)
+		if not is_instance_valid(holder):
+			return
 		Ui.clear(holder)
 		holder.add_child(Ui.text("common.loading"))
 		var r := await Api.request("GET", "/api/plan")
@@ -95,9 +106,9 @@ static func _fill(holder: Control, d: Dictionary, reload: Callable) -> void:
 	holder.add_child(grid)
 	# module có trong gói
 	var names := Ui.flow([], 6)
+	var nm: Dictionary = d.get("planModuleNames", {})
 	for id in d.get("planModules", []):
-		var m: Variant = Modules.get_module(str(id))
-		names.add_child(Ui.raw(I18n.t(str(m.manifest.name)) if m != null else str(id), "Badge"))
+		names.add_child(Ui.raw(str(nm.get(id, id)), "Badge"))
 	holder.add_child(Ui.panel([Ui.para("plan.includes"), names, Ui.para("plan.notes", {}, "SmallMuted")], "wood"))
 	# Pro / Ultra: chưa bán
 	holder.add_child(Ui.text("plan.tiersTitle", {}, "H2"))
