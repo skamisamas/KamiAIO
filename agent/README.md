@@ -105,3 +105,7 @@ Google chặn đăng nhập trong trình duyệt đang mở cổng điều khi�
 đóng trình duyệt, mở cùng hồ sơ `~/.kami/browser` **không** CDP và không dạng app ở trang đăng nhập BandLab; người dùng đóng
 cửa sổ đó → agent mở lại BandLab có CDP, đã đăng nhập. Khi Google hiện trang "Couldn't sign you in" agent tự chuyển sang
 cửa sổ đó (tối đa 1 lần / phút). Trong lúc cửa sổ đăng nhập mở, `/api/bandlab/open` trả `err.bandlabLoginOpen`.
+
+## Tự cập nhật qua http (0.8.3)
+Bộ cài tải từ địa chỉ http ghi cứng lúc build chỉ được cài khi sha256 + cỡ khớp `release-hashes.json` đọc qua HTTPS
+(`UPDATE_MANIFEST_URL`, `--update-manifest=` khi build; mặc định raw.githubusercontent.com của repo). `tools/build.ts --installer` ghi file đó.

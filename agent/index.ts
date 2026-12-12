@@ -20,7 +20,8 @@ import { openFolder } from './open.ts';
 import { RotatingLog, teeConsole } from './log.ts';
 import { autostartArgs, cleanup, cleanupTargets, diskUsage, exportAgentSettings, parseAutostart, sanitizeImport, SETTINGS_KIND } from './system.ts';
 import { BandlabBridge } from './bandlab/bridge.ts';
-import { downloadRelease, isNewer, parseLatest, runInstaller, setupFileName, type LatestRelease } from './update.ts';
+import { DEFAULT_HOST_URL, UPDATE_MANIFEST_URL } from './build-info.ts';
+import { checkManifest, downloadRelease, isNewer, parseLatest, runInstaller, setupFileName, type LatestRelease } from './update.ts';
 import { CONNECTOR_NAME, parseLayout, sanitizeDock } from './bandlab/logic.ts';
 import { deviceId } from './device.ts';
 
@@ -272,7 +273,20 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
       if (!host.state.online) return err(503, 'offline', 'err.offline');
       const r = await host.call('GET', '/api/app/latest');
       if (r.status !== 200) return err(502, 'update_check', 'err.updateCheck');
-      latestRelease = parseLatest(r.body);
+      latestRelease = parseLatest(r.body, DEFAULT_HOST_URL);
+      // máy chủ ghi link theo public_url (tên miền); luôn tải từ đúng địa chỉ app đang dùng
+      if (latestRelease) {
+        try {
+          const path = new URL(latestRelease.url).pathname;
+          if (/^\/download\/KamiAIO-Setup-\d+\.\d+\.\d+\.exe$/.test(path)) latestRelease.url = `${host.hostUrl}${path}`;
+        } catch {
+          /* parseLatest đã kiểm URL */
+        }
+      }
+      if (latestRelease && isNewer(latestRelease.version, VERSION) && !(await checkManifest(latestRelease, UPDATE_MANIFEST_URL))) {
+        console.warn(`[agent] update ${latestRelease.version} ignored: sha256 not in the HTTPS release list`);
+        latestRelease = null;
+      }
       const newer = !!latestRelease && isNewer(latestRelease.version, VERSION);
       const file = latestRelease ? join(updateDir, setupFileName(latestRelease.version)) : '';
       return json({
@@ -290,7 +304,7 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
       void (async () => {
         jobs.update(job.id, { state: 'running' });
         try {
-          const file = await downloadRelease(rel, updateDir, (f) => jobs.update(job.id, { progress: f }));
+          const file = await downloadRelease(rel, updateDir, (f) => jobs.update(job.id, { progress: f }), fetch, DEFAULT_HOST_URL);
           console.log(`[agent] update ${rel.version} downloaded and verified (sha256 ok)`);
           jobs.update(job.id, { state: 'done', progress: 1, result: { version: rel.version, file: basename(file) } });
         } catch (e) {

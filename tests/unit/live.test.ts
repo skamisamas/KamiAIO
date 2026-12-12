@@ -197,7 +197,8 @@ describe('deploy', () => {
 
 describe('agent update + host trust', async () => {
   const { isTrustedHostUrl } = await import('../../src/shared/hosturl.ts');
-  const { downloadRelease, isNewer, parseLatest, runInstaller } = await import('../../agent/update.ts');
+  const { checkManifest, downloadRelease, isNewer, parseLatest, runInstaller } = await import('../../agent/update.ts');
+  const { recordHash } = await import('../../tools/build.ts');
   const { createHash } = await import('node:crypto');
 
   test('only https or this computer is trusted', () => {
@@ -254,6 +255,43 @@ describe('agent update + host trust', async () => {
     // file bị sửa sau khi tải → không chạy, bị xoá
     writeFileSync(file, 'tampered');
     expect(runInstaller(file, sha)).rejects.toThrow('err.updateHash');
+  });
+
+  test('http host pinned at build: update allowed only when sha256 matches the HTTPS release list', async () => {
+    const pin = 'http://matrix.pikamc.vn:26036';
+    const rel = { version: '0.8.3', notes: '', url: `${pin}/download/KamiAIO-Setup-0.8.3.exe`, sha256: 'c'.repeat(64), size: 123 };
+    expect(parseLatest(rel)).toBeNull();
+    expect(parseLatest(rel, pin)?.url).toBe(rel.url);
+    expect(parseLatest({ ...rel, url: 'http://evil.example/x.exe' }, pin)).toBeNull();
+    const list = (releases: unknown, url = 'https://raw.example/release-hashes.json') =>
+      (async () => Object.defineProperty(new Response(JSON.stringify({ releases })), 'url', { value: url })) as unknown as typeof fetch;
+    const M = 'https://raw.example/release-hashes.json';
+    expect(await checkManifest(rel, M, list({ '0.8.3': { sha256: 'c'.repeat(64), size: 123 } }))).toBe(true);
+    expect(await checkManifest(rel, M, list({ '0.8.3': { sha256: 'd'.repeat(64), size: 123 } }))).toBe(false);
+    expect(await checkManifest(rel, M, list({ '0.8.3': { sha256: 'c'.repeat(64), size: 999 } }))).toBe(false);
+    expect(await checkManifest(rel, M, list({}))).toBe(false);
+    expect(await checkManifest(rel, '', list({ '0.8.3': { sha256: 'c'.repeat(64) } }))).toBe(false);
+    expect(await checkManifest(rel, 'http://raw.example/x.json', list({ '0.8.3': { sha256: 'c'.repeat(64) } }))).toBe(false);
+    // chuyển hướng sang http → không tin
+    expect(await checkManifest(rel, M, list({ '0.8.3': { sha256: 'c'.repeat(64), size: 123 } }, 'http://raw.example/x'))).toBe(false);
+    expect(await checkManifest(rel, M, (async () => { throw new Error('offline'); }) as unknown as typeof fetch)).toBe(false);
+    // tải qua https thì không cần danh sách
+    expect(await checkManifest({ ...rel, url: 'https://k.test/s.exe' }, '', list({}))).toBe(true);
+    // tải từ địa chỉ http đã ghi cứng
+    const dir = tmp();
+    const data = Buffer.from('MZ'.repeat(100));
+    const sha = createHash('sha256').update(data).digest('hex');
+    const f = await downloadRelease({ ...rel, sha256: sha, size: data.length }, dir, () => {}, (async () => new Response(data)) as unknown as typeof fetch, pin);
+    expect(readFileSync(f).equals(data)).toBe(true);
+    // build ghi danh sách
+    const setup = join(dir, 'setup.exe');
+    writeFileSync(setup, data);
+    const hf = join(dir, 'release-hashes.json');
+    recordHash(setup, hf, '0.8.3');
+    recordHash(setup, hf, '0.8.4');
+    const m = JSON.parse(readFileSync(hf, 'utf8'));
+    expect(m.releases['0.8.3']).toEqual({ sha256: sha, size: data.length });
+    expect(Object.keys(m.releases)).toEqual(['0.8.4', '0.8.3']);
   });
 });
 

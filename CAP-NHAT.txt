@@ -1,5 +1,9 @@
 KamiAIO — những gì mới
 
+## 0.8.3 — Auto-update (2026-12-12)
+- App updates itself over the owner's http server, checked against a SHA-256 list on HTTPS
+- BandLab sign-in with Google works
+
 ## 0.8.2 — Support (2026-12-12)
 - Support page on the website and an inbox for the owner
 - Settings → Contact support

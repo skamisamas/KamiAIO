@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.3 — Auto-update (2026-12-12)
+- The app updates itself again while the server uses a plain http address: the installer is checked against a SHA-256 list published over HTTPS, so nobody on the network can swap it.
+- BandLab sign-in with Google works (separate sign-in window; switches by itself when Google says "Couldn't sign you in").
 ## 0.8.2 — Support (2026-12-12)
 - New Support page on the website: send a message about payments, your account, a bug or anything else; signed-in users see their messages and our replies there. Works even if your account or network is blocked.
 - Settings → Contact support opens that page.

@@ -1,5 +1,6 @@
-// Tự cập nhật app: hỏi host bản mới nhất, tải bộ cài (chỉ HTTPS hoặc máy này), kiểm sha256 + cỡ, rồi chỉ chạy bộ cài khi
-// người dùng đã bấm xác nhận trong app. Bộ cài chạy "/S /RELAUNCH": cài lặng lẽ đè bản cũ rồi mở lại KamiAIO.
+// Tự cập nhật app: hỏi host bản mới nhất, tải bộ cài (HTTPS, máy này, hoặc địa chỉ http chủ ghi cứng lúc build), kiểm sha256
+// + cỡ, rồi chỉ chạy bộ cài khi người dùng đã bấm xác nhận trong app. Tải qua http thì sha256 phải khớp danh sách HTTPS
+// (`UPDATE_MANIFEST_URL`, file `release-hashes.json` trong repo của chủ) — người đứng giữa đường mạng không tráo được. Bộ cài chạy "/S /RELAUNCH": cài lặng lẽ đè bản cũ rồi mở lại KamiAIO.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
@@ -19,14 +20,35 @@ export interface LatestRelease {
 export const MAX_SETUP_BYTES = 1024 * 1024 * 1024;
 
 /** Kiểm câu trả lời /api/app/latest của host. Sai bất kỳ chỗ nào → null (coi như không có bản mới). */
-export function parseLatest(body: unknown): LatestRelease | null {
+export function parseLatest(body: unknown, pinned = ''): LatestRelease | null {
   const b = body as Partial<LatestRelease> | null;
   if (!b || typeof b !== 'object' || !isValidVersion(b.version)) return null;
-  if (typeof b.url !== 'string' || !isTrustedHostUrl(b.url)) return null;
+  if (typeof b.url !== 'string' || !isTrustedHostUrl(b.url, pinned)) return null;
   if (typeof b.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(b.sha256)) return null;
   const size = Number(b.size ?? 0);
   if (!Number.isFinite(size) || size < 0 || size > MAX_SETUP_BYTES) return null;
   return { version: b.version as string, notes: typeof b.notes === 'string' ? b.notes.slice(0, 4000) : '', url: b.url, sha256: b.sha256.toLowerCase(), size };
+}
+
+/** Địa chỉ tải không mã hoá (http, không phải máy này) → cần đối chiếu danh sách HTTPS. */
+export function needsManifest(url: string): boolean {
+  return !isTrustedHostUrl(url);
+}
+
+/** Đối chiếu sha256 (+ cỡ) của bản với danh sách HTTPS. Tải qua https thì không cần. Lỗi / thiếu → false. */
+export async function checkManifest(rel: LatestRelease, manifestUrl: string, fetcher: typeof fetch = fetch): Promise<boolean> {
+  if (!needsManifest(rel.url)) return true;
+  if (!manifestUrl.startsWith('https://')) return false;
+  try {
+    const res = await fetcher(manifestUrl, { redirect: 'follow', signal: AbortSignal.timeout(15_000) });
+    if (!res.ok || (res.url && !res.url.startsWith('https://'))) return false;
+    const m = (await res.json()) as { releases?: Record<string, { sha256?: unknown; size?: unknown }> };
+    const e = m?.releases?.[rel.version];
+    if (!e || typeof e.sha256 !== 'string' || e.sha256.toLowerCase() !== rel.sha256) return false;
+    return e.size === undefined || (Number(e.size) === rel.size && rel.size > 0);
+  } catch {
+    return false;
+  }
 }
 
 export function isNewer(latest: string, current: string): boolean {
@@ -44,8 +66,8 @@ export async function sha256File(file: string): Promise<string> {
 }
 
 /** Tải bộ cài vào dir; kiểm sha256 + cỡ trước khi đổi tên thành file thật. Sai → xoá và ném lỗi (khoá i18n). */
-export async function downloadRelease(rel: LatestRelease, dir: string, onProgress: (p: number) => void, fetcher: typeof fetch = fetch): Promise<string> {
-  if (!isTrustedHostUrl(rel.url)) throw new Error('err.updateInsecure');
+export async function downloadRelease(rel: LatestRelease, dir: string, onProgress: (p: number) => void, fetcher: typeof fetch = fetch, pinned = ''): Promise<string> {
+  if (!isTrustedHostUrl(rel.url, pinned)) throw new Error('err.updateInsecure');
   mkdirSync(dir, { recursive: true });
   // dọn bản tải dở / bản cũ
   for (const f of readdirSync(dir)) if (f.endsWith('.part') || (f.startsWith('KamiAIO-Setup-') && f !== setupFileName(rel.version))) rmSync(join(dir, f), { force: true });
@@ -54,7 +76,7 @@ export async function downloadRelease(rel: LatestRelease, dir: string, onProgres
   const part = `${final}.part`;
   const res = await fetcher(rel.url, { redirect: 'follow' });
   if (!res.ok || !res.body) throw new Error('err.updateDownload');
-  if (res.url && !isTrustedHostUrl(res.url)) throw new Error('err.updateInsecure');
+  if (res.url && !isTrustedHostUrl(res.url, pinned)) throw new Error('err.updateInsecure');
   const total = rel.size || Number(res.headers.get('content-length') ?? 0);
   const h = createHash('sha256');
   const fh = await open(part, 'w');

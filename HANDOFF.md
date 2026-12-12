@@ -1,7 +1,7 @@
 # HANDOFF — bàn giao giữa các phiên
 
 ## 0. Đang ở đâu (đọc mục này trước)
-- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.8.2 "Support"** (`PLAN-0.8.2.md`; trước đó 0.8.1 "Home", 0.8.0 "Membership", 0.7.0 "Live", 0.6.0 "Comfort", 0.5.0 "Toolbox", 0.4.0 "Studio Link", 0.3.0 "Native").
+- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.8.3 "Auto-update"** (`PLAN-0.8.3.md`; trước đó 0.8.2 "Support", 0.8.1 "Home", 0.8.0 "Membership", 0.7.0 "Live", 0.6.0 "Comfort", 0.5.0 "Toolbox", 0.4.0 "Studio Link", 0.3.0 "Native").
 - App là **Godot 4.8** (`app/`), không webview / Electron / plugin. Agent Bun chạy ngầm (`KamiAIO-agent.exe`), mở BandLab
   trong trình duyệt thật (profile riêng, CDP chỉ 127.0.0.1) và tiêm `agent/bandlab/page.ts`.
 - Gate g0 xanh. e2e xanh, ảnh đã tự xem: `bun tests/e2e/run.ts` (app Godot dưới xvfb, ảnh `01`–`13`),
@@ -70,6 +70,9 @@
     Khi chạy: đặt `trusted_proxies = 103.95.196.155`, `log_requests = no`; URL webhook SePay
     `https://privatesocial.site/api/pay/sepay-webhook`; đổi mọi khoá cũ đã lộ trong chat (khoá panel PikaMC, khoá trong
     config HVM cũ).
+  - ✅ 0.8.3 "Auto-update": app trỏ `http://matrix.pikamc.vn:26036` (tên miền còn 504), tự cập nhật qua http có kiểm sha256 với
+    `release-hashes.json` trên GitHub (HTTPS); đăng nhập Google trong BandLab (cửa sổ không CDP). Ra bản mới: bump → build
+    `--installer --host=http://matrix.pikamc.vn:26036` → commit + push `release-hashes.json` → chủ đưa exe vào `data/releases/`.
   - ✅ 0.8.2 "Support": trang `/support` + hộp thư ở `/admin` (`server/support.ts`, migration 4), Cài đặt → "Liên hệ hỗ trợ",
     điều khoản hoàn tiền 7 ngày / trả lời 48 giờ. Chủ để AI tự quyết các câu còn mở (xem `PLAN-0.8.2.md`).
   - ✅ 0.8.1 "Home": trang web của máy chủ (`server/site.ts`, `server/site/`; xem `server/README.md`). e2e `tests/e2e/web.ts`

@@ -18,6 +18,9 @@ import { VERSION } from '../src/shared/app-version.ts';
 import { planSigning, signFiles, whichBin } from './sign.ts';
 
 const ROOT = join(import.meta.dir, '..');
+/** Danh sách sha256 các bản (HTTPS, repo của chủ). Agent đối chiếu trước khi cài bản tải qua http. */
+export const DEFAULT_UPDATE_MANIFEST = 'https://raw.githubusercontent.com/skamisamas/KamiAIO/refs/heads/claude/kamiaio-v0.1.0/release-hashes.json';
+export const HASHES_FILE = join(ROOT, 'release-hashes.json');
 const OUT = join(ROOT, 'dist', 'KamiAIO');
 const RELEASE = join(ROOT, 'release');
 const CACHE = join(ROOT, 'dist', '.cache');
@@ -69,12 +72,12 @@ function buildModules(): void {
 function buildAgent(): void {
   const host = arg('host') ?? 'embedded';
   if (host.startsWith('http://') && !/^http:\/\/(127\.0\.0\.1|localhost)/.test(host))
-    console.warn(`WARNING: --host=${host} is plain http — passwords / PIN travel unencrypted; app updates still need https.`);
+    console.warn(`WARNING: --host=${host} is plain http — passwords / PIN travel unencrypted; app updates are checked against release-hashes.json (HTTPS) — commit + push it.`);
   // Bun chỉ gắn icon / tên vào exe khi build trên chính Windows; build chéo từ Linux thì exe agent không có icon.
   const winOpts = process.platform === 'win32'
     ? [`--windows-icon=${join(ROOT, 'app', 'assets', 'ui', 'brand', 'kamiaio.ico')}`, '--windows-hide-console', '--windows-title=KamiAIO agent', `--windows-version=${VERSION}.0`]
     : [];
-  sh(['bun', 'build', '--compile', '--target=bun-windows-x64', '--minify', ...winOpts, '--define', `process.env.KAMI_DEFAULT_HOST=${JSON.stringify(host)}`, join(ROOT, 'agent', 'index.ts'), '--outfile', join(OUT, 'KamiAIO-agent.exe')], 'agent exe');
+  sh(['bun', 'build', '--compile', '--target=bun-windows-x64', '--minify', ...winOpts, '--define', `process.env.KAMI_DEFAULT_HOST=${JSON.stringify(host)}`, '--define', `process.env.KAMI_UPDATE_MANIFEST=${JSON.stringify(arg('update-manifest') ?? DEFAULT_UPDATE_MANIFEST)}`, join(ROOT, 'agent', 'index.ts'), '--outfile', join(OUT, 'KamiAIO-agent.exe')], 'agent exe');
 }
 
 function buildApp(): void {
@@ -107,6 +110,25 @@ async function fetchFfmpeg(): Promise<void> {
     `ffmpeg (LGPL build by BtbN, ${FFMPEG_URL}).\r\nSource code: https://github.com/FFmpeg/FFmpeg — build scripts: https://github.com/BtbN/FFmpeg-Builds\r\nLicense: see ..\\licenses\\ffmpeg-LGPL.txt\r\n`,
   );
   rmSync(tmp, { recursive: true, force: true });
+}
+
+/** Ghi sha256 + cỡ bộ cài vào release-hashes.json (commit + push cùng bản: app tải qua http chỉ cài khi khớp file này). */
+export function recordHash(setup: string, file = HASHES_FILE, version = VERSION): void {
+  const data = readFileSync(setup);
+  const sha256 = new Bun.CryptoHasher('sha256').update(data).digest('hex');
+  let m: { releases: Record<string, { sha256: string; size: number }> } = { releases: {} };
+  try {
+    m = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    /* chưa có */
+  }
+  m.releases ??= {};
+  m.releases[version] = { sha256, size: data.length };
+  // giữ 20 bản mới nhất
+  const keep = Object.keys(m.releases).sort((a, b) => b.localeCompare(a, undefined, { numeric: true })).slice(0, 20);
+  m.releases = Object.fromEntries(keep.map((v) => [v, m.releases[v]!]));
+  writeFileSync(file, `${JSON.stringify(m, null, 2)}\n`);
+  console.log(`release-hashes.json: ${version} = ${sha256} — commit + push it before players update`);
 }
 
 function buildInstaller(): string {
@@ -159,6 +181,7 @@ export async function build(): Promise<void> {
     if (installer) {
       setup = buildInstaller();
       if (plan.ok) signFiles(plan, [setup]);
+      recordHash(setup);
     }
   }
   console.log(`build ok → ${relative(ROOT, OUT)}${setup ? ` + ${relative(ROOT, setup)}` : ''}${signed ? ` — ${signed}` : ''} (${Math.round(performance.now() - t0)} ms)`);

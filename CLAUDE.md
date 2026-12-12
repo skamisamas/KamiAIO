@@ -127,6 +127,9 @@
 - Label tự xuống dòng đặt `SIZE_SHRINK_CENTER` → co còn 60 px, mỗi dòng một từ; giữ `SIZE_FILL` cho chữ dài.
 
 ## 5. Trạng thái hiện tại
+- Bản **0.8.3 "Auto-update"** — tự cập nhật qua địa chỉ http chủ chọn (`http://matrix.pikamc.vn:26036`): sha256 đối chiếu
+  `release-hashes.json` (HTTPS, repo của chủ); build ghi file đó → **commit + push trước** khi đưa bộ cài lên `data/releases/`.
+  Đăng nhập Google trong BandLab qua cửa sổ không CDP. Xem `PLAN-0.8.3.md`.
 - Bản **0.8.2 "Support"** — trang `/support` trên web (gửi tin, xem trả lời; IP bị chặn vẫn gửi được) + hộp thư ở `/admin`;
   Cài đặt → "Liên hệ hỗ trợ"; điều khoản: hoàn tiền 7 ngày, trả lời 48 giờ. Chủ để AI tự quyết: `flag`, chưa SMTP, gói BandLab
   = 6 module Toolbox, Karaoke miễn phí (xem `PLAN-0.8.2.md`).
