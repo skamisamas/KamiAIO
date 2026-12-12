@@ -1,5 +1,10 @@
 KamiAIO — những gì mới
 
+## 0.8.2 — Support (2026-12-12)
+- Support page on the website and an inbox for the owner
+- Settings → Contact support
+- Terms: refunds within 7 days, replies within 48 hours
+
 ## 0.8.1 — Home (2026-12-12)
 - KamiAIO website on the server: home page with screenshots, tools, plans, system requirements and questions; download page with SHA-256 and a SmartScreen guide; What's new; sign up, log in and My account (plan, bought tools, change password).
 - Works without JavaScript, on phones (360 px) and PCs, in English and Vietnamese.
