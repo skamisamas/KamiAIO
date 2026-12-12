@@ -6,7 +6,7 @@ import { VERSION } from '../src/shared/app-version.ts';
 const ROOT = join(import.meta.dir, '..');
 const REQUIRED = [
   'CLAUDE.md', 'HANDOFF.md', 'STRUCTURE.md', 'README.md', 'CHANGELOG.md', `PLAN-${VERSION}.md`,
-  'server/README.md', 'agent/README.md', 'src/README.md', 'modules/README.md', 'tools/README.md', 'tests/README.md', 'lang/README.md',
+  'server/README.md', 'server/deploy/README.txt', 'agent/README.md', 'src/README.md', 'modules/README.md', 'tools/README.md', 'tests/README.md', 'lang/README.md',
   'docs/README.md', 'app/README.md', 'app/core/README.md', 'app/runtime/README.md', 'app/features/README.md', 'app/shared/README.md',
 ];
 export function checkDocs(): string[] {

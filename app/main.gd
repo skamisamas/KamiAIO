@@ -97,7 +97,9 @@ func _offline(key: String, retry := true) -> void:
 		children.append(Ui.button({label = "offline.retry", icon = "sync", on_click = func() -> void: decide(true)}))
 	var box := Screen.center_screen(screen, children, 460)
 	for c in box.get_children():
-		c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		# chữ tự xuống dòng phải chiếm cả bề ngang, nếu co lại thì mỗi dòng chỉ còn một từ
+		var wraps := c is Label and (c as Label).autowrap_mode != TextServer.AUTOWRAP_OFF
+		c.size_flags_horizontal = Control.SIZE_FILL if wraps else Control.SIZE_SHRINK_CENTER
 		if c is Label:
 			(c as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 

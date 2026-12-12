@@ -3,9 +3,9 @@
 import { fail, type App, type Ctx } from './http.ts';
 
 const STYLE = `body{font:15px/1.55 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;background:#2b1f24;color:#f6ead8}
-h1,h2{color:#f4c35a}a{color:#9ad1ff}button,input,select{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #8a5a4a;background:#fff8ea;color:#3b2026;min-height:40px}
+h1,h2{color:#f4c35a}a{color:#9ad1ff}button,input,select{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid #8a5a4a;background:#fff8ea;color:#3b2026;min-height:44px}
 button{background:#dc9a78;cursor:pointer}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #5a4048;padding:6px;text-align:left;vertical-align:top}
-.card{background:#3b2a30;border-radius:10px;padding:14px 18px;margin:14px 0}.muted{opacity:.7}.err{color:#ff9a9a}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:#3b2a30;border-radius:10px;padding:14px 18px;margin:14px 0}.muted{opacity:.7}.err{color:#ff9a9a}.ok{color:#9ae6a0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 code{background:#1f171a;padding:1px 5px;border-radius:4px}`;
 
 export const ADMIN_HTML = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -28,7 +28,7 @@ export const ADMIN_JS = `'use strict';
 const $ = (id) => document.getElementById(id);
 let key = sessionStorage.getItem('kamiAdminKey') || '';
 function el(tag, text) { const e = document.createElement(tag); if (text != null) e.textContent = String(text); return e; }
-function when(t) { return t ? new Date(t).toLocaleString() : ''; }
+function when(t) { return t ? new Date(t).toLocaleString('vi-VN') : ''; }
 function money(n) { return Number(n || 0).toLocaleString('vi-VN') + ' đ'; }
 function size(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.ceil(n / 1024) + ' KB'; }
 async function api(method, path, body) {
@@ -42,7 +42,8 @@ function table(t, head, rows) {
   const tr = el('tr'); head.forEach((h) => tr.append(el('th', h))); t.append(tr);
   rows.forEach((cells) => { const r = el('tr'); cells.forEach((c) => r.append(c instanceof Node ? (() => { const td = el('td'); td.append(c); return td; })() : el('td', c))); t.append(r); });
 }
-function show(msg) { $('err').textContent = msg || ''; }
+function show(msg, good) { $('err').textContent = msg || ''; $('err').className = good ? 'ok' : 'err'; }
+function ok(msg) { show(msg, true); }
 async function load() {
   const s = await api('GET', '/api/admin/stats');
   const st = $('stats'); st.replaceChildren();
@@ -68,13 +69,13 @@ async function backups() {
     const btn = el('button', 'Khôi phục');
     btn.onclick = async () => {
       if (!confirm('Khôi phục ' + b.name + '? Dữ liệu hiện tại được sao lưu trước, nhưng mọi thay đổi sau bản này sẽ mất khỏi máy chủ đang chạy.')) return;
-      try { const r = await api('POST', '/api/admin/restore', { name: b.name }); show('Đã khôi phục. Bản trước khi khôi phục: ' + r.before); await load(); } catch (e) { show(e.message); }
+      try { const r = await api('POST', '/api/admin/restore', { name: b.name }); ok('Đã khôi phục. Bản trước khi khôi phục: ' + r.before); await load(); } catch (e) { show(e.message); }
     };
     return [b.name, when(b.time), size(b.size), btn];
   }));
 }
 async function grant(kind) {
-  try { await api('POST', '/api/admin/user/' + kind, { username: $('gUser').value.trim(), moduleId: $('gMod').value.trim() }); show(kind === 'grant' ? 'Đã cấp.' : 'Đã thu hồi.'); await users(); } catch (e) { show(e.message); }
+  try { await api('POST', '/api/admin/user/' + kind, { username: $('gUser').value.trim(), moduleId: $('gMod').value.trim() }); ok(kind === 'grant' ? 'Đã cấp.' : 'Đã thu hồi.'); await users(); } catch (e) { show(e.message); }
 }
 async function enter() {
   try { await load(); $('login').hidden = true; $('main').hidden = false; $('loginErr').textContent = ''; }
@@ -87,8 +88,8 @@ $('refresh').onclick = () => load().catch((e) => show(e.message));
 $('search').onclick = () => users().catch((e) => show(e.message));
 $('grant').onclick = () => grant('grant');
 $('revoke').onclick = () => grant('revoke');
-$('backup').onclick = async () => { try { const r = await api('POST', '/api/admin/backup'); show('Đã sao lưu ' + r.backup.name); await backups(); } catch (e) { show(e.message); } };
-$('annSave').onclick = async () => { try { await api('POST', '/api/admin/announcement', { text: $('ann').value }); show('Đã lưu thông báo.'); } catch (e) { show(e.message); } };
+$('backup').onclick = async () => { try { const r = await api('POST', '/api/admin/backup'); ok('Đã sao lưu ' + r.backup.name); await load(); } catch (e) { show(e.message); } };
+$('annSave').onclick = async () => { try { await api('POST', '/api/admin/announcement', { text: $('ann').value }); ok('Đã lưu thông báo.'); } catch (e) { show(e.message); } };
 if (key) enter();
 `;
 

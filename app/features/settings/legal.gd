@@ -19,6 +19,8 @@ static func open(which := "privacy") -> void:
 			(b as Button).theme_type_variation = ("BtnWood_sm" if b.name == "legal_" + w else "BtnWhite_sm")
 		scroll.scroll_vertical = 0
 	for w in ["privacy", "terms"]:
-		tabs.add_child(Ui.button({label = "legal.%s.title" % w, variant = "white", size = "sm", name = "legal_" + w, on_click = func() -> void: ref.show.call(w)}))
+		var tab := Ui.button({label = "legal.%s.title" % w, variant = "white", size = "sm", name = "legal_" + w, on_click = func() -> void: ref.show.call(w)})
+		tab.custom_minimum_size.y = 44
+		tabs.add_child(tab)
 	Ui.modal({title = "legal.title", body = [tabs, scroll], wide = true, actions = [{label = "common.close", variant = "white"}]})
 	ref.show.call(which)

@@ -8,12 +8,14 @@
 //   ffmpeg/              ffmpeg.exe bản LGPL (BtbN) + giấy phép                [--ffmpeg]
 //   licenses/            giấy phép Godot, Bun, BoldPixels, ffmpeg
 //   config.example.txt, kamiaio.ico, README.txt, CAP-NHAT.txt
-// --installer = --exe --ffmpeg + bộ cài NSIS → release/KamiAIO-Setup-<ver>.exe (chưa ký: cần khoá của chủ).
+// --installer = --exe --ffmpeg + bộ cài NSIS → release/KamiAIO-Setup-<ver>.exe. Ký bằng khoá của chủ nếu có
+//   KAMI_SIGN_PFX + KAMI_SIGN_PASS_FILE (xem tools/sign.ts); không có → bản chưa ký, in rõ.
 // Chạy: bun tools/build.ts [--exe] [--ffmpeg] [--installer] [--host=https://host.that]
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { ModuleManifest } from '../src/shared/contracts.ts';
 import { VERSION } from '../src/shared/app-version.ts';
+import { planSigning, signFiles, whichBin } from './sign.ts';
 
 const ROOT = join(import.meta.dir, '..');
 const OUT = join(ROOT, 'dist', 'KamiAIO');
@@ -145,8 +147,19 @@ export async function build(): Promise<void> {
     if (/(^|\/)config\.txt$/i.test(f) || /\.env$/i.test(f) || /(^|\/)(data|\.dev-data)\//.test(f) || /bandlab-dump/i.test(f)) throw new Error(`secret-looking file in build: ${f}`);
   }
   let setup = '';
-  if (installer) setup = buildInstaller();
-  console.log(`build ok → ${relative(ROOT, OUT)}${setup ? ` + ${relative(ROOT, setup)}` : ''} (${Math.round(performance.now() - t0)} ms)`);
+  let signed = '';
+  if (exe) {
+    const plan = planSigning(process.env, whichBin);
+    if (plan.ok) {
+      const n = signFiles(plan, [join(OUT, 'KamiAIO.exe'), join(OUT, 'KamiAIO-agent.exe')]);
+      signed = `signed ${n} exe`;
+    } else signed = `UNSIGNED (${plan.reason})`;
+    if (installer) {
+      setup = buildInstaller();
+      if (plan.ok) signFiles(plan, [setup]);
+    }
+  }
+  console.log(`build ok → ${relative(ROOT, OUT)}${setup ? ` + ${relative(ROOT, setup)}` : ''}${signed ? ` — ${signed}` : ''} (${Math.round(performance.now() - t0)} ms)`);
 }
 
 if (import.meta.main) await build();

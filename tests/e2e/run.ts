@@ -26,6 +26,8 @@ export interface RunOptions {
   fixtures?: (dir: string) => void;
   /** biến môi trường thêm cho app (vd. LANG=vi_VN.UTF-8 để thử chọn ngôn ngữ theo máy) */
   env?: Record<string, string>;
+  /** host_url của agent (mặc định "embedded" = host thử chạy kèm) */
+  hostUrl?: string;
 }
 
 export async function runApp(opts: RunOptions = {}): Promise<boolean> {
@@ -54,7 +56,7 @@ export async function runApp(opts: RunOptions = {}): Promise<boolean> {
   opts.fixtures?.(fixtures);
   const cfg: AgentConfig = {
     homeDir: home, configFile: join(home, 'config.txt'), dataDir: home, installDir: install, port: 0,
-    hostUrl: 'embedded', lang: 'en', browser: 'default', ffmpegPath: 'ffmpeg', audioSampleRate: 44100, mp3Bitrate: '128k',
+    hostUrl: opts.hostUrl ?? 'embedded', lang: 'en', browser: 'default', ffmpegPath: 'ffmpeg', audioSampleRate: 44100, mp3Bitrate: '128k',
   };
   const agent = await startAgent(cfg);
   const result = join(OUT, 'result.txt');

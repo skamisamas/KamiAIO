@@ -525,11 +525,13 @@ func toast(key: String, kind := "info", params: Dictionary = {}, action: Diction
 			p.queue_free()
 			(action.on_click as Callable).call())
 		act.name = "toast_action"
+		act.custom_minimum_size.y = 44
 		p.add_child(col([line, act], 2))
 	elif kind == "error" and on_open_logs.is_valid() and key.begins_with("err."):
 		p.mouse_filter = Control.MOUSE_FILTER_PASS
 		var logs := link("err.openLogs", on_open_logs)
 		logs.name = "toast_logs"
+		logs.custom_minimum_size.y = 44
 		p.add_child(col([line, logs], 2))
 	else:
 		p.add_child(line)

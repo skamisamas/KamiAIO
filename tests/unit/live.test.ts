@@ -238,3 +238,26 @@ describe('agent update + host trust', async () => {
     expect(runInstaller(file, sha)).rejects.toThrow('err.updateHash');
   });
 });
+
+describe('signing (owner key only)', () => {
+  const { planSigning, signCommand, DEFAULT_TIMESTAMP } = require('../../tools/sign.ts') as typeof import('../../tools/sign.ts');
+  const has = (bins: string[]) => (b: string) => (bins.includes(b) ? `/usr/bin/${b}` : null);
+  test('no key → unsigned with a clear reason', () => {
+    expect(planSigning({}, has(['osslsigncode'])).ok).toBe(false);
+    expect(planSigning({}, has(['osslsigncode'])).reason).toContain('KAMI_SIGN_PFX');
+    expect(planSigning({ KAMI_SIGN_PFX: '/nope.pfx', KAMI_SIGN_PASS: 'x' }, has(['osslsigncode']), () => false).reason).toContain('not found');
+    expect(planSigning({ KAMI_SIGN_PFX: '/k.pfx' }, has(['osslsigncode']), () => true).reason).toContain('PASS');
+    expect(planSigning({ KAMI_SIGN_PFX: '/k.pfx', KAMI_SIGN_PASS: 'x' }, has([]), () => true).reason).toContain('osslsigncode');
+  });
+  test('osslsigncode reads the password from a file, never argv', () => {
+    const plan = planSigning({ KAMI_SIGN_PFX: '/k.pfx', KAMI_SIGN_PASS: 'hunter2' }, has(['osslsigncode']), () => true);
+    expect(plan.ok).toBe(true);
+    expect(plan.timestamp).toBe(DEFAULT_TIMESTAMP);
+    const cmd = signCommand(plan, '/tmp/p', 'a.exe', 'b.exe');
+    expect(cmd.join(' ')).not.toContain('hunter2');
+    expect(cmd).toContain('-readpass');
+    expect(cmd.slice(-4)).toEqual(['-in', 'a.exe', '-out', 'b.exe']);
+    const noTs = planSigning({ KAMI_SIGN_PFX: '/k.pfx', KAMI_SIGN_PASS_FILE: '/p', KAMI_SIGN_TIMESTAMP: 'none' }, has(['osslsigncode']), () => true);
+    expect(signCommand(noTs, '/p', 'a', 'b')).not.toContain('-t');
+  });
+});
