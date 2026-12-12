@@ -62,7 +62,7 @@ export async function runApp(opts: RunOptions = {}): Promise<boolean> {
     const godot = ['timeout', limit, GODOT, '--path', join(ROOT, 'app'), '--rendering-driver', 'opengl3', '--resolution', '1366x800', '--audio-driver', 'Dummy'];
     const cmd = opts.inheritDisplay && process.env.DISPLAY ? godot : ['xvfb-run', '-a', '-s', '-screen 0 1366x800x24', ...godot];
     const p = Bun.spawn(cmd, {
-      env: { ...process.env, KAMI_AGENT_URL: agent.url, KAMI_E2E: opts.script ?? SCRIPT, KAMI_SHOTS: OUT, KAMI_E2E_HOME: home, KAMI_E2E_FIXTURES: fixtures },
+      env: { ...process.env, KAMI_AGENT_URL: agent.url, KAMI_E2E: opts.script ?? SCRIPT, KAMI_SHOTS: OUT, KAMI_E2E_HOME: home, KAMI_PREFS_FILE: join(home, 'app-settings.cfg'), KAMI_INSTANCE_FILE: join(home, 'instance.txt'), KAMI_E2E_FIXTURES: fixtures },
       stdout: 'pipe',
       stderr: 'pipe',
     });

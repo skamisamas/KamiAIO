@@ -8,10 +8,11 @@ const FILTERS := ["*.wav, *.mp3, *.ogg, *.flac, *.aif, *.aiff, *.m4a, *.aac ; Au
 const PLAYABLE := ["mp3", "wav", "ogg"]
 
 var sdk
+var incoming: Array = []  ## file thả vào app (0.6.0 "@open"): file 1 → A, file 2 → B
 
 func activate(s) -> Dictionary:
 	sdk = s
-	return {
+	var routes := {
 		home = func(page: Control, _p: Dictionary) -> Variant: return _home(page),
 		guide = func(page: Control, _p: Dictionary) -> Variant:
 			page.add_child(sdk.ui.page_head([
@@ -22,6 +23,11 @@ func activate(s) -> Dictionary:
 			page.add_child(sdk.ui.panel([sdk.ui.guide("refAb.guide.body")], "note"))
 			return null,
 	}
+	routes["@open"] = func(paths: Array) -> Variant:
+		incoming = paths.slice(0, 2)
+		sdk.nav.go("home")
+		return null
+	return routes
 
 static func _load_audio(path: String) -> AudioStream:
 	if path == "" or not FileAccess.file_exists(path):
@@ -85,8 +91,10 @@ func _home(page: Control) -> Variant:
 				ui.raw("%.1f dBTP" % float(sl.tp), "Badge") if sl.get("tp") != null else ui.raw("", "Small"),
 			]))
 		box.add_child(ui.flow([ui.button({label = "refAb.slot.pick", icon = "folder", size = "sm", variant = "white", name = "pick_" + which, on_click = func() -> void: await ref.pick.call(which, box)})]))
+	var boxes := {}
 	for which in ["a", "b"]:
 		var box := VBoxContainer.new()
+		boxes[which] = box
 		box.add_theme_constant_override("separation", 8)
 		var card: Control = ui.card([ui.raw(which.to_upper(), "H2"), ui.text("refAb.slot.titleA" if which == "a" else "refAb.slot.titleB", {}, "H3")], [box], "wood")
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -97,7 +105,9 @@ func _home(page: Control) -> Variant:
 			deck.set_stream(which, stream)
 
 	ref.pick = func(which: String, box: VBoxContainer) -> void:
-		var src: String = await ui.pick_file(PackedStringArray(FILTERS))
+		var src := str(incoming.pop_front()) if incoming.size() else ""
+		if src == "":
+			src = await ui.pick_file(PackedStringArray(FILTERS))
 		if src == "":
 			return
 		var ext := src.get_extension().to_lower()
@@ -184,4 +194,10 @@ func _home(page: Control) -> Variant:
 	]))
 	ref.apply_gains.call()
 	ref.draw_player.call()
+	if incoming.size():
+		var load_dropped := func() -> void:
+			await ref.pick.call("a", boxes.a)
+			if incoming.size():
+				await ref.pick.call("b", boxes.b)
+		load_dropped.call()
 	return func() -> void: deck.pause()

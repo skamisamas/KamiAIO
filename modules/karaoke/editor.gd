@@ -10,6 +10,11 @@ const Player := preload("player.gd")
 const Popout := preload("popout.gd")
 const Library := preload("library.gd")
 const Dock := preload("dock.gd")
+const History := preload("history.gd")
+
+## Lịch sử hoàn tác theo bài (giữ qua lần vẽ lại trang; mất khi tắt app) + lúc sao lưu gần nhất.
+static var histories := {}
+static var last_backup := {}
 
 const TABS := [["lyrics", "karaoke.tab.lyrics", "lyrics"], ["sync", "karaoke.tab.sync", "keyboard"], ["media", "karaoke.tab.media", "note"], ["display", "karaoke.tab.display", "video"]]
 
@@ -32,6 +37,9 @@ var tap_mode := "line"
 # KamiAIO Dock
 var _dock_line := -2
 var _dock_wav := ""
+var hist: History
+var undo_btn: Button
+var redo_btn: Button
 
 func setup(s, params: Dictionary) -> VBoxContainer:
 	sdk = s
@@ -53,12 +61,24 @@ func setup(s, params: Dictionary) -> VBoxContainer:
 	save_timer.timeout.connect(_save_now)
 	add_child(save_timer)
 	save_state = ui.text("karaoke.song.saved", {}, "SmallMuted")
+	if not histories.has(folder):
+		histories[folder] = History.new(_snap())
+	hist = histories[folder]
+	if History.due(float(last_backup.get(folder, 0.0)), Time.get_unix_time_from_system()):
+		_backup()
 	add_child(ui.page_head([
 		ui.button({icon = "arrow", variant = "white", size = "sm", title = "common.back", flip = true, name = "karaoke_back", on_click = func() -> void: sdk.nav.go("home")}),
 		ui.text("karaoke.song.heading", {}, "H1"),
 		save_state,
-		ui.button({label = "common.save", icon = "tick", size = "sm", on_click = _save_now}),
 	]))
+	undo_btn = ui.button({icon = "undo", variant = "white", size = "sm", title = "karaoke.history.undo", name = "karaoke_undo", on_click = undo})
+	redo_btn = ui.button({icon = "undo", flip = true, variant = "white", size = "sm", title = "karaoke.history.redo", name = "karaoke_redo", on_click = redo})
+	add_child(ui.flow([
+		ui.button({label = "common.save", icon = "tick", size = "sm", on_click = _save_now}),
+		undo_btn, redo_btn,
+		ui.button({label = "karaoke.history.backups", icon = "restart", variant = "white", size = "sm", name = "karaoke_backups", on_click = _backups}),
+	], 8))
+	_history_buttons()
 	var title_in = ui.field({label = "karaoke.song.title", value = song.title, on_input = func(v: String) -> void:
 		song.title = v
 		changed()})
@@ -129,6 +149,90 @@ func _save_now() -> void:
 	save_timer.stop()
 	var ok := Song.save_song(sdk.files, folder, song)
 	save_state.text = sdk.t("karaoke.song.saved" if ok else "karaoke.err.save")
+	if ok and hist:
+		hist.commit(_snap())
+		_history_buttons()
+		if History.due(float(last_backup.get(folder, 0.0)), Time.get_unix_time_from_system()):
+			_backup()
+
+# ---------------- hoàn tác / sao lưu (0.6.0) ----------------
+
+## Trạng thái bài để so / hoàn tác (bỏ giờ lưu).
+func _snap() -> String:
+	var d := song.duplicate(true)
+	d.erase("updated_at")
+	return Song.to_json(d)
+
+func _history_buttons() -> void:
+	if undo_btn:
+		undo_btn.disabled = not hist.can_undo()
+		redo_btn.disabled = not hist.can_redo()
+
+func undo() -> void:
+	if not save_timer.is_stopped():
+		_save_now()
+	_apply(hist.undo(), "karaoke.history.undone")
+
+func redo() -> void:
+	if not save_timer.is_stopped():
+		_save_now()
+	_apply(hist.redo(), "karaoke.history.redone")
+
+## Nạp một trạng thái (từ hoàn tác hoặc bản sao lưu) rồi vẽ lại trang.
+func _apply(state: String, toast_key: String) -> void:
+	if state == "":
+		ui.toast("karaoke.history.nothing", "info")
+		return
+	var s: Variant = Song.from_json(state)
+	if not (s is Dictionary):
+		ui.toast("karaoke.err.backup", "error")
+		return
+	song = s
+	Song.save_song(sdk.files, folder, song)
+	ui.toast(toast_key, "ok")
+	sdk.nav.go("song", {song = folder, tab = tab})
+
+func _backup() -> void:
+	var dir := folder + "/" + History.BACKUP_DIR
+	var now := Time.get_unix_time_from_system()
+	if not sdk.files.write_text(dir + "/" + History.backup_name(now), Song.to_json(song)):
+		return
+	last_backup[folder] = now
+	var names: Array = []
+	for e in sdk.files.list(dir):
+		if not e.dir:
+			names.append(str(e.name))
+	for n in History.to_prune(names):
+		sdk.files.remove(dir + "/" + str(n))
+
+func _backups() -> void:
+	var dir := folder + "/" + History.BACKUP_DIR
+	var names: Array = []
+	for e in sdk.files.list(dir):
+		if not e.dir and History.backup_time(str(e.name)) >= 0:
+			names.append(str(e.name))
+	names.sort()
+	names.reverse()
+	var ref := {}
+	var rows: Array = [ui.para("karaoke.history.backupsIntro", {n = History.KEEP}, "Small")]
+	if names.is_empty():
+		rows.append(ui.text("karaoke.history.noBackups", {}, "SmallMuted"))
+	for i in names.size():
+		var n: String = names[i]
+		var t := History.backup_time(n) + int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+		var when := Time.get_datetime_string_from_unix_time(t, true)
+		rows.append(ui.row([ui.grow(ui.raw(when)), ui.button({label = "karaoke.history.restore", size = "sm", variant = "white", name = "backup_%d" % i, on_click = func() -> void:
+			var txt: Variant = sdk.files.read_text(dir + "/" + n)
+			ref.m.close()
+			if not save_timer.is_stopped():
+				_save_now()
+			if txt is String and Song.from_json(txt) is Dictionary:
+				hist.commit(_snap())
+				var s: Dictionary = Song.from_json(txt)
+				s.erase("updated_at")
+				hist.commit(Song.to_json(s))
+			_apply(txt if txt is String else "", "karaoke.history.restored")})], 8))
+	ref.m = ui.modal({title = "karaoke.history.backups", body = rows, actions = [{label = "common.close", variant = "white"}]})
 
 func _refresh_preview() -> void:
 	var v := str(song.media.get("video", ""))
@@ -157,7 +261,14 @@ func _input(e: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus is LineEdit or focus is TextEdit or focus is SpinBox:
 		return
-	if tap_key.is_valid() and tap_key.call(e):
+	var k := e as InputEventKey
+	if (k.ctrl_pressed or k.meta_pressed) and (k.keycode == KEY_Z or k.keycode == KEY_Y):
+		get_viewport().set_input_as_handled()
+		if k.keycode == KEY_Y or k.shift_pressed:
+			redo()
+		else:
+			undo()
+	elif tap_key.is_valid() and tap_key.call(e):
 		get_viewport().set_input_as_handled()
 	elif (e as InputEventKey).keycode == KEY_SPACE:
 		get_viewport().set_input_as_handled()

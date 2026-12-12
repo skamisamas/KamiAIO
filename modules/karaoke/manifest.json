@@ -7,10 +7,35 @@
   "entry": "main.gd",
   "minApp": "0.5.0",
   "menu": [
-    { "section": "main", "order": 10, "label": "karaoke.menu", "route": "home" }
+    {
+      "section": "main",
+      "order": 10,
+      "label": "karaoke.menu",
+      "route": "home"
+    }
   ],
-  "needs": { "connectors": ["bandlab"], "tools": ["ffmpeg"] },
-  "dock": { "lines": true, "files": true },
+  "needs": {
+    "connectors": [
+      "bandlab"
+    ],
+    "tools": [
+      "ffmpeg"
+    ]
+  },
+  "dock": {
+    "lines": true,
+    "files": true
+  },
   "paid": false,
-  "guide": "karaoke.guide.body"
+  "guide": "karaoke.guide.body",
+  "opens": [
+    "lrc",
+    "srt",
+    "txt",
+    "mp4",
+    "mkv",
+    "webm",
+    "mov",
+    "avi"
+  ]
 }

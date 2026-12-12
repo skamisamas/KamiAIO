@@ -460,6 +460,47 @@ oooo.....ooo.
 ooooooooooo..
 .o..ooooo....`,
   },
+  search: {
+    art: `
+..ooooo......
+.oo...oo.....
+oo.....oo....
+o.......o....
+o.......o....
+o.......o....
+oo.....oo....
+.oo...ooo....
+..ooooo.ooo..
+.........ooo.
+..........ooo
+...........oo`,
+  },
+  disk: {
+    art: `
+ooooooooooooo
+o...........o
+o.ddddddddd.o
+o...........o
+ooooooooooooo
+o...........o
+o.dd.dd...y.o
+o...........o
+ooooooooooooo`,
+  },
+  undo: {
+    art: `
+...o.........
+..oo.........
+.ooooooooo...
+ooooooooooo..
+.oo.......oo.
+..o........oo
+...........oo
+...........oo
+..........oo.
+......ooooo..
+......oooo...`,
+  },
 };
 
 function parseArt(art: string): { w: number; h: number; px: { x: number; y: number; c: string }[] } {

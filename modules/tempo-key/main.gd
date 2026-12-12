@@ -8,10 +8,11 @@ const AUDIO_FILTERS := ["*.mp3, *.wav, *.flac, *.ogg, *.m4a, *.aac, *.mp4 ; Audi
 
 var sdk
 var taps: Array = []
+var incoming: Array = []  ## file thả vào app (0.6.0 "@open"): phân tích file đầu
 
 func activate(s) -> Dictionary:
 	sdk = s
-	return {
+	var routes := {
 		home = func(page: Control, _p: Dictionary) -> Variant: return _home(page),
 		guide = func(page: Control, _p: Dictionary) -> Variant:
 			page.add_child(sdk.ui.page_head([
@@ -22,6 +23,11 @@ func activate(s) -> Dictionary:
 			page.add_child(sdk.ui.panel([sdk.ui.guide("tempoKey.guide.body")], "note"))
 			return null,
 	}
+	routes["@open"] = func(paths: Array) -> Variant:
+		incoming = paths.duplicate()
+		sdk.nav.go("home")
+		return null
+	return routes
 
 func _home(page: Control) -> Variant:
 	var ui = sdk.ui
@@ -158,7 +164,10 @@ func _home(page: Control) -> Variant:
 		if not sdk.tools.has_ffmpeg():
 			ui.toast("tempoKey.err.noFfmpeg", "error")
 			return
-		var src: String = await ui.pick_file(PackedStringArray(AUDIO_FILTERS))
+		var src := str(incoming[0]) if incoming.size() else ""
+		incoming = []
+		if src == "":
+			src = await ui.pick_file(PackedStringArray(AUDIO_FILTERS))
 		if src == "":
 			return
 		var rel := "Files/" + src.get_file().validate_filename()
@@ -197,4 +206,6 @@ func _home(page: Control) -> Variant:
 		ui.flow([ui.button({label = "tempoKey.analyze.pick", icon = "folder", name = "analyze_pick", on_click = analyze})]),
 		bar, result, recent,
 	]))
+	if incoming.size():
+		analyze.call()
 	return null

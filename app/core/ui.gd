@@ -11,6 +11,8 @@ var _toasts: VBoxContainer
 var _icon_cache := {}
 ## e2e: hàng đợi đường dẫn trả cho pick_file thay cho hộp chọn file
 var e2e_pick: Array[String] = []
+## main.gd gán: thông báo lỗi có nút "Mở thư mục log" (core không gọi được agent).
+var on_open_logs := Callable()
 
 func _ready() -> void:
 	cream = Look.build(Look.CREAM)
@@ -475,12 +477,19 @@ func toast(key: String, kind := "info", params: Dictionary = {}) -> void:
 	var l := raw(I18n.t(key, params))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 300
-	p.add_child(row([icon("cross" if kind == "error" else ("tick" if kind == "ok" else "star")), l], 8))
+	var line := row([icon("cross" if kind == "error" else ("tick" if kind == "ok" else "star")), l], 8)
+	if kind == "error" and on_open_logs.is_valid():
+		p.mouse_filter = Control.MOUSE_FILTER_PASS
+		var logs := link("err.openLogs", on_open_logs)
+		logs.name = "toast_logs"
+		p.add_child(col([line, logs], 2))
+	else:
+		p.add_child(line)
 	p.name = "toast"
 	p.set_meta("key", key)
 	_toasts.add_child(p)
 	var tw := p.create_tween()
-	tw.tween_interval(3.6)
+	tw.tween_interval(6.0 if kind == "error" else 3.6)
 	tw.tween_property(p, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(p.queue_free)
 

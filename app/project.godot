@@ -29,6 +29,7 @@ Session="*res://runtime/session.gd"
 Router="*res://runtime/router.gd"
 Modules="*res://runtime/modules.gd"
 Studio="*res://runtime/studio.gd"
+Desk="*res://runtime/desk.gd"
 
 [display]
 

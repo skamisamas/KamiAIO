@@ -7,10 +7,28 @@
   "entry": "main.gd",
   "minApp": "0.5.0",
   "menu": [
-    { "section": "main", "order": 40, "label": "tempoKey.menu", "route": "home" }
+    {
+      "section": "main",
+      "order": 40,
+      "label": "tempoKey.menu",
+      "route": "home"
+    }
   ],
-  "needs": { "tools": ["ffmpeg"] },
+  "needs": {
+    "tools": [
+      "ffmpeg"
+    ]
+  },
   "builtin": false,
   "paid": false,
-  "guide": "tempoKey.guide.body"
+  "guide": "tempoKey.guide.body",
+  "opens": [
+    "mp3",
+    "wav",
+    "flac",
+    "ogg",
+    "m4a",
+    "aac",
+    "mp4"
+  ]
 }

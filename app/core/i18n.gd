@@ -15,6 +15,10 @@ func t(key: String, params: Dictionary = {}) -> String:
 		s = str(english[key])
 	return format(s, params)
 
+## Chữ tiếng Anh của khoá (bảng lệnh tìm được cả bằng tiếng Anh khi app đang dùng ngôn ngữ khác).
+func english_of(key: String) -> String:
+	return str(english.get(key, ""))
+
 func has(key: String) -> bool:
 	return current.has(key) or english.has(key)
 

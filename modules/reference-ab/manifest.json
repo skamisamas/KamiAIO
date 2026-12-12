@@ -7,10 +7,29 @@
   "entry": "main.gd",
   "minApp": "0.5.0",
   "menu": [
-    { "section": "main", "order": 70, "label": "refAb.menu", "route": "home" }
+    {
+      "section": "main",
+      "order": 70,
+      "label": "refAb.menu",
+      "route": "home"
+    }
   ],
-  "needs": { "tools": ["ffmpeg"] },
+  "needs": {
+    "tools": [
+      "ffmpeg"
+    ]
+  },
   "builtin": false,
   "paid": false,
-  "guide": "refAb.guide.body"
+  "guide": "refAb.guide.body",
+  "opens": [
+    "wav",
+    "mp3",
+    "ogg",
+    "flac",
+    "aif",
+    "aiff",
+    "m4a",
+    "aac"
+  ]
 }

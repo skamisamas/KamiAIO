@@ -9,7 +9,7 @@ var sdk
 
 func activate(s) -> Dictionary:
 	sdk = s
-	return {
+	var routes := {
 		home = func(page: Control, _p: Dictionary) -> Variant: return _home(page),
 		pad = func(page: Control, p: Dictionary) -> Variant:
 			var e = Editor.new()
@@ -24,6 +24,32 @@ func activate(s) -> Dictionary:
 			page.add_child(sdk.ui.panel([sdk.ui.guide("lyricsPad.guide.body")], "note"))
 			return null,
 	}
+	# 0.6.0: file lời thả vào app → mỗi file thành một trang (bỏ mốc giờ LRC / SRT), mở trang đầu
+	routes["@open"] = func(paths: Array) -> Variant:
+		var first := ""
+		for p in paths:
+			var text := FileAccess.get_file_as_string(str(p))
+			if text == "":
+				continue
+			var name := _free_name(str(p).get_file().get_basename().validate_filename())
+			if sdk.files.write_text(name, Pad.from_timed(text, str(p).get_extension())):
+				if first == "":
+					first = name
+		if first == "":
+			return {ok = false, error = "lyricsPad.err.read"}
+		sdk.nav.go("pad", {name = first})
+		return null
+	return routes
+
+func _free_name(n: String) -> String:
+	if n == "":
+		n = sdk.t("lyricsPad.untitled")
+	var base := n
+	var i := 2
+	while sdk.files.exists(base + ".txt"):
+		base = "%s (%d)" % [n, i]
+		i += 1
+	return base + ".txt"
 
 func _pads() -> Array:
 	var out: Array = []

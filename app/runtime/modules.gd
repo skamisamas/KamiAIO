@@ -66,3 +66,37 @@ func deliver(id: String, from: String, kind: String, data: Dictionary) -> Dictio
 	if r is Dictionary:
 		return {ok = bool(r.get("ok", true)), error = str(r.get("error", ""))}
 	return {ok = true, error = ""}
+
+## 0.6.0 — file thả vào app / "Open with": module khai `"opens": ["wav", …]` trong manifest và route "@open"
+## (nhận Array đường dẫn tuyệt đối, trả {ok, error} hoặc null). Trả về module mở được ít nhất một file trong paths.
+func openers(paths: PackedStringArray) -> Array:
+	var out: Array = []
+	for m in loaded:
+		if not (m.routes.get("@open") is Callable):
+			continue
+		var exts: Array = []
+		for e in m.manifest.get("opens", []):
+			exts.append(str(e).to_lower())
+		var n := 0
+		for p in paths:
+			if exts.has(p.get_extension().to_lower()):
+				n += 1
+		if n > 0:
+			out.append({id = str(m.manifest.id), name = str(m.manifest.name), icon = str(m.manifest.icon), count = n, exts = exts})
+	return out
+
+func open_with(id: String, paths: PackedStringArray) -> Dictionary:
+	var m: Variant = get_module(id)
+	if m == null or not (m.routes.get("@open") is Callable):
+		return {ok = false, error = "err.notFound"}
+	var exts: Array = []
+	for e in m.manifest.get("opens", []):
+		exts.append(str(e).to_lower())
+	var mine: Array = []
+	for p in paths:
+		if exts.has(p.get_extension().to_lower()):
+			mine.append(p)
+	var r: Variant = await (m.routes["@open"] as Callable).call(mine)
+	if r is Dictionary:
+		return {ok = bool(r.get("ok", true)), error = str(r.get("error", ""))}
+	return {ok = true, error = ""}

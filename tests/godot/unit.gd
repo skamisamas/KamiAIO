@@ -34,6 +34,7 @@ func _init() -> void:
 	samples(load(base.path_join("modules/sample-library/lib.gd")))
 	ab(load(base.path_join("modules/reference-ab/ab.gd")))
 	audio_tools(load(base.path_join("modules/audio-tools/tools.gd")))
+	comfort(load("res://shared/fuzzy.gd"), load("res://shared/layout.gd"), load(base.path_join("modules/karaoke/history.gd")), load(base.path_join("modules/lyrics-pad/pad.gd")))
 	print("%d checks, %d failed" % [count, fails])
 	quit(1 if fails else 0)
 
@@ -303,3 +304,63 @@ func audio_tools(T: GDScript) -> void:
 	eq(T.check_trim("10", "5").error, "audioTools.err.order", "trim order")
 	eq(T.check_trim("", "").error, "audioTools.err.nothing", "trim nothing")
 	eq(T.check_trim("x", "").error, "audioTools.err.time", "trim bad")
+
+func comfort(F: GDScript, Lay: GDScript, H: GDScript, P: GDScript) -> void:
+	# tìm gần đúng (bảng lệnh Ctrl+K)
+	eq(F.fold("Cài đặt Đồ"), "cai dat do", "fold vietnamese")
+	ok(F.score("set", "Settings") > F.score("set", "Reset"), "prefix beats middle")
+	ok(F.score("cai dat", "Cài đặt") > 0, "accentless match")
+	eq(F.score("xyz", "Settings"), -1, "no match")
+	ok(F.score("kar", "Karaoke") > F.score("kae", "Karaoke"), "substring beats scattered")
+	eq(F.score("", "x"), 1, "empty query")
+	var items := [{label = "Home"}, {label = "Karaoke"}, {label = "Settings"}, {label = "Open BandLab", extra = "plug"}]
+	eq(F.rank("se", items).map(func(i): return i.label), ["Settings"], "rank filters")
+	eq(F.rank("", items).size(), 4, "rank empty keeps all")
+	eq(F.rank("plug", items)[0].label, "Open BandLab", "rank uses extra")
+	eq(F.rank("o", items, 2).size(), 2, "rank limit")
+	# cửa sổ + phóng to
+	var screens := [Rect2i(0, 0, 1920, 1040), Rect2i(1920, 0, 1366, 728)]
+	ok(Lay.visible_on_screen(Rect2i(100, 100, 800, 600), screens), "window on first screen")
+	ok(Lay.visible_on_screen(Rect2i(2000, 100, 800, 600), screens), "window on second screen")
+	ok(not Lay.visible_on_screen(Rect2i(4000, 100, 800, 600), screens), "screen unplugged")
+	ok(not Lay.visible_on_screen(Rect2i(1850, 1000, 800, 600), [Rect2i(0, 0, 1920, 1040)]), "only a corner visible")
+	eq(Lay.clamp_scale(1.26), 1.3, "scale snap")
+	eq(Lay.clamp_scale(0.5), 1.0, "scale min")
+	eq(Lay.clamp_scale(3.0), 2.0, "scale max")
+	# hoàn tác karaoke
+	var h = H.new("s0")
+	ok(not h.can_undo(), "fresh history")
+	ok(h.commit("s1"), "commit")
+	ok(not h.commit("s1"), "same state ignored")
+	h.commit("s2")
+	eq(h.undo(), "s1", "undo")
+	eq(h.undo(), "s0", "undo twice")
+	eq(h.undo(), "", "nothing to undo")
+	eq(h.redo(), "s1", "redo")
+	h.commit("s3")
+	ok(not h.can_redo(), "new change clears redo")
+	eq(h.undo(), "s1", "undo after branch")
+	var big = H.new("0")
+	for i in 60:
+		big.commit(str(i + 1))
+	eq(big.undo_stack.size(), H.MAX, "history capped")
+	# sao lưu xoay vòng
+	var n: String = H.backup_name(1765500000.0)
+	ok(n.begins_with("song-2025") and n.ends_with(".json"), "backup name")
+	eq(H.backup_time(n), 1765500000, "backup time round trip")
+	eq(H.backup_time("notes.json"), -1, "not a backup")
+	var names: Array = []
+	for i in 13:
+		names.append(H.backup_name(1765500000.0 + i * 600))
+	names.append("readme.txt")
+	var prune: Array = H.to_prune(names)
+	eq(prune.size(), 3, "keep 10")
+	eq(prune[0], names[0], "oldest pruned first")
+	ok(H.due(0.0, 100.0), "backup on first open")
+	ok(not H.due(1000.0, 1100.0), "not yet")
+	ok(H.due(1000.0, 1400.0), "after 5 minutes")
+	# lời có mốc giờ → Lyrics Pad
+	eq(P.from_timed("[ti:Demo]\n[ar:Kami]\n[00:01.00]Hello world\n[00:03.50][00:10.00]<00:03.50>Again <00:04.00>now\n\n\n[00:05.00][C]Chord line", "lrc"),
+		"Hello world\nAgain now\n\n[C]Chord line", "lrc to pad")
+	eq(P.from_timed("1\n00:00:01,000 --> 00:00:02,000\nHello\n<i>world</i>\n\n2\n00:00:03,000 --> 00:00:04,000\nAgain\n", "srt"), "Hello\nworld\nAgain", "srt to pad")
+	eq(P.from_timed("# Verse\nPlain [G]text", "txt"), "# Verse\nPlain [G]text", "txt unchanged")

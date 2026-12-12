@@ -7,9 +7,19 @@
   "entry": "main.gd",
   "minApp": "0.5.0",
   "menu": [
-    { "section": "main", "order": 30, "label": "lyricsPad.menu", "route": "home" }
+    {
+      "section": "main",
+      "order": 30,
+      "label": "lyricsPad.menu",
+      "route": "home"
+    }
   ],
   "builtin": false,
   "paid": false,
-  "guide": "lyricsPad.guide.body"
+  "guide": "lyricsPad.guide.body",
+  "opens": [
+    "txt",
+    "lrc",
+    "srt"
+  ]
 }

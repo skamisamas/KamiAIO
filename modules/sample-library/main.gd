@@ -8,12 +8,13 @@ const FILTERS := ["*.wav, *.mp3, *.ogg, *.flac, *.aif, *.aiff, *.m4a, *.aac ; Au
 
 var sdk
 var query := ""
+var incoming: Array = []  ## file thả vào app (0.6.0 "@open")
 var tag := ""
 
 func activate(s) -> Dictionary:
 	sdk = s
 	_push_dock(_entries())
-	return {
+	var routes := {
 		home = func(page: Control, _p: Dictionary) -> Variant: return _home(page),
 		guide = func(page: Control, _p: Dictionary) -> Variant:
 			page.add_child(sdk.ui.page_head([
@@ -24,6 +25,12 @@ func activate(s) -> Dictionary:
 			page.add_child(sdk.ui.panel([sdk.ui.guide("samples.guide.body")], "note"))
 			return null,
 	}
+	routes["@open"] = func(paths: Array) -> Variant:
+		incoming = paths.duplicate()
+		sdk.nav.go("home")
+		_add.call_deferred()
+		return null
+	return routes
 
 # ---------------- dữ liệu ----------------
 func _files() -> Array:
@@ -159,7 +166,10 @@ static func _load_audio(path: String) -> AudioStream:
 # ---------------- việc ----------------
 func _add() -> void:
 	var ui = sdk.ui
-	var picked: PackedStringArray = await ui.pick_files(PackedStringArray(FILTERS))
+	var picked := PackedStringArray(incoming)
+	incoming = []
+	if picked.is_empty():
+		picked = await ui.pick_files(PackedStringArray(FILTERS))
 	if picked.is_empty():
 		return
 	var label: Label = ui.para("samples.adding", {n = 0, total = picked.size()})

@@ -162,3 +162,30 @@ static func stats(text: String) -> Dictionary:
 			lines += 1
 			words += l.text.split(" ", false).size()
 	return {lines = lines, words = words, sections = secs}
+
+## 0.6.0 — lời có mốc giờ (LRC / SRT) → lời thô cho Lyrics Pad. txt giữ nguyên.
+static func from_timed(text: String, ext: String) -> String:
+	var e := ext.to_lower()
+	var lines := text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+	var out: PackedStringArray = []
+	if e == "srt":
+		var time_re := RegEx.create_from_string("^\\d{1,2}:\\d{2}:\\d{2}[,.]\\d+\\s*-->")
+		for l in lines:
+			var t := l.strip_edges()
+			if t == "" or t.is_valid_int() or time_re.search(t):
+				continue
+			out.append(RegEx.create_from_string("<[^>]+>").sub(t, "", true))
+		return "\n".join(out)
+	if e == "lrc":
+		var stamp := RegEx.create_from_string("\\[\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?\\]")
+		var word := RegEx.create_from_string("<\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?>")
+		var meta := RegEx.create_from_string("^\\[[a-zA-Z#]+:[^\\]]*\\]$")
+		for l in lines:
+			var t := l.strip_edges()
+			if meta.search(t):
+				continue
+			t = word.sub(stamp.sub(t, "", true), "", true).strip_edges()
+			if t != "" or (out.size() and out[out.size() - 1] != ""):
+				out.append(t)
+		return "\n".join(out).strip_edges()
+	return text

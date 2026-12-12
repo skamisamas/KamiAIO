@@ -40,4 +40,8 @@ func activate(s) -> Dictionary:
 		Song.save_song(sdk.files, folder, song)
 		sdk.nav.go("song", {song = folder, tab = "lyrics"})
 		return {ok = true}
+	# 0.6.0: file thả vào app (lời và / hoặc video)
+	routes["@open"] = func(paths: Array) -> Variant:
+		await Library.open_files(sdk, paths)
+		return null
 	return routes

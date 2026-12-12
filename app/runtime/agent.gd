@@ -20,6 +20,10 @@ func start() -> bool:
 	OS.set_environment("KAMI_DESKTOP", "1")
 	OS.set_environment("KAMI_URL_FILE", url_file)
 	OS.set_environment("KAMI_PARENT_PID", str(OS.get_process_id()))
+	# log của agent nằm chung thư mục với log của app (user://logs), "Mở thư mục log" mở đúng một chỗ
+	var logs := ProjectSettings.globalize_path("user://logs")
+	DirAccess.make_dir_recursive_absolute(logs)
+	OS.set_environment("KAMI_LOG_DIR", logs)
 	var exe_dir := OS.get_executable_path().get_base_dir()
 	var agent_exe := exe_dir.path_join("KamiAIO-agent.exe" if OS.get_name() == "Windows" else "KamiAIO-agent")
 	if OS.has_feature("template") and FileAccess.file_exists(agent_exe):
@@ -44,7 +48,8 @@ func start() -> bool:
 	return false
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+	# đóng cửa sổ do Desk quyết (thu xuống khay hoặc thoát → Desk.quit() gọi stop())
+	if what == NOTIFICATION_PREDELETE:
 		stop()
 
 func stop() -> void:

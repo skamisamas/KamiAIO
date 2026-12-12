@@ -88,6 +88,12 @@ static func _render(page: Control) -> Variant:
 		Ui.row([Ui.text("settings.ffmpeg", {}, "Small"), Ui.raw(":", "Small"), Ui.text("common.yes" if st.get("ffmpeg", false) else "common.no", {}, "Small")], 4),
 	]))
 
+	# ---- giao diện & cửa sổ (0.6.0) ----
+	grid.add_child(_display_section())
+
+	# ---- dữ liệu & log (0.6.0) ----
+	grid.add_child(_data_section())
+
 	# ---- tài khoản ----
 	var u: Dictionary = st.get("user", {}) if st.get("user") is Dictionary else {}
 	grid.add_child(_section("settings.accountTitle", "user", [
@@ -119,6 +125,142 @@ static func _render(page: Control) -> Variant:
 			Hub.sources_changed.disconnect(draw_bl)
 		if Studio.broken_changed.is_connected(draw_bl):
 			Studio.broken_changed.disconnect(draw_bl)
+
+const SCALES := [100, 110, 125, 150, 175, 200]
+
+static func _display_section() -> PanelContainer:
+	var options: Array = []
+	var cur := roundi(Desk.scale() * 100)
+	var vals: Array = SCALES.duplicate()
+	if not vals.has(cur):
+		vals.append(cur)
+		vals.sort()
+	for v in vals:
+		options.append({value = str(v), label = "%d%%" % v, raw = true})
+	var auto_box := Ui.col([], 6)
+	var children: Array = [
+		Ui.select({label = "settings.scale", value = str(cur), options = options, name = "settings_scale", on_change = func(v: String) -> void:
+			Desk.set_scale(float(v) / 100.0)
+			Router.restart()}),
+		Ui.para("settings.scaleHint", {}, "Small"),
+	]
+	if Desk.tray_supported():
+		children.append(Ui.checkbox({label = "settings.tray", checked = Desk.close_to_tray(), on_change = func(v: bool) -> void: Prefs.set_value("close_to_tray", v)}))
+		children.append(Ui.para("settings.trayHint", {}, "Small"))
+	children.append(auto_box)
+	children.append(Ui.flow([
+		Ui.button({label = "settings.tourAgain", icon = "star", variant = "white", size = "sm", name = "settings_tour", on_click = func() -> void: Desk.request.emit("tour")}),
+		Ui.button({label = "settings.shortcuts", icon = "keyboard", variant = "white", size = "sm", name = "settings_keys", on_click = func() -> void: Desk.request.emit("shortcuts")}),
+	], 8))
+	# chạy cùng Windows (agent ghi registry HKCU\…\Run; máy khác không hỗ trợ thì ẩn)
+	var draw_auto := func() -> void:
+		var r: Dictionary = await Api.get_json("/api/system/autostart")
+		if not is_instance_valid(auto_box) or not bool(r.get("supported", false)):
+			return
+		auto_box.add_child(Ui.checkbox({label = "settings.autostart", checked = bool(r.get("enabled", false)), name = "settings_autostart", on_change = func(v: bool) -> void:
+			var res := await Api.post("/api/system/autostart", {enabled = v})
+			if not res.ok:
+				Ui.toast(res.key, "error")}))
+		auto_box.add_child(Ui.para("settings.autostartHint", {}, "Small"))
+	draw_auto.call()
+	return _section("settings.displayTitle", "window", children)
+
+static func _data_section() -> PanelContainer:
+	var usage := Ui.col([], 6)
+	usage.name = "disk_usage"
+	var ref := {}
+	var draw := func() -> void:
+		var d: Dictionary = await Api.get_json("/api/system/disk")
+		if not is_instance_valid(usage):
+			return
+		Ui.clear(usage)
+		if d.is_empty():
+			usage.add_child(Ui.text("settings.diskError", {}, "Small"))
+			return
+		usage.add_child(Ui.text("settings.diskTotal", {size = String.humanize_size(int(d.get("total", 0)))}, ""))
+		var items: Array = d.get("items", [])
+		var top := float(maxi(1, int(items[0].bytes))) if items.size() else 1.0
+		for it in items.slice(0, 6):
+			var bar := Ui.progress(float(it.bytes) / top)
+			bar.custom_minimum_size = Vector2(90, 14)
+			var name_l := Ui.raw(str(it.name), "Small")
+			name_l.clip_text = true
+			name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			usage.add_child(Ui.row([Ui.grow(name_l), Ui.raw(String.humanize_size(int(it.bytes)), "Small"), bar], 8))
+		for it in d.get("extra", []):
+			usage.add_child(Ui.text("settings.disk." + str(it.name), {size = String.humanize_size(int(it.bytes))}, "SmallMuted"))
+		var clean := int(d.get("cleanable", 0))
+		usage.add_child(Ui.wrapl(Ui.text("settings.cleanable", {size = String.humanize_size(clean)}, "BadgeOk" if clean == 0 else "Badge")))
+		if bool(d.get("browserBusy", false)):
+			usage.add_child(Ui.para("settings.browserBusy", {}, "SmallMuted"))
+	ref.draw = draw
+	draw.call()
+	return _section("settings.dataTitle", "disk", [
+		usage,
+		Ui.flow([
+			Ui.button({label = "settings.cleanup", icon = "trash", variant = "white", size = "sm", name = "settings_cleanup", on_click = func() -> void:
+				var r := await Api.post("/api/system/cleanup", {})
+				if r.ok:
+					Ui.toast("settings.cleaned", "ok", {n = int(r.data.get("removed", 0)), size = String.humanize_size(int(r.data.get("bytes", 0)))})
+				else:
+					Ui.toast(r.key, "error")
+				ref.draw.call()}),
+			Ui.button({label = "settings.openLogs", icon = "list", variant = "white", size = "sm", name = "settings_logs", on_click = func() -> void: Api.post("/api/system/open-logs", {})}),
+		], 8),
+		Ui.para("settings.logsHint", {}, "Small"),
+		Ui.flow([
+			Ui.button({label = "settings.export", icon = "download", variant = "white", size = "sm", name = "settings_export", on_click = _export}),
+			Ui.button({label = "settings.import", icon = "upload", variant = "white", size = "sm", name = "settings_import", on_click = _import}),
+		], 8),
+		Ui.para("settings.exportHint", {}, "Small"),
+	])
+
+## Phần cài đặt của app được chép sang máy khác (không có vị trí cửa sổ — mỗi máy một kiểu màn hình).
+static func _portable_sections() -> Array:
+	return Array(Prefs.sections()).filter(func(s: String) -> bool: return s != "window")
+
+static func _export() -> void:
+	var path := await Ui.save_file("kamiaio-settings.json", PackedStringArray(["*.json ; JSON"]))
+	if path == "":
+		return
+	var data: Dictionary = await Api.get_json("/api/system/export")
+	if data.is_empty():
+		Ui.toast("settings.err.export", "error")
+		return
+	data.app = Prefs.export_sections(_portable_sections())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		Ui.toast("settings.err.export", "error")
+		return
+	f.store_string(JSON.stringify(data, "  "))
+	f.close()
+	Ui.toast("settings.exported", "ok", {name = path.get_file()})
+
+static func _import() -> void:
+	var path := await Ui.pick_file(PackedStringArray(["*.json ; JSON"]))
+	if path == "":
+		return
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(path)) != OK or not (j.data is Dictionary) or j.data.get("kind") != "kamiaio-settings":
+		Ui.toast("settings.err.importKind", "error")
+		return
+	var r := await Api.post("/api/system/import", {kind = j.data.kind, agent = j.data.get("agent", {})})
+	if not r.ok:
+		Ui.toast(r.key, "error")
+		return
+	var app: Variant = j.data.get("app", {})
+	var allowed: Array = []
+	if app is Dictionary:
+		for sec in app:
+			if str(sec) != "window":
+				allowed.append(str(sec))
+	var n := Prefs.import_sections(app if app is Dictionary else {}, allowed) + (r.data.get("applied", []) as Array).size()
+	Desk.set_scale(float(Prefs.get_value("ui_scale", 1.0)), false)
+	Sfx.set_volume(float(Prefs.get_value("sfx_volume", Sfx.volume())))
+	await Session.refresh()
+	await Session.load_lang(str(Session.status.get("lang", I18n.code)))
+	Ui.toast("settings.imported", "ok", {n = n})
+	Router.restart()
 
 static func _change_password() -> void:
 	var old := Ui.field({label = "settings.oldPassword", secret = true})

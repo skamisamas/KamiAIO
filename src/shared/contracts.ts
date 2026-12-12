@@ -43,6 +43,8 @@ export interface ModuleManifest {
   dock?: { lines?: boolean; files?: boolean };
   /** false = chỉ có trên kho (không cài sẵn trong bản cài) */
   builtin?: boolean;
+  /** 0.6.0: đuôi file module mở được (thả file vào app / "Open with"), cần route "@open" */
+  opens?: string[];
 }
 
 /** Mục trong kho module của host. */

@@ -106,3 +106,17 @@ static func screen_at(screens: Array, p: Vector2i) -> int:
 		if (screens[i].rect as Rect2i).has_point(p):
 			return i
 	return -1
+
+# ---------------- 0.6.0: nhớ cửa sổ + phóng to ----------------
+
+## Khung cửa sổ đã lưu còn thấy đủ (≥ 120×80 px) trên một màn hình nào đó? (màn hình rút ra → không khôi phục)
+static func visible_on_screen(rect: Rect2i, screens: Array) -> bool:
+	for s in screens:
+		var inter := (s as Rect2i).intersection(rect)
+		if inter.size.x >= 120 and inter.size.y >= 80:
+			return true
+	return false
+
+## Mức phóng to giao diện: 100–200 %, bước 10 %.
+static func clamp_scale(f: float) -> float:
+	return clampf(snappedf(f, 0.1), 1.0, 2.0)

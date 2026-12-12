@@ -83,14 +83,49 @@ static func create_empty(sdk) -> void:
 		{label = "common.create", name = "karaoke_create", on_click = go},
 	]})
 
-static func import_lyrics(sdk) -> void:
-	var path: String = await sdk.ui.pick_file(PackedStringArray(LYRIC_FILTERS))
-	if path == "":
+## 0.6.0 — file thả vào app: lời (lrc / srt / txt) và / hoặc video → một bài mới (lời trước, rồi tách tiếng từ video).
+static func open_files(sdk, paths: Array) -> void:
+	var lyr_path := ""
+	var vid_path := ""
+	for p in paths:
+		var ext := str(p).get_extension().to_lower()
+		if lyr_path == "" and ["lrc", "srt", "txt"].has(ext):
+			lyr_path = str(p)
+		elif vid_path == "" and ["mp4", "mkv", "webm", "mov", "avi"].has(ext):
+			vid_path = str(p)
+	if lyr_path == "" and vid_path != "":
+		await import_video(sdk, vid_path)
 		return
+	if lyr_path == "":
+		return
+	var folder := await import_lyrics(sdk, lyr_path, vid_path == "")
+	if folder == "" or vid_path == "":
+		return
+	var ui = sdk.ui
+	var song: Variant = Song.load_song(sdk.files, folder)
+	if not (song is Dictionary):
+		return
+	var label: Label = ui.para("karaoke.import.uploading")
+	var bar = ui.progress(0.0)
+	var m = ui.modal({title = "karaoke.library.importVideo", body = [label, bar, ui.para("karaoke.import.wait", {}, "SmallMuted")]})
+	var e := await import_video_into(sdk, folder, song, vid_path, func(key: String, f: float) -> void:
+		label.text = sdk.t(key)
+		bar.set_value(f))
+	m.close()
+	ui.toast("karaoke.import.done" if e == "" else e, "ok" if e == "" else "error")
+	sdk.nav.go("song", {song = folder, tab = "media"})
+
+## Trả thư mục bài mới ("" nếu huỷ / lỗi). path rỗng = hỏi chọn file.
+static func import_lyrics(sdk, given := "", open_after := true) -> String:
+	var path := given
+	if path == "":
+		path = await sdk.ui.pick_file(PackedStringArray(LYRIC_FILTERS))
+	if path == "":
+		return ""
 	var lyr := L.read_file(path)
 	if lyr.lines.is_empty():
 		sdk.ui.toast("karaoke.err.noLyrics", "error")
-		return
+		return ""
 	var title: String = lyr.title if str(lyr.title) != "" else path.get_file().get_basename()
 	var folder := make_folder(sdk, title)
 	var song := Song.new_song(title)
@@ -99,7 +134,9 @@ static func import_lyrics(sdk) -> void:
 	await sdk.files.import_file(path, folder + "/" + path.get_file().validate_filename())
 	Song.save_song(sdk.files, folder, song)
 	sdk.ui.toast("karaoke.library.imported", "ok")
-	sdk.nav.go("song", {song = folder, tab = "lyrics"})
+	if open_after:
+		sdk.nav.go("song", {song = folder, tab = "lyrics"})
+	return folder
 
 ## Chép video vào thư mục bài → tách WAV + MP3 + video.ogv (nền). report(key, 0..1) báo tiến độ.
 ## Trả "" nếu xong, hoặc khoá lỗi.
@@ -127,9 +164,11 @@ static func import_video_into(sdk, folder: String, song: Dictionary, src: String
 	report.call("karaoke.import.done", 1.0)
 	return ""
 
-static func import_video(sdk) -> void:
+static func import_video(sdk, given := "") -> void:
 	var ui = sdk.ui
-	var path: String = await ui.pick_file(PackedStringArray(VIDEO_FILTERS))
+	var path := given
+	if path == "":
+		path = await ui.pick_file(PackedStringArray(VIDEO_FILTERS))
 	if path == "":
 		return
 	var title := path.get_file().get_basename()

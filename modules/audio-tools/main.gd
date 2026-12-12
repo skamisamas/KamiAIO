@@ -8,12 +8,13 @@ const FILTERS := ["*.wav, *.mp3, *.flac, *.ogg, *.aif, *.aiff, *.m4a, *.aac, *.m
 
 var sdk
 var selected := ""
+var incoming: Array = []  ## file thả vào app (0.6.0 "@open") chờ trang chính thêm
 var op := "measure"
 
 func activate(s) -> Dictionary:
 	sdk = s
 	_push_dock()
-	return {
+	var routes := {
 		home = func(page: Control, _p: Dictionary) -> Variant: return _home(page),
 		guide = func(page: Control, _p: Dictionary) -> Variant:
 			page.add_child(sdk.ui.page_head([
@@ -24,6 +25,11 @@ func activate(s) -> Dictionary:
 			page.add_child(sdk.ui.panel([sdk.ui.guide("audioTools.guide.body")], "note"))
 			return null,
 	}
+	routes["@open"] = func(paths: Array) -> Variant:
+		incoming = paths.duplicate()
+		sdk.nav.go("home")
+		return null
+	return routes
 
 func _push_dock() -> void:
 	var files: Array = []
@@ -240,7 +246,10 @@ func _home(page: Control) -> Variant:
 
 	# ---- thêm file ----
 	ref.add = func() -> void:
-		var picked: PackedStringArray = await ui.pick_files(PackedStringArray(FILTERS))
+		var picked := PackedStringArray(incoming)
+		incoming = []
+		if picked.is_empty():
+			picked = await ui.pick_files(PackedStringArray(FILTERS))
 		if picked.is_empty():
 			return
 		var n := 0
@@ -260,6 +269,8 @@ func _home(page: Control) -> Variant:
 		ref.draw_list.call()
 
 	ref.draw_list.call()
+	if incoming.size():
+		ref.add.call()
 	return func() -> void: player.stop()
 
 func _show_measure(box: VBoxContainer, m: Dictionary) -> void:

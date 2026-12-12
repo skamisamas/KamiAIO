@@ -10,12 +10,19 @@ const Store := preload("res://features/store/store.gd")
 const Settings := preload("res://features/settings/settings.gd")
 const Layouts := preload("res://features/studio/layouts.gd")
 const StudioKeys := preload("res://features/studio/keys.gd")
+const Layout := preload("res://shared/layout.gd")
+const Palette := preload("res://features/comfort/palette.gd")
+const Shortcuts := preload("res://features/comfort/shortcuts.gd")
+const Tour := preload("res://features/comfort/tour.gd")
+const Drop := preload("res://features/comfort/drop.gd")
 
 var stage := ""
 var shell_cleanup: Variant = null
 var screen: Control
 
 func _ready() -> void:
+	if Desk.secondary:
+		return # đã có KamiAIO đang chạy: bản này chỉ chuyển file sang rồi thoát
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = Ui.cream
 	# nhỏ nhất vừa bố cục KamiAIO 1/3 màn hình (khung app tự gọn khi hẹp)
@@ -63,6 +70,7 @@ func _boot() -> void:
 	Settings.register()
 	Hub.connect_agent()
 	add_child(StudioKeys.new())
+	_comfort()
 	Session.start_polling()
 	Session.changed.connect(_on_status)
 	await decide(true)
@@ -119,8 +127,105 @@ func decide(force := false) -> void:
 		"app":
 			await Modules.load_all()
 			shell_cleanup = Shell.render(screen, [func() -> Control: return Layouts.menu_button()])
+			_after_shell.call_deferred()
 
 func _leave_shell() -> void:
 	if shell_cleanup is Callable:
 		(shell_cleanup as Callable).call()
 	shell_cleanup = null
+
+# ---------------- 0.6.0 "Comfort": phím tắt, Ctrl+K, tour, file thả vào, lỗi có nút "Mở log" ----------------
+
+func _comfort() -> void:
+	Ui.on_open_logs = open_logs
+	var keys := Shortcuts.new()
+	keys.in_app = func() -> bool: return stage == "app"
+	keys.actions = {
+		palette = open_palette,
+		menu = func(n: int) -> void:
+			var items := Shell.menu_items()
+			if n < items.size():
+				Router.go(str(items[n].route)),
+		settings = func() -> void: Router.go("settings"),
+		lock = lock,
+		help = Shortcuts.show_help,
+	}
+	add_child(keys)
+	Desk.request.connect(_on_request)
+	Desk.files_opened.connect(func(files: PackedStringArray) -> void:
+		if stage == "app":
+			Drop.choose(files)
+		else:
+			Desk.pending.append_array(files))
+
+func _on_request(what: String) -> void:
+	if what == "tour":
+		start_tour()
+	elif what == "shortcuts":
+		Shortcuts.show_help()
+	elif what == "palette":
+		open_palette()
+
+func _after_shell() -> void:
+	if stage != "app":
+		return
+	var p := Desk.take_pending()
+	if p.size():
+		Drop.choose(p)
+	var e2e := OS.get_environment("KAMI_E2E") != ""
+	if not bool(Prefs.get_value("tour_done", false)) and (not e2e or OS.get_environment("KAMI_E2E_TOUR") == "1"):
+		start_tour()
+
+func start_tour() -> void:
+	if Router.route != "home":
+		Router.go("home")
+	await get_tree().process_frame
+	Tour.start([
+		{target = "", title = "tour.welcome.title", body = "tour.welcome.body"},
+		{target = "menu_home", title = "tour.menu.title", body = "tour.menu.body"},
+		{target = "bandlab", title = "tour.bandlab.title", body = "tour.bandlab.body"},
+		{target = "layout_menu", title = "tour.layout.title", body = "tour.layout.body"},
+		{target = "menu_store", title = "tour.store.title", body = "tour.store.body"},
+		{target = "", title = "tour.keys.title", body = "tour.keys.body"},
+	], func() -> void: Prefs.set_value("tour_done", true))
+
+func lock() -> void:
+	Sfx.play("lock")
+	await Api.post("/api/auth/lock", {})
+	await Session.refresh()
+
+func open_logs() -> void:
+	await Api.post("/api/system/open-logs", {})
+
+## Mục cho bảng lệnh: mọi trang trong menu + lệnh của app.
+func palette_items() -> Array:
+	var out: Array = []
+	var n := 0
+	for it in Shell.menu_items():
+		var r := str(it.route)
+		out.append({label = I18n.t(str(it.label)), extra = r.replace("/", " ") + " " + I18n.english_of(str(it.label)), icon = str(it.icon), hint = "palette.page",
+			keys = "Ctrl+%d" % (n + 1) if n < 9 else "", run = func() -> void: Router.go(r)})
+		n += 1
+	var act := func(label: String, icon: String, cb: Callable, keys := "") -> void:
+		out.append({label = I18n.t(label), extra = I18n.english_of(label), icon = icon, hint = "palette.action", keys = keys, run = cb})
+	act.call("palette.openBandlab", "plug", func() -> void:
+		var r := await Studio.open_bandlab()
+		if not r.ok:
+			Ui.toast(r.key, "error"))
+	for i in Layout.KINDS.size():
+		var k: String = Layout.KINDS[i]
+		out.append({label = I18n.t("palette.layout", {name = I18n.t("studio.kind." + k)}), extra = "layout " + k, icon = "layout", hint = "palette.action",
+			keys = "Ctrl+Alt+%d" % (i + 1), run = func() -> void: Studio.apply(k)})
+	act.call("palette.zoomIn", "search", func() -> void: Desk.zoom(0.1), "Ctrl+=")
+	act.call("palette.zoomOut", "search", func() -> void: Desk.zoom(-0.1), "Ctrl+-")
+	act.call("palette.zoomReset", "search", func() -> void: Desk.set_scale(1.0), "Ctrl+0")
+	act.call("palette.shortcuts", "keyboard", Shortcuts.show_help, "F1")
+	act.call("palette.tour", "star", start_tour)
+	act.call("palette.logs", "list", open_logs)
+	act.call("palette.lock", "lock", lock, "Ctrl+L")
+	return out
+
+func open_palette() -> void:
+	if get_tree().root.find_child("palette", false, false):
+		return
+	Palette.open(palette_items())

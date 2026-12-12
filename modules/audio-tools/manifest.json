@@ -7,11 +7,38 @@
   "entry": "main.gd",
   "minApp": "0.5.0",
   "menu": [
-    { "section": "main", "order": 20, "label": "audioTools.menu", "route": "home" }
+    {
+      "section": "main",
+      "order": 20,
+      "label": "audioTools.menu",
+      "route": "home"
+    }
   ],
-  "needs": { "connectors": ["bandlab"], "tools": ["ffmpeg"] },
-  "dock": { "files": true },
+  "needs": {
+    "connectors": [
+      "bandlab"
+    ],
+    "tools": [
+      "ffmpeg"
+    ]
+  },
+  "dock": {
+    "files": true
+  },
   "builtin": false,
   "paid": false,
-  "guide": "audioTools.guide.body"
+  "guide": "audioTools.guide.body",
+  "opens": [
+    "wav",
+    "mp3",
+    "flac",
+    "ogg",
+    "aif",
+    "aiff",
+    "m4a",
+    "aac",
+    "mp4",
+    "mov",
+    "webm"
+  ]
 }
