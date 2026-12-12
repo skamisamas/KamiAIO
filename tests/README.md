@@ -3,10 +3,11 @@
 - `unit/` — `bun test tests/unit`: logic thuần TS, host (đăng ký, PIN khoá, kho, SePay HMAC / API key / chống lặp / thiếu
   tiền, rate limit), agent (Host/Origin, ngôn ngữ, token không lộ, module + khoá PIN, ffmpeg tách tiếng từ mp4 thật,
   connector qua WS), `bandlab.test.ts` (logic cầu BandLab: khi nào gửi transport, tìm trình duyệt, chia khúc, page script,
-  tin Dock, làm sạch dữ liệu Dock, yêu cầu đặt cửa sổ, lệnh mở `--app`).
+  tin Dock, làm sạch dữ liệu Dock, yêu cầu đặt cửa sổ, lệnh mở `--app`), `audio.test.ts` (0.5.0: lệnh ffmpeg, đo / lời khuyên,
+  BPM / tông, ASS karaoke, project BandLab, chạy thật convert / trim / loudnorm / measure / tách giọng / MP4).
 - `godot/unit.gd` — test GDScript thuần (lời LRC / SRT, tap, song.json, validate, version, tính bố cục cửa sổ
   `shared/layout.gd`: chia 2/3, trên/dưới, vùng làm việc lệch, DPI 150 %, viền vô hình, thanh nổi, hai màn hình):
-  `godot --headless --path app --script ../tests/godot/unit.gd`.
+  logic thuần của 6 module 0.5.0): `godot --headless --path app --script ../tests/godot/unit.gd`.
 - `godot/load_modules.gd` — biên dịch mọi script module (bắt lỗi cú pháp).
 - `godot/driver.gd` + `godot/e2e.gd` — lái app thật: tìm nút theo tên node, bấm, gõ, chờ, chụp ảnh, kiểm chữ bị cắt /
   nút thấp hơn 36 px. Kịch bản: cài đặt lần đầu → đăng ký → Home → Kho → Cài đặt → khoá PIN → Karaoke (nhập LRC, nhập
@@ -23,3 +24,6 @@
   cửa sổ), thanh nổi (luôn trên cùng, Send), về chia màn, hai màn hình → chia cạnh nhau, phím Ctrl+Alt+3, khung gọn khi hẹp.
   Ảnh cả màn hình bằng `ffmpeg -f x11grab`: `out/2*.png`.
   Chạy: `xvfb-run -a -s "-screen 0 1366x800x24" bun tests/e2e/studio.ts` (cần dump + Chromium + `openbox`).
+- `e2e/toolbox.ts` + `godot/toolbox.gd` (0.5.0) — tạo file mẫu (mix.wav, ref.mp3, loop.wav, kick.flac) rồi chạy 6 module
+  mới + Karaoke (tách giọng, MP4, cửa sổ stream) với ffmpeg thật; lượt cuối thu cửa sổ còn 455 px. Ảnh `out/3*.png`, `out/4*.png`.
+  Chạy: `bun tests/e2e/toolbox.ts` (có trong gate g1).

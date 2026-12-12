@@ -1,7 +1,7 @@
 # tools/icons/ — icon pixel bằng pixel-mcp
 
 Icon trong `app/assets/ui/icons/` (mic, note, lyrics, folder, lock, unlock, user, upload, download, plug, volume, pin, globe,
-bag, video, wifi-off, logout, edit, list, trash, book, keyboard, sync, layout, window, grip) được vẽ bằng
+bag, video, wifi-off, logout, edit, list, trash, book, keyboard, sync, layout, window, grip; 0.5.0: wave, metronome, crate, ab, memo) được vẽ bằng
 [pixel-mcp](https://github.com/willibrandon/pixel-mcp): máy chủ MCP điều khiển Aseprite (create_canvas, draw_pixels,
 get_pixels, downsample_image, apply_outline, quantize_palette, export_sprite…). Các icon còn lại là ảnh gốc của FullAsset (BookLite).
 

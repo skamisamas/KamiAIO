@@ -84,10 +84,20 @@
   "bandlab.com"): test lấy trang đầu tiên của trình duyệt, không lọc theo URL.
 - CDP `Browser.setWindowBounds` không đặt được cỡ khi cửa sổ đang phóng to / toàn màn → về `normal` trước.
 - Cửa sổ Godot: `position` / `size` là vùng khách (không gồm thanh tiêu đề) → dùng `window_get_*_with_decorations` để khít.
+- `FileSpace.resolve` từ chối tên bắt đầu bằng "." → thư mục tạm của module đặt `tmp/`, không `.import`.
+- e2e `wait_for` tìm node theo tên: nút và cửa sổ trùng tên (`karaoke_stream`) → tìm nhầm; đặt tên khác nhau.
+- Khoá route `"@inbox"` không viết lẫn trong dict `{a = …}` → tạo `var routes := {…}` rồi `routes["@inbox"] = …`.
+- ebur128 báo −70 LUFS cho im lặng → ngưỡng "im lặng" là ≤ −60.
+- `JSON.parse_string` in lỗi ra log khi chuỗi hỏng → dùng `JSON.new().parse()`.
 - Ảnh chụp cả màn hình (ffmpeg x11grab) thấy cửa sổ khác đè lên → kiểm vị trí cả hai cửa sổ trước khi kết luận lỗi vẽ.
 
 ## 5. Trạng thái hiện tại
-- Bản **0.4.0 "Studio Link"** — BandLab mở dạng cửa sổ app (`--app`), menu Bố cục 5 kiểu (2/3 trái / phải, trên-dưới,
+- Bản **0.5.0 "Toolbox"** — 6 module mới bán trong kho (`builtin:false`, giá từ config máy chủ): Audio Tools (đổi định
+  dạng, cắt đầu/đuôi, chuẩn −14 LUFS, đo LUFS / True Peak kèm lời khuyên), Tempo & Key (tap, BPM + tông từ file, máy đếm
+  nhịp theo transport), Sample Library (thẻ, nghe thử, tìm, gửi vào BandLab), Lyrics Pad (đoạn, âm tiết, hợp âm, gửi sang
+  Karaoke), Reference A/B (so cùng độ to), Project Notes (ghi chú theo project BandLab). Karaoke: tách giọng, xuất MP4,
+  màn hát cho stream. Agent `POST /api/tools/audio` (`agent/tooljobs.ts`); SDK `sdk.tools`, `sdk.share` / `@inbox`.
+- 0.4.0 "Studio Link" — BandLab mở dạng cửa sổ app (`--app`), menu Bố cục 5 kiểu (2/3 trái / phải, trên-dưới,
   toàn màn + thanh nổi luôn trên cùng, hai màn hình) + phím Ctrl+Alt+0..5, tự xếp khi BandLab mở; KamiAIO Dock trong trang
   BandLab (câu karaoke, Send file, "Mở KamiAIO"); `sdk.dock`; báo khi BandLab đổi giao diện; khung app gọn khi hẹp.
 - 0.3.0 "Native" — app viết lại bằng Godot (không còn giao diện web / plugin trình duyệt); agent chạy ngầm, mở

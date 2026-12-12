@@ -6,3 +6,7 @@ hiện tại. `modules.gd` nạp `main.gd` của module (kiểm `minApp`), đăn
 `studio.gd` (autoload Studio, 0.4.0): mở BandLab (`{app}` theo Cài đặt), áp bố cục (app tự đặt, BandLab qua
 `/api/bandlab/layout`), dữ liệu KamiAIO Dock (`sdk.dock` → `Hub.send_dock`, gửi lại khi nối lại), Send / "Mở KamiAIO" từ Dock,
 báo "BandLab đã đổi giao diện" (`Hub.bandlab_broken`).
+
+0.5.0: `sdk.tools.audio(op, opts, on_progress)` / `measure` / `analyze` (gọi `/api/tools/audio`, chờ job); `sdk.share`
+(`can_send(id)`, `send(id, kind, data)` → route `@inbox` của module kia, qua `Modules.deliver`); `sdk.connectors.project()` /
+`on_project(cb)` (`Hub.project_changed`); `sdk.transport.playhead(src)`; `Ui.pick_files(filters)` (e2e: `e2e_pick` tách bằng `|`).

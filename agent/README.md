@@ -37,7 +37,9 @@ App Godot (`app/runtime/agent.gd`) tự chạy agent khi mở và tắt nó khi 
 
 ## File
 `config.ts` · `build-info.ts` (host mặc định khi build) · `hostlink.ts` (token, heartbeat) · `files.ts` (FileSpace) ·
-`modules.ts` (builtin + đã cài, bật / tắt) · `lang.ts` (gộp ngôn ngữ) · `ffmpeg.ts` · `jobs.ts` · `open.ts` · `index.ts`.
+`modules.ts` (builtin + đã cài, bật / tắt) · `lang.ts` (gộp ngôn ngữ) · `ffmpeg.ts` (`runFfmpeg`, `probeDuration`, `decodePcm`, `listEncoders`) · `jobs.ts` · `open.ts` · `index.ts`.
+0.5.0: `audio.ts` (dựng lệnh ffmpeg thuần + `loudnessAdvice`) · `analyze.ts` (FFT, BPM, tông — thuần) · `ass.ts` (phụ đề
+karaoke ASS cho MP4) · `tooljobs.ts` (`checkAudioRequest` + `runAudio`: chạy từng thao tác, lỗi là khoá i18n `tools.err.*`).
 
 ## API (app gọi)
 | | Đường dẫn | Ghi chú |
@@ -51,11 +53,12 @@ App Godot (`app/runtime/agent.gd`) tự chạy agent khi mở và tắt nó khi 
 | POST | /api/modules/:id/(enable\|disable\|install\|uninstall) | |
 | GET/POST | /api/store · /api/store/order · /api/store/order/:code | kho + mua (SePay) |
 | POST | /api/tools/extract-audio | `{ module, input, outDir, baseName, video? }` → job; kết quả `{wav, mp3, ogv?, duration}` |
+| POST | /api/tools/audio | `{ module, op, input, output?, opts? }` → job. `op`: convert (`format` mp3/wav/flac/ogg) · trim (`start`, `end`) · loudnorm (`target` −14) · measure (ebur128 → `{lufs, truePeak, lra, advice[]}`) · analyze (`{bpm, key, …}`) · vocal-remove (triệt kênh giữa, chất lượng hạn chế) · karaoke-video (ASS + font BoldPixels, encoder tự chọn libx264 → h264_mf → libopenh264 → mpeg4). Đường dẫn chỉ trong thư mục module |
 | GET | /api/jobs/:id · /api/connectors | |
-| GET | /api/bandlab | `{running, connected, browser, broken}` (`broken` = dịch vụ BandLab không thấy) |
+| GET | /api/bandlab | `{running, connected, browser, broken, project}` (`project` = `{id, name}` project BandLab đang mở, 0.5.0) (`broken` = dịch vụ BandLab không thấy) |
 | POST | /api/bandlab/open | `{app?}` (mặc định true: `--app`) mở / đưa lên trước cửa sổ BandLab (lỗi: `err.noBrowser`, `err.browserStart`) |
 | GET/POST | /api/bandlab/layout | đọc / đặt cửa sổ BandLab: `{left, top, width, height}` (DIP) hoặc `{state: maximized\|fullscreen\|minimized\|normal}` |
-| WS | /ws | `hello {role: ui, name}`, `transport`, `connectors`, `status`, `job`, `command {target, command, args, id}` → `result {id, ok, error}`, `ping`; app → agent `dock {state}`; agent → app `bandlab {broken}`, `focus`, `dockSent {ok, error, name}` |
+| WS | /ws | `hello {role: ui, name}`, `transport`, `connectors`, `status`, `job`, `command {target, command, args, id}` → `result {id, ok, error}`, `ping`; app → agent `dock {state}`; agent → app `bandlab {broken}`, `focus`, `dockSent {ok, error, name}`, `project {project}` |
 
 ## config.txt
 Xem `config.example.txt`: port, host_url (`embedded` = host thử chạy kèm), data_dir, lang, browser (default / đường dẫn

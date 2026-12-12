@@ -39,3 +39,5 @@ allow_register, rate limit, `module.<id>.price`, admin_users, sepay_* , order_pr
 
 ## Đăng module
 `bun tools/build.ts` → `bun tools/publish-module.ts <id> <data_dir>` → đặt giá `module.<id>.price` nếu bán.
+0.5.0: `config.example.txt` có sẵn `menu_order` và `module.<id>.price = 0` cho 6 module Toolbox (audio-tools, lyrics-pad,
+tempo-key, sample-library, project-notes, reference-ab) — chủ tự đặt giá.

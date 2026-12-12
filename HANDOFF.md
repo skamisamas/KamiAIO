@@ -1,12 +1,13 @@
 # HANDOFF — bàn giao giữa các phiên
 
 ## 0. Đang ở đâu (đọc mục này trước)
-- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.4.0 "Studio Link"** (`PLAN-0.4.0.md`; trước đó 0.3.0 "Native").
+- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.5.0 "Toolbox"** (`PLAN-0.5.0.md`; trước đó 0.4.0 "Studio Link", 0.3.0 "Native").
 - App là **Godot 4.8** (`app/`), không webview / Electron / plugin. Agent Bun chạy ngầm (`KamiAIO-agent.exe`), mở BandLab
   trong trình duyệt thật (profile riêng, CDP chỉ 127.0.0.1) và tiêm `agent/bandlab/page.ts`.
 - Gate g0 xanh. e2e xanh, ảnh đã tự xem: `bun tests/e2e/run.ts` (app Godot dưới xvfb, ảnh `01`–`13`),
   `bandlab.ts` (CDP + BandLab giả lập + Dock, ảnh `bl-*`), `studio.ts` (app + BandLab cùng màn hình có openbox, mọi bố cục,
-  thanh nổi, ảnh `2*`). Cần `apt-get install openbox` cho hai bài sau.
+  thanh nổi, ảnh `2*`), `toolbox.ts` (6 module mới + karaoke nâng cấp, ảnh `3*`–`4*`, có lượt 455 px).
+  Cần `apt-get install openbox` cho bandlab / studio.
 - Bộ cài: `bun tools/build.ts --installer` → `release/KamiAIO-Setup-<bản>.exe` (~110 MB, kèm ffmpeg LGPL, **chưa ký**).
   Chưa chạy thử trên Windows thật (phiên này là Linux): cần chủ cài thử.
 - Dump BandLab ở `/opt/bandlab-dump` (ngoài repo; có dữ liệu tài khoản của chủ — không commit, không đóng gói). Phiên mới
@@ -18,7 +19,12 @@
     `Browser.setWindowBounds`), thanh nổi luôn trên cùng, "KamiAIO Dock" (Shadow DOM) trong trang BandLab, `sdk.dock`.
     Chưa thử trên Windows thật: DPI hỗn hợp nhiều màn hình (DIP của Chrome ước lượng = px / scale của màn đó), viền 7 px.
     Còn lại: ở cửa sổ 1/3 (455 px) vài trang (Cài đặt, bài karaoke) còn dư ~20 px phải cuộn ngang → làm cùng phóng to 0.6.0.
-  - 0.5.0 "Toolbox": Audio Tools, Tempo & Key, Sample Library, Lyrics Pad, Reference A/B, Project Notes, Karaoke nâng cấp.
+  - ✅ 0.5.0 "Toolbox": 6 module mới (Audio Tools, Tempo & Key, Sample Library, Lyrics Pad, Reference A/B, Project Notes;
+    `builtin:false` → bán trong kho, giá `module.<id>.price` trong config máy chủ, mặc định 0) + Karaoke: tách giọng
+    (ffmpeg triệt kênh giữa, chất lượng hạn chế), xuất MP4 (ASS + BoldPixels), màn hát cho stream (nền chroma).
+    Agent: `POST /api/tools/audio` (convert / trim / loudnorm / measure ebur128 / analyze BPM+key / vocal-remove /
+    karaoke-video). SDK: `sdk.tools`, `sdk.share` + `@inbox`, `sdk.connectors.project()`, `ui.pick_files`.
+    Chưa thử: encoder H.264 trên Windows (agent tự chọn libx264 → h264_mf → libopenh264 → mpeg4).
   - 0.6.0 "Comfort": tiếng Việt, tour, Ctrl+K, kéo thả file, phóng to, một bản chạy, khay, undo, log, hiệu năng.
   - 0.7.0 "Live": máy chủ PikaMC (Pterodactyl), HTTPS, sao lưu, trang quản trị, tự cập nhật, ký app.
   - 0.8–0.9 RC: chủ thử trên Windows + bandlab.com thật, rà bảo mật. 1.0.0 khi đủ tiêu chí (chủ xác nhận).
