@@ -124,6 +124,7 @@
 - Sau nginx của chủ (privatesocial.site): trả lời `Transfer-Encoding: chunked` không tới được trình duyệt (máy chủ trả lời 3 ms, nginx vẫn 504; HVM cũ dùng Express luôn có `Content-Length`) → `serve.ts` đọc hết thân rồi gửi kèm `Content-Length`; `keepAliveTimeout` 65 s.
 - Chủ chọn tạm cho app trỏ `http://matrix.pikamc.vn:26036` (tên miền còn 504): `isTrustedHostUrl(url, DEFAULT_HOST_URL)` chỉ tin đúng địa chỉ http ghi cứng lúc build; tải bản cập nhật vẫn chỉ https. Khi tên miền chạy lại: build lại với `--host=https://privatesocial.site`.
 - Google từ chối đăng nhập ("This browser or app may not be secure") trong trình duyệt mở với `--remote-debugging-port` → `bridge.login()` đóng trình duyệt, mở cùng hồ sơ **không** CDP (`loginArgs`), người dùng đóng cửa sổ thì mở lại có CDP (cookie còn trong hồ sơ). Tự chuyển khi thấy trang `accounts.google.com/…/rejected`.
+- Panel PikaMC: `files/write` 20 MB → 500, 5 MB được; tải bộ cài lớn = chia 5 MB `<bộ cài>.partN` + `<bộ cài>.parts.json` `{sha256,size,parts}` vào `data/releases/`, restart → máy chủ tự ghép + kiểm sha256 (`joinReleaseParts`). Upload URL của panel (wings-proxy) qua Cloudflare hay 522.
 - Label tự xuống dòng đặt `SIZE_SHRINK_CENTER` → co còn 60 px, mỗi dòng một từ; giữ `SIZE_FILL` cho chữ dài.
 
 ## 5. Trạng thái hiện tại
