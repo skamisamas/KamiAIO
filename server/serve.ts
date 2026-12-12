@@ -47,15 +47,30 @@ export function listen(handler: FetchHandler, port: number, hostname = '0.0.0.0'
         // Set-Cookie phải là nhiều header riêng (forEach gộp bằng dấu phẩy → trình duyệt chỉ nhận cái đầu)
         const cookies = res.headers.getSetCookie();
         if (cookies.length) headers['set-cookie'] = cookies;
-        out.writeHead(res.status, headers);
-        if (!res.body || req.method === 'HEAD') out.end();
-        else Readable.fromWeb(res.body as unknown as import("node:stream/web").ReadableStream).pipe(out);
+        // Luôn gửi Content-Length như Express (HVM cũ): không dùng "chunked" — nginx / proxy trước PikaMC không đọc được
+        // trả lời chunked (yêu cầu tới, máy chủ trả lời trong vài ms, nginx vẫn chờ tới 504). Chỉ file lớn đã có
+        // content-length (bộ cài) mới gửi dạng luồng.
+        if (!res.body || req.method === 'HEAD') {
+          out.writeHead(res.status, headers);
+          out.end();
+        } else if (headers['content-length']) {
+          out.writeHead(res.status, headers);
+          Readable.fromWeb(res.body as unknown as import('node:stream/web').ReadableStream).pipe(out);
+        } else {
+          const buf = Buffer.from(await res.arrayBuffer());
+          headers['content-length'] = String(buf.length);
+          out.writeHead(res.status, headers);
+          out.end(buf);
+        }
       } catch (e) {
         console.error('[host] http error', e);
         if (!out.headersSent) out.writeHead(500, { 'content-type': 'application/json' });
         out.end('{"error":"server_error"}');
       }
     });
+    // sau nginx: giữ kết nối lâu hơn proxy (mặc định Node 5 s < nginx 60 s → proxy dùng lại kết nối đã bị đóng)
+    srv.keepAliveTimeout = 65_000;
+    srv.headersTimeout = 66_000;
     srv.on('error', bad);
     srv.listen(port, hostname, () => {
       const a = srv.address();
