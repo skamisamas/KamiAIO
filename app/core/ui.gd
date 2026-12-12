@@ -690,7 +690,9 @@ func guide(key: String) -> VBoxContainer:
 			(box.get_child(-1) as Label).theme_type_variation = "Accent"
 			(box.get_child(-1) as Label).add_theme_font_size_override("font_size", 20)
 		elif line.begins_with("- "):
-			box.add_child(row([raw("•"), wrapl(raw(line.substr(2)))], 8))
+			var dot := raw("•")
+			dot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			box.add_child(row([dot, wrapl(raw(line.substr(2)))], 8))
 		elif line.strip_edges() != "":
 			box.add_child(wrapl(raw(line)))
 	return box

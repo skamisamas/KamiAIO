@@ -1,0 +1,60 @@
+{
+  "$lang": "Tiếng Việt",
+  "lyricsPad": {
+    "name": "Lyrics Pad",
+    "description": "Viết lời có đoạn và hợp âm, xem số âm tiết của từng dòng, dịch giọng hợp âm và gửi lời sang Karaoke bằng một cú bấm.",
+    "menu": "Lyrics Pad",
+    "title": "Lyrics Pad",
+    "guideBtn": "Hướng dẫn",
+    "openFolder": "Mở thư mục",
+    "new": "Lời mới",
+    "padName": "Tên",
+    "untitled": "Lời chưa đặt tên",
+    "template": "# Verse 1\n[C]Viết dòng đầu [G]tiên ở đây\n[Am]Mỗi câu hát một [F]dòng\n\n# Điệp khúc\n[F]Hợp âm đặt trong [G]ngoặc vuông\n",
+    "empty": "Chưa có lời nào. Bấm \"Lời mới\" để bắt đầu viết.",
+    "open": "Mở",
+    "delete": "Xoá",
+    "deleteTitle": "Xoá lời này?",
+    "deleteBody": "\"{name}\" sẽ bị xoá khỏi thư mục dữ liệu. Không hoàn tác được.",
+    "stats": "{lines} dòng · {words} chữ · {sections} đoạn",
+    "saved": "Đã lưu",
+    "saving": "Đang lưu…",
+    "saveFailed": "Không lưu được",
+    "transposeDown": "Hợp âm −1",
+    "transposeUp": "Hợp âm +1",
+    "sendKaraoke": "Gửi sang Karaoke",
+    "sendHint": "Tạo bài Karaoke mới với lời này (không hợp âm, không tên đoạn), sẵn sàng để canh giờ.",
+    "noKaraoke": "Cài và bật module Karaoke để gửi lời sang đó.",
+    "nothing": "Chưa có dòng lời nào để gửi.",
+    "sent": "Đã gửi sang Karaoke — bài mới đang mở.",
+    "saveAs": "Lưu thành .txt",
+    "placeholder": "Viết ở đây. \"# Điệp khúc\" mở một đoạn, [Am] đặt hợp âm trên chữ kế tiếp.",
+    "syntax": "# Đoạn   [C] hợp âm",
+    "preview": "Xem trước",
+    "previewEmpty": "Lời của bạn sẽ hiện ở đây, hợp âm nằm trên chữ, kèm số âm tiết từng dòng.",
+    "syllables": "Số âm tiết dòng này (tiếng Anh là ước lượng; tiếng Việt mỗi chữ một âm tiết)",
+    "guide": {
+      "title": "Hướng dẫn Lyrics Pad",
+      "body": [
+        "# 1. Viết",
+        "- Bấm \"Lời mới\" và đặt tên. Mỗi bài lời là một file .txt thường trong thư mục dữ liệu (\"Mở thư mục\").",
+        "- Mỗi câu hát viết một dòng. Mọi thứ tự lưu.",
+        "",
+        "# 2. Đoạn và hợp âm",
+        "- Dòng bắt đầu bằng # là tên đoạn: \"# Verse 1\", \"# Điệp khúc\". Dòng kiểu \"[Chorus]\" cũng được.",
+        "- Đặt hợp âm trong ngoặc vuông ngay trước chữ chuyển hợp âm: \"[C]Xin [G]chào\".",
+        "- \"Hợp âm −1 / +1\" hạ hoặc nâng mọi hợp âm nửa cung.",
+        "",
+        "# 3. Âm tiết",
+        "- Số vàng ở đầu mỗi dòng là số âm tiết, giúp giữ các dòng cần dài bằng nhau.",
+        "- Tiếng Anh là ước lượng khá sát (e câm, đuôi -ed). Tiếng Việt mỗi chữ là một âm tiết.",
+        "",
+        "# 4. Gửi sang Karaoke",
+        "- \"Gửi sang Karaoke\" tạo bài Karaoke mới chỉ có lời (không hợp âm, không tên đoạn) và mở nó, sẵn sàng canh giờ."
+      ]
+    },
+    "err": {
+      "read": "Không đọc được file."
+    }
+  }
+}

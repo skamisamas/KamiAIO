@@ -1,0 +1,387 @@
+{
+  "$lang": "Tiếng Việt",
+  "$comment": "Chữ của app KamiAIO bằng tiếng Việt. Giữ nguyên khoá và {tham số}. Khoá thiếu sẽ dùng tiếng Anh.",
+  "common": {
+    "back": "Quay lại",
+    "cancel": "Huỷ",
+    "close": "Đóng",
+    "create": "Tạo",
+    "loading": "Đang tải…",
+    "no": "Không",
+    "ok": "OK",
+    "save": "Lưu",
+    "yes": "Có"
+  },
+  "err": {
+    "agentDown": "Dịch vụ chạy ngầm của KamiAIO không chạy. Hãy đóng KamiAIO rồi mở lại.",
+    "appOutdated": "Bản KamiAIO này đã cũ. Hãy tải bản mới nhất để dùng tiếp.",
+    "forbidden": "Bạn không được phép làm việc này.",
+    "moduleNotFound": "Không tìm thấy module này.",
+    "noFfmpeg": "Thiếu công cụ âm thanh (ffmpeg). Đặt ffmpeg.exe vào thư mục ffmpeg cạnh KamiAIO.exe, hoặc khai ffmpeg_path trong config.txt.",
+    "notOwned": "Bạn cần mua module này trước.",
+    "offline": "Không có mạng. KamiAIO cần kết nối internet để hoạt động.",
+    "pinRequired": "Nhập mã PIN để tiếp tục.",
+    "rateLimited": "Thao tác quá nhanh. Chờ một chút rồi thử lại.",
+    "registerClosed": "Hiện chưa mở đăng ký tài khoản mới.",
+    "server": "Có lỗi xảy ra. Vui lòng thử lại.",
+    "sessionExpired": "Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.",
+    "unauthorized": "Vui lòng đăng nhập lại.",
+    "uploadFailed": "Không chép được file. Kiểm tra dung lượng trống của thư mục dữ liệu rồi thử lại.",
+    "bad_request": "Yêu cầu không hợp lệ.",
+    "not_found": "Không tìm thấy.",
+    "too_large": "File quá lớn.",
+    "invalid": "Một số ô chưa hợp lệ.",
+    "error": "Có lỗi xảy ra. Vui lòng thử lại.",
+    "noConnector": "Chưa kết nối BandLab. Bấm BandLab ở trên cùng KamiAIO, đăng nhập rồi mở một project trong BandLab Studio.",
+    "notFound": "Không tìm thấy file đó.",
+    "timeout": "Không có phản hồi kịp. Vui lòng thử lại.",
+    "agentStart": "KamiAIO không khởi động được dịch vụ chạy ngầm (KamiAIO-agent.exe). Hãy cài lại KamiAIO, hoặc kiểm tra phần mềm diệt virus có chặn nó không.",
+    "noBrowser": "Không tìm thấy trình duyệt phù hợp. Cài Google Chrome, Microsoft Edge hoặc Cốc Cốc, hoặc khai đường dẫn trong config.txt (browser = …).",
+    "browserStart": "Trình duyệt cho BandLab không mở được. Đóng các cửa sổ KamiAIO đã mở trước đó rồi thử lại.",
+    "openLogs": "Mở thư mục log",
+    "autostart": "Không đổi được cài đặt khởi động cùng Windows."
+  },
+  "auth": {
+    "welcome": "Chào mừng đến với KamiAIO",
+    "login": "Email hoặc tên người dùng",
+    "loginPh": "ban@vidu.com hoặc tên của bạn",
+    "email": "Email",
+    "username": "Tên người dùng",
+    "usernamePh": "3–20 chữ cái, số, . hoặc _",
+    "password": "Mật khẩu",
+    "passwordPh": "Ít nhất 8 ký tự, có chữ và số",
+    "password2": "Nhập lại mật khẩu",
+    "pin": "Mã PIN",
+    "pinPh": "6 chữ số",
+    "pinHint": "Mã PIN 6 số dùng để mở khoá app mỗi ngày và bảo vệ khi mua. Đừng dùng 123456 hay sáu số giống nhau.",
+    "pinTitle": "Nhập mã PIN",
+    "pinFor": "Mở khoá cho {name}",
+    "pinChanged": "Đã đổi mã PIN.",
+    "newPin": "Mã PIN mới",
+    "forgotPin": "Quên PIN?",
+    "forgotPinHint": "Nhập mật khẩu tài khoản và chọn mã PIN 6 số mới.",
+    "signIn": "Đăng nhập",
+    "signOut": "Đăng xuất",
+    "createAccount": "Tạo tài khoản",
+    "registerTitle": "Tạo tài khoản",
+    "registered": "Đã tạo tài khoản. Chào mừng bạn!",
+    "haveAccount": "Đã có tài khoản?",
+    "noAccount": "Mới dùng KamiAIO?",
+    "delete": "Xoá",
+    "err": {
+      "required": "Ô này bắt buộc.",
+      "email": "Nhập email hợp lệ.",
+      "username": "Dùng 3–20 chữ cái, số, dấu chấm hoặc gạch dưới. Không bắt đầu hay kết thúc bằng . hoặc _.",
+      "password": "Dùng ít nhất 8 ký tự, có ít nhất một chữ cái và một chữ số.",
+      "passwordMatch": "Hai mật khẩu không giống nhau.",
+      "pin": "Mã PIN phải đúng 6 chữ số.",
+      "pinWeak": "Mã PIN quá dễ đoán. Tránh số lặp lại và dãy như 123456.",
+      "badLogin": "Sai email/tên người dùng hoặc mật khẩu.",
+      "badPassword": "Sai mật khẩu.",
+      "badPin": "Sai mã PIN. Còn {tries} lần thử.",
+      "pinLocked": "Nhập sai PIN quá nhiều lần. Thử lại sau {sec} giây.",
+      "emailTaken": "Email này đã có tài khoản.",
+      "usernameTaken": "Tên người dùng này đã có người dùng."
+    }
+  },
+  "setup": {
+    "title": "Chào bạn! Cùng cài đặt KamiAIO",
+    "intro": "KamiAIO chạy trên máy tính của bạn. Chọn ngôn ngữ và thư mục để KamiAIO lưu bài hát, lời và file âm thanh. Bạn có thể đổi cả hai sau trong Cài đặt.",
+    "language": "Ngôn ngữ",
+    "folder": "Thư mục dữ liệu",
+    "folderHint": "Mặc định: Documents/KamiAIO. Mỗi module có thư mục con riêng ở đây (ví dụ Karaoke). File bạn kéo vào BandLab lấy từ thư mục này.",
+    "start": "Bắt đầu",
+    "err": {
+      "folder": "Không dùng được thư mục này. Chọn thư mục bạn có quyền ghi."
+    },
+    "browse": "Chọn thư mục"
+  },
+  "offline": {
+    "title": "Bạn đang mất mạng",
+    "body": "KamiAIO cần internet để hoạt động. Kiểm tra Wi-Fi hoặc dây mạng. App sẽ tự chạy tiếp khi có mạng lại.",
+    "agentDown": "App KamiAIO trên máy này đang không chạy. Mở lại KamiAIO.exe rồi bấm Thử lại.",
+    "retry": "Thử lại"
+  },
+  "shell": {
+    "lock": "Khoá (hỏi mã PIN)",
+    "online": "Trực tuyến",
+    "offline": "Mất mạng",
+    "bandlab": "BandLab",
+    "bandlabHint": "Mở BandLab trong cửa sổ trình duyệt riêng, kết nối với KamiAIO"
+  },
+  "studio": {
+    "layout": "Bố cục",
+    "layoutHint": "Đặt KamiAIO và BandLab cạnh nhau (Ctrl+Alt+1…5)",
+    "layoutTitle": "Bố cục cửa sổ",
+    "layoutIntro": "Chọn cách KamiAIO và BandLab chia màn hình. KamiAIO tự di chuyển và đặt cửa sổ BandLab giúp bạn.",
+    "notOpen": "BandLab chưa mở. KamiAIO sẽ đặt nó ngay khi mở.",
+    "pending": "Đã đặt KamiAIO. BandLab sẽ theo khi mở.",
+    "auto": "Tự xếp cửa sổ khi BandLab mở",
+    "oneScreen": "Chỉ thấy một màn hình nên KamiAIO xếp cạnh nhau.",
+    "layoutFailed": "Không đọc được kích thước màn hình.",
+    "broken": "BandLab đã đổi giao diện trang. Đồng bộ và Gửi có thể không chạy cho tới khi KamiAIO được cập nhật.",
+    "kind": {
+      "bandlab_left": "BandLab trái, KamiAIO phải",
+      "bandlab_right": "KamiAIO trái, BandLab phải",
+      "bandlab_top": "BandLab trên, KamiAIO dưới",
+      "float": "BandLab toàn màn hình + thanh nổi",
+      "two_screens": "Hai màn hình",
+      "free": "Tự do (không dời cửa sổ)"
+    },
+    "desc": {
+      "bandlab_left": "BandLab chiếm hai phần ba màn hình bên trái, KamiAIO một phần ba bên phải.",
+      "bandlab_right": "KamiAIO một phần ba bên trái, BandLab bên phải.",
+      "bandlab_top": "BandLab ở trên, KamiAIO ở dưới.",
+      "float": "BandLab đầy màn hình. KamiAIO ẩn đi, còn một thanh nhỏ luôn nằm trên cùng có nút phát, câu karaoke và Gửi.",
+      "two_screens": "BandLab đầy một màn hình, KamiAIO ở màn hình kia.",
+      "free": "Cửa sổ nằm yên chỗ bạn đặt."
+    },
+    "barDrag": "Kéo để dời thanh",
+    "barPlay": "Phát / dừng BandLab",
+    "barSend": "Gửi",
+    "barRestore": "Hiện lại KamiAIO",
+    "barNoLine": "KamiAIO"
+  },
+  "dock": {
+    "title": "KamiAIO",
+    "now": "Đang hát",
+    "next": "Tiếp theo",
+    "files": "Gửi vào project này",
+    "send": "Gửi",
+    "open": "Mở KamiAIO",
+    "empty": "Mở một bài trong KamiAIO để gửi từ đây.",
+    "sending": "Đang gửi…",
+    "sent": "Đã thêm vào BandLab",
+    "failed": "Không gửi được file",
+    "sentToast": "Đã thêm {name} vào BandLab.",
+    "tracks": "{n} track"
+  },
+  "menu": {
+    "home": "Trang chủ",
+    "store": "Module",
+    "settings": "Cài đặt",
+    "section": {
+      "main": "Studio",
+      "tools": "Công cụ",
+      "settings": "Ứng dụng"
+    }
+  },
+  "home": {
+    "hello": "Chào {name}!",
+    "open": "Mở",
+    "manage": "Quản lý",
+    "locked": "Chưa sở hữu",
+    "disabled": "Đang tắt",
+    "moreTitle": "Thêm module",
+    "moreDesc": "Thêm công cụ mới cho KamiAIO từ kho module. Có thể bật, tắt, cập nhật hay gỡ module bất cứ lúc nào."
+  },
+  "store": {
+    "title": "Module",
+    "intro": "Mỗi module thêm một công cụ cho KamiAIO. Module miễn phí cài bằng một cú bấm. Module trả phí mua một lần, giữ mãi trong tài khoản.",
+    "empty": "Hiện chưa có module nào.",
+    "refresh": "Làm mới",
+    "free": "Miễn phí",
+    "paid": "Trả phí",
+    "owned": "Đã có",
+    "buy": "Mua · {price}",
+    "install": "Cài",
+    "installed": "Đã cài.",
+    "installedV": "Đã cài v{v}",
+    "update": "Cập nhật lên v{v}",
+    "enable": "Bật",
+    "disable": "Tắt",
+    "uninstall": "Gỡ",
+    "err": {
+      "badPackage": "Gói module bị hỏng. Thử lại sau."
+    }
+  },
+  "pay": {
+    "title": "Thanh toán chuyển khoản",
+    "intro": "Quét mã QR bằng app ngân hàng để mua {name} giá {price}. Nội dung chuyển khoản đã điền sẵn — đừng sửa.",
+    "bank": "Ngân hàng",
+    "account": "Số tài khoản",
+    "amount": "Số tiền",
+    "content": "Nội dung chuyển khoản",
+    "note": "Module tự mở trong vòng một phút sau khi ngân hàng xác nhận. Bạn có thể đóng cửa sổ này; giao dịch vẫn được ghi nhận.",
+    "waiting": "Đang chờ chuyển khoản…",
+    "done": "Đã nhận thanh toán. Cảm ơn bạn!",
+    "expired": "Mã thanh toán đã hết hạn. Đóng cửa sổ này và bấm Mua lại.",
+    "err": {
+      "disabled": "Hiện chưa thanh toán được.",
+      "free": "Module này miễn phí.",
+      "owned": "Bạn đã có module này.",
+      "tooMany": "Bạn có quá nhiều đơn chưa thanh toán. Hãy hoàn tất hoặc chờ chúng hết hạn."
+    }
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "saved": "Đã lưu.",
+    "languageTitle": "Ngôn ngữ",
+    "language": "Ngôn ngữ của app",
+    "languageHint": "Muốn thêm hoặc sửa bản dịch: mở thư mục lang, chép _reference_en.json thành file mới như vi.json, dịch phần giá trị rồi bấm Tải lại.",
+    "reloadLang": "Tải lại ngôn ngữ",
+    "reloaded": "Đã tải lại ngôn ngữ.",
+    "openFolder": "Mở thư mục",
+    "soundTitle": "Âm thanh",
+    "sfxVolume": "Tiếng nút bấm",
+    "testSound": "Thử",
+    "filesTitle": "File",
+    "dataDir": "Thư mục dữ liệu",
+    "ffmpeg": "Công cụ âm thanh (ffmpeg)",
+    "configHint": "Tuỳ chọn nâng cao (cổng, trình duyệt, chất lượng âm thanh, đường dẫn ffmpeg) nằm trong config.txt ở thư mục dữ liệu. Sửa xong hãy mở lại KamiAIO.",
+    "accountTitle": "Tài khoản",
+    "changePassword": "Đổi mật khẩu",
+    "oldPassword": "Mật khẩu hiện tại",
+    "newPassword": "Mật khẩu mới",
+    "changePin": "Đổi mã PIN",
+    "aboutTitle": "Giới thiệu",
+    "host": "Máy chủ",
+    "credits": "Hình giao diện: bộ FullAsset. Hiệu ứng âm thanh: bộ Sounds.",
+    "bandlabTitle": "BandLab",
+    "bandlabOn": "Đã kết nối: BandLab Studio đang mở.",
+    "bandlabOff": "Chưa kết nối.",
+    "bandlabOpen": "Mở BandLab",
+    "bandlabGuide": [
+      "KamiAIO mở BandLab trong một cửa sổ riêng của trình duyệt (Chrome, Edge hoặc Cốc Cốc) và kết nối với nó. Không cần cài thêm gì.",
+      "- Bấm Mở BandLab (hoặc BandLab ở trên cùng). Lần đầu, đăng nhập BandLab trong cửa sổ đó — KamiAIO sẽ nhớ.",
+      "- Mở một project trong Studio. Chấm chuyển xanh khi KamiAIO đã kết nối.",
+      "- Karaoke sẽ chạy theo đầu phát của BandLab, và Gửi vào BandLab đưa âm thanh thẳng vào project thành track mới.",
+      "- Hãy dùng cửa sổ đó cho BandLab. Cửa sổ trình duyệt thường của bạn không được kết nối."
+    ],
+    "bandlabApp": "Mở BandLab dạng cửa sổ app",
+    "bandlabAppHint": "BandLab mở trong cửa sổ riêng không có tab hay thanh địa chỉ, nằm gọn cạnh KamiAIO.",
+    "dockOn": "Hiện KamiAIO Dock trong BandLab",
+    "dockHint": "Một ô nhỏ trong BandLab Studio có câu karaoke và nút Gửi nhanh. Kéo tới đâu cũng được; nó nhớ chỗ.",
+    "displayTitle": "Giao diện & cửa sổ",
+    "scale": "Cỡ hiển thị",
+    "scaleHint": "Chữ và nút to hơn cho màn hình độ phân giải cao. Phím tắt: Ctrl+= và Ctrl+-.",
+    "tray": "Đóng cửa sổ thì KamiAIO thu xuống khay",
+    "trayHint": "KamiAIO vẫn chạy cạnh đồng hồ. Bấm chuột phải vào biểu tượng để thoát.",
+    "tourAgain": "Hướng dẫn nhanh",
+    "shortcuts": "Phím tắt",
+    "autostart": "Mở KamiAIO cùng Windows",
+    "autostartHint": "KamiAIO tự mở lặng lẽ dưới khay khi bạn đăng nhập Windows.",
+    "dataTitle": "Dung lượng & log",
+    "diskError": "Không đọc được dung lượng.",
+    "diskTotal": "File của bạn chiếm {size}",
+    "disk": {
+      "logs": "Log: {size}",
+      "browser": "Hồ sơ trình duyệt BandLab: {size}"
+    },
+    "cleanable": "File tạm: {size}",
+    "browserBusy": "Đóng BandLab để dọn luôn bộ nhớ đệm của trình duyệt.",
+    "cleanup": "Dọn file tạm",
+    "cleaned": "Đã dọn {n} thư mục, giải phóng {size}.",
+    "openLogs": "Mở thư mục log",
+    "logsHint": "Khi có lỗi, gửi các file này cho bộ phận hỗ trợ. Mật khẩu, mã PIN và khoá không bao giờ được ghi vào đó.",
+    "export": "Xuất cài đặt",
+    "import": "Nhập cài đặt",
+    "exportHint": "Chép cài đặt sang máy khác. Không gồm tài khoản, mã PIN và file của bạn.",
+    "exported": "Đã lưu cài đặt vào {name}.",
+    "imported": "Đã nhập {n} cài đặt.",
+    "err": {
+      "export": "Không lưu được file cài đặt.",
+      "importKind": "Đây không phải file cài đặt của KamiAIO."
+    }
+  },
+  "modules": {
+    "err": {
+      "needUpdate": "Module này cần bản KamiAIO mới hơn. Hãy cập nhật app.",
+      "loadFailed": "Module này không chạy được. Thử cập nhật hoặc cài lại."
+    }
+  },
+  "tools": {
+    "advice": {
+      "silent": "File này im lặng (hoặc gần như vậy). Kiểm tra lại xem chọn đúng file chưa.",
+      "veryLoud": "Rất to ({lufs} LUFS). Các nền tảng nghe nhạc sẽ giảm âm lượng nhiều và bài có thể nghe bị bẹp. Khoảng −14 là đủ.",
+      "loud": "To ({lufs} LUFS). Ổn cho nhạc club hay rap, nhưng nền tảng nghe nhạc sẽ giảm bớt một chút.",
+      "good": "Độ to chuẩn để phát hành ({lufs} LUFS — mục tiêu khoảng −14).",
+      "quiet": "Hơi nhỏ ({lufs} LUFS). \"Chuẩn hoá về −14 LUFS\" sẽ nâng lên mức phát hành.",
+      "veryQuiet": "Rất nhỏ ({lufs} LUFS). Hãy chuẩn hoá, hoặc tăng master trong BandLab trước khi xuất.",
+      "peak": "Đỉnh tới {peak} dBTP — trên −1 có thể rè sau khi chuyển MP3 / lên nền tảng. Chuẩn hoá sẽ giữ đỉnh an toàn ở −1 dBTP.",
+      "squashed": "Đoạn nhỏ và đoạn to chênh nhau rất ít: bài có thể nghe phẳng. Thử giảm limiter trên master."
+    },
+    "err": {
+      "badRequest": "Không hiểu yêu cầu công cụ này.",
+      "badPath": "File không có hoặc nằm ngoài thư mục của module.",
+      "badFormat": "Không hỗ trợ định dạng xuất này.",
+      "measure": "Không đo được độ to của file này.",
+      "tooShort": "File quá ngắn để phân tích (dưới 3 giây âm thanh).",
+      "noFont": "Thiếu font karaoke. Hãy cài lại KamiAIO."
+    }
+  },
+  "tray": {
+    "open": "Mở KamiAIO",
+    "quit": "Thoát KamiAIO",
+    "stillRunning": "KamiAIO vẫn đang chạy ở đây. Bấm chuột phải để Thoát."
+  },
+  "palette": {
+    "placeholder": "Gõ tên trang hoặc lệnh…",
+    "empty": "Không thấy gì khớp. Thử từ khác.",
+    "hint": "↑ ↓ để chọn · Enter để chạy · Esc để đóng",
+    "page": "Trang",
+    "action": "Lệnh",
+    "openBandlab": "Mở BandLab",
+    "layout": "Bố cục: {name}",
+    "zoomIn": "Phóng to mọi thứ",
+    "zoomOut": "Thu nhỏ mọi thứ",
+    "zoomReset": "Cỡ bình thường (100%)",
+    "shortcuts": "Phím tắt",
+    "tour": "Xem lại hướng dẫn nhanh",
+    "logs": "Mở thư mục log",
+    "lock": "Khoá KamiAIO"
+  },
+  "keys": {
+    "title": "Phím tắt",
+    "palette": "Tìm trang hoặc lệnh bất kỳ",
+    "menu": "Tới mục menu 1 … 9",
+    "settings": "Cài đặt",
+    "lock": "Khoá bằng mã PIN",
+    "zoom": "To hơn / nhỏ hơn",
+    "zoomReset": "Cỡ bình thường",
+    "layout": "Bố cục BandLab + KamiAIO",
+    "layoutFree": "Bố cục tự do (tự dời cửa sổ)",
+    "undo": "Hoàn tác / làm lại (bài Karaoke)",
+    "help": "Danh sách này",
+    "zoomNow": "Cỡ: {pct}%"
+  },
+  "tour": {
+    "skip": "Bỏ qua",
+    "back": "Lùi",
+    "next": "Tiếp",
+    "done": "Bắt đầu thôi!",
+    "step": "{n} / {total}",
+    "welcome": {
+      "title": "Chào mừng đến với KamiAIO!",
+      "body": "KamiAIO là hộp đồ nghề nằm cạnh BandLab. Hướng dẫn ngắn này chỉ bạn mọi thứ ở đâu, mất khoảng 30 giây."
+    },
+    "menu": {
+      "title": "Công cụ của bạn",
+      "body": "Mọi công cụ bạn có đều nằm ở menu này: Karaoke, Audio Tools, Lyrics Pad và nhiều nữa. Bấm vào để mở."
+    },
+    "bandlab": {
+      "title": "Mở BandLab",
+      "body": "Nút này mở BandLab trong trình duyệt của bạn. KamiAIO kết nối với nó, để công cụ chạy theo đầu phát và gửi file vào project."
+    },
+    "layout": {
+      "title": "Đặt cửa sổ cạnh nhau",
+      "body": "Chọn một bố cục, KamiAIO tự đặt BandLab và chính nó lên màn hình giúp bạn."
+    },
+    "store": {
+      "title": "Thêm công cụ",
+      "body": "Công cụ mới được thêm ở đây. Cài, bật hoặc tắt công cụ nào cũng được."
+    },
+    "keys": {
+      "title": "Mẹo: bấm Ctrl+K",
+      "body": "Ctrl+K tìm trang hoặc lệnh bất kỳ. F1 hiện mọi phím tắt. Bạn cũng có thể thả file âm thanh hay file lời vào cửa sổ. Xem lại hướng dẫn này trong Cài đặt."
+    }
+  },
+  "drop": {
+    "title": "Mở bằng…",
+    "ask": "Công cụ nào sẽ mở {n} file?",
+    "more": "…và {n} file nữa",
+    "some": "Mở được {n} / {total} file",
+    "none": "Không công cụ nào mở được các file này ({ext}).",
+    "failed": "Không mở được các file."
+  }
+}

@@ -166,9 +166,14 @@ func _on_request(what: String) -> void:
 	elif what == "palette":
 		open_palette()
 
+var booted := false
+
 func _after_shell() -> void:
 	if stage != "app":
 		return
+	if not booted:
+		booted = true
+		print("[boot] app ready in %d ms" % Time.get_ticks_msec())
 	var p := Desk.take_pending()
 	if p.size():
 		Drop.choose(p)

@@ -1,0 +1,98 @@
+{
+  "$lang": "Tiếng Việt",
+  "audioTools": {
+    "name": "Audio Tools",
+    "description": "Sửa nhanh file âm thanh: đổi giữa mp3 / wav / flac / ogg, cắt khoảng lặng hoặc cắt đầu đuôi, chuẩn độ to về −14 LUFS, đo độ to kèm lời khuyên dễ hiểu.",
+    "menu": "Audio Tools",
+    "title": "Audio Tools",
+    "guideBtn": "Hướng dẫn",
+    "openFolder": "Mở thư mục",
+    "files": "File",
+    "add": "Thêm file",
+    "added": "Đã thêm {n} file.",
+    "empty": "Chưa có file. Bấm \"Thêm file\" rồi chọn bài hát hoặc bản thu (wav, mp3, flac, ogg, aif, m4a hoặc video).",
+    "inputs": "File của bạn",
+    "outputs": "Đã làm ở đây",
+    "delete": "Xoá file",
+    "deleteTitle": "Xoá file này?",
+    "deleteBody": "\"{name}\" sẽ bị xoá khỏi thư mục Audio Tools.",
+    "tool": "Công cụ",
+    "op": "Việc cần làm",
+    "ops": {
+      "measure": "Đo độ to (LUFS, đỉnh)",
+      "loudnorm": "Chuẩn độ to",
+      "convert": "Đổi định dạng",
+      "trim": "Cắt đầu / đuôi"
+    },
+    "selected": "File: {name}",
+    "noneSelected": "Chọn một file bên trái.",
+    "run": "Chạy",
+    "done": "Đã lưu: {name}",
+    "listen": "Nghe",
+    "send": "Gửi vào BandLab",
+    "sent": "Đã thêm vào BandLab tại đầu phát.",
+    "showFolder": "Xem thư mục",
+    "measure": {
+      "intro": "Đo cả bài nghe to cỡ nào (LUFS), đỉnh cao nhất (True Peak) và độ chênh to nhỏ (LRA), rồi giải thích ý nghĩa.",
+      "lufs": "LUFS (độ to)",
+      "peak": "True Peak dBTP",
+      "lra": "LRA (độ chênh)"
+    },
+    "norm": {
+      "target": "Mục tiêu",
+      "t14": "−14 LUFS — Spotify, YouTube, BandLab (nên dùng)",
+      "t16": "−16 LUFS — Apple Music, podcast",
+      "t9": "−9 LUFS — to (club, rap)",
+      "t23": "−23 LUFS — TV / phát sóng",
+      "intro": "Đưa bài về đúng độ to mục tiêu mà không đổi bản mix (cả file to lên hoặc nhỏ xuống) và giữ đỉnh dưới −1 dBTP. File mới được lưu riêng; bản gốc giữ nguyên.",
+      "result": "Trước {before} LUFS, giờ khoảng {after} LUFS."
+    },
+    "convert": {
+      "format": "Định dạng mới",
+      "wav": "WAV — chất lượng tốt nhất, file lớn",
+      "mp3": "MP3 — nhỏ, phát được ở mọi nơi",
+      "flac": "FLAC — chất lượng tốt nhất, nhỏ hơn WAV",
+      "ogg": "OGG — nhỏ, hợp cho game"
+    },
+    "trim": {
+      "silence": "Bỏ khoảng lặng ở đầu và cuối",
+      "start": "Bắt đầu từ",
+      "end": "Kết thúc ở",
+      "timePh": "0:05 hoặc 5",
+      "endPh": "trống = tới hết bài"
+    },
+    "err": {
+      "noFfmpeg": "Thiếu công cụ âm thanh (ffmpeg) nên không chạy được. Cài lại KamiAIO để có lại.",
+      "time": "Ghi thời gian kiểu 1:23 hoặc 83.5.",
+      "order": "Điểm kết thúc phải sau điểm bắt đầu.",
+      "nothing": "Đặt thời gian bắt đầu hoặc kết thúc, hoặc tick \"Bỏ khoảng lặng\".",
+      "sameFormat": "File đã ở định dạng đó rồi.",
+      "play": "Không phát được file này ở đây (chỉ wav, mp3, ogg).",
+      "noBandlab": "Mở BandLab Studio trước (nút ở trên cùng) rồi gửi lại.",
+      "send": "BandLab không nhận file."
+    },
+    "guide": {
+      "title": "Hướng dẫn Audio Tools",
+      "body": [
+        "# 1. Thêm file",
+        "- \"Thêm file\" chép bài hát hoặc bản thu vào thư mục Audio Tools (bản gốc không bị đổi). Có thể chọn cả video: KamiAIO lấy phần tiếng.",
+        "- Bấm vào một file trong danh sách để chọn. Kết quả hiện ở mục \"Đã làm ở đây\".",
+        "",
+        "# 2. Đo độ to",
+        "- LUFS là độ to mà tai cảm nhận. Các app nghe nhạc phát mọi bài ở khoảng −14 LUFS, nên bài to hơn sẽ bị giảm xuống.",
+        "- True Peak là điểm cao nhất. Giữ dưới −1 dBTP để không bị rè sau khi chuyển MP3.",
+        "- Bạn sẽ có lời giải thích ngắn về các con số.",
+        "",
+        "# 3. Chuẩn độ to",
+        "- Chọn mục tiêu (−14 hợp với hầu hết nhạc) rồi Chạy. Cả bài to lên hoặc nhỏ xuống; bản mix không đổi.",
+        "",
+        "# 4. Đổi định dạng và cắt",
+        "- Đổi định dạng tạo một bản sao ở định dạng khác (mp3, wav, flac, ogg).",
+        "- Cắt bỏ khoảng lặng hai đầu, hoặc chỉ giữ đoạn giữa hai mốc (ví dụ 0:05 tới 2:30).",
+        "",
+        "# 5. Đưa về BandLab",
+        "- \"Gửi vào BandLab\" thêm file mới thành một track tại đầu phát. Kết quả gần đây cũng hiện trong KamiAIO Dock bên trong BandLab."
+      ]
+    }
+  }
+}

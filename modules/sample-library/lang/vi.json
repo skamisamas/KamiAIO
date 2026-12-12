@@ -1,0 +1,54 @@
+{
+  "$lang": "Tiếng Việt",
+  "samples": {
+    "name": "Sample Library",
+    "description": "Giữ sample và loop của bạn ở một chỗ: gắn thẻ, tìm, nghe thử, tìm BPM và tông, rồi thả vào BandLab ngay tại đầu phát.",
+    "menu": "Sample",
+    "title": "Sample Library",
+    "guideBtn": "Hướng dẫn",
+    "openFolder": "Mở thư mục",
+    "add": "Thêm sample",
+    "adding": "Đang thêm {n} / {total}…",
+    "added": "Đã thêm {n} sample ({bad} file không thêm được).",
+    "searchPh": "Tìm tên, thẻ, tông hoặc BPM…",
+    "count": "{n} / {total} sample",
+    "empty": "Thư viện đang trống. Bấm \"Thêm sample\" rồi chọn file wav, mp3, ogg, flac, aif hoặc m4a.",
+    "noMatch": "Không có gì khớp. Thử từ khác hoặc bỏ chọn thẻ.",
+    "noTags": "chưa có thẻ",
+    "preview": "Nghe",
+    "send": "Gửi",
+    "sendHint": "Thêm sample này thành track mới trong BandLab tại đầu phát.",
+    "sent": "Đã thêm \"{name}\" vào BandLab.",
+    "editTags": "Sửa thẻ",
+    "tagsLabel": "Thẻ (cách nhau bằng dấu phẩy)",
+    "tagsPh": "trống, kick, 808, tối",
+    "analyze": "Tìm BPM và tông",
+    "analyzing": "Đang nghe {name}…",
+    "delete": "Xoá",
+    "deleteTitle": "Xoá sample này?",
+    "deleteBody": "\"{name}\" sẽ bị xoá khỏi thư mục thư viện. Track đã có trong BandLab vẫn giữ nguyên.",
+    "err": {
+      "play": "Không phát được file này ở đây.",
+      "noFfmpeg": "Thiếu công cụ âm thanh (ffmpeg). Cài lại KamiAIO để có lại.",
+      "noBandlab": "Mở BandLab Studio trước (nút ở trên cùng) rồi gửi lại.",
+      "send": "BandLab không nhận file."
+    },
+    "guide": {
+      "title": "Hướng dẫn Sample Library",
+      "body": [
+        "# 1. Thêm sample",
+        "- \"Thêm sample\" chép file bạn chọn vào thư mục thư viện (bản gốc không bị động tới).",
+        "- wav, mp3 và ogg được chép nguyên; flac, aif và m4a được đổi sang wav để nghe được.",
+        "",
+        "# 2. Tìm lại",
+        "- Gắn thẻ cho từng sample (nút bút chì), ví dụ \"trống, kick, 808\".",
+        "- Gõ vào ô tìm: tên, thẻ, tông (\"A minor\") hoặc BPM (\"128\"). Bấm một thẻ để chỉ hiện thẻ đó.",
+        "- Nút tia sét tìm BPM và tông của sample.",
+        "",
+        "# 3. Dùng trong BandLab",
+        "- Mở BandLab Studio, đặt đầu phát ở chỗ muốn thêm sample, rồi bấm \"Gửi\". Sample thành track mới ở đúng chỗ đó.",
+        "- 6 sample đầu của lần tìm hiện tại cũng hiện trong KamiAIO Dock bên trong BandLab, sẵn để gửi."
+      ]
+    }
+  }
+}

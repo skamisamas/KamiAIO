@@ -1,0 +1,54 @@
+{
+  "$lang": "Tiếng Việt",
+  "refAb": {
+    "name": "Reference A/B",
+    "description": "So bản mix của bạn với một bài bạn thích. Hai bài phát cùng lúc ở cùng vị trí và bài to hơn được giảm bớt, nên khi chuyển A/B bạn nghe được khác biệt thật.",
+    "menu": "Reference A/B",
+    "title": "Reference A/B",
+    "guideBtn": "Hướng dẫn",
+    "slot": {
+      "titleA": "Bản mix của bạn",
+      "titleB": "Bài tham khảo",
+      "emptyA": "Xuất bài từ BandLab (mix down ra wav hoặc mp3) rồi chọn nó ở đây.",
+      "emptyB": "Chọn một bài hoàn chỉnh có âm thanh bạn thích, cùng thể loại.",
+      "pick": "Chọn file",
+      "loading": "Đang tải và đo…",
+      "notMeasured": "chưa đo"
+    },
+    "play": "Phát",
+    "pause": "Tạm dừng",
+    "listeningA": "Đang nghe A (bản mix của bạn)",
+    "listeningB": "Đang nghe B (bài tham khảo)",
+    "match": "Cân độ to (giảm bài to hơn)",
+    "keys": "Phím: A / B để chọn, S hoặc Tab để đổi, Space để phát / dừng.",
+    "diff": {
+      "unknown": "Chọn cả hai bài để so độ to.",
+      "same": "Hai bài to gần như nhau.",
+      "bLouder": "Bài tham khảo to hơn bản mix của bạn {lu} LU.",
+      "aLouder": "Bản mix của bạn to hơn bài tham khảo {lu} LU.",
+      "matched": "Bài đó được giảm {db} dB trong lúc so."
+    },
+    "err": {
+      "load": "Không mở được file đó."
+    },
+    "guide": {
+      "title": "Hướng dẫn Reference A/B",
+      "body": [
+        "# 1. Chọn hai bài",
+        "- A = bản mix của bạn. Xuất từ BandLab (wav hoặc mp3) rồi chọn nó.",
+        "- B = bài tham khảo: một bài hoàn chỉnh bạn muốn bài mình nghe giống vậy.",
+        "- KamiAIO đo độ to của từng bài (LUFS).",
+        "",
+        "# 2. So cho công bằng",
+        "- Tai người luôn thấy bài to hơn là \"hay hơn\". Bật \"Cân độ to\" thì bài to hơn được giảm để hai bài to bằng nhau.",
+        "- Bấm Phát, rồi đổi bằng nút A và B (hoặc phím A, B, S, Tab). Cả hai vẫn chạy ở cùng vị trí.",
+        "",
+        "# 3. Nên nghe gì",
+        "- Bass và kick: thừa hay thiếu tiếng trầm?",
+        "- Giọng hát: to hơn hay nhỏ hơn nhạc so với bài tham khảo?",
+        "- Độ sáng và độ rộng: bài của bạn có bị đục hay hẹp khi đặt cạnh không?",
+        "- Nếu bản mix nhỏ hơn nhiều khi chưa cân, cuối cùng hãy thử Audio Tools → Chuẩn độ to."
+      ]
+    }
+  }
+}

@@ -7,6 +7,14 @@ static func render(root: Control, on_done: Callable) -> void:
 	var info: Dictionary = await Api.get_json("/api/setup")
 	var langs: Dictionary = await Api.get_json("/api/lang")
 	var state := {lang = str(info.get("lang", "en")), folder = str(info.get("dataDir", ""))}
+	# Lần đầu: mặc định theo ngôn ngữ của hệ điều hành nếu có bản dịch.
+	var os_lang := OS.get_locale_language().to_lower()
+	if info.get("firstRun", false) and os_lang != state.lang:
+		for l in langs.get("list", []):
+			if str(l.code) == os_lang:
+				state.lang = os_lang
+				await Session.load_lang(os_lang)
+				break
 	_draw(root, on_done, state, langs)
 
 static func _draw(root: Control, on_done: Callable, state: Dictionary, langs: Dictionary) -> void:

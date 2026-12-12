@@ -24,7 +24,9 @@ static var font: FontFile
 static func get_font() -> FontFile:
 	if font == null:
 		font = load(UI + "font/boldpixels.ttf")
-		font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		# Font gốc 16 px/em. Cỡ 12–14 (không chia hết) mà tắt khử răng cưa thì mất cột điểm ảnh:
+		# "c" thành "o", dấu tiếng Việt dính nhau. Khử răng cưa xám giữ nét ở 16/32 và rõ chữ ở cỡ nhỏ.
+		font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 		font.hinting = TextServer.HINTING_NONE
 		font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 		var sys := SystemFont.new()

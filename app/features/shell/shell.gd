@@ -192,12 +192,18 @@ static func render(root: Control, extras: Array = []) -> Callable:
 		if root.get_viewport().size_changed.is_connected(set_compact):
 			root.get_viewport().size_changed.disconnect(set_compact)
 
+static var _icons := {}
+
+## Icon menu phóng ×2 (giữ cache: menu vẽ lại mỗi lần đổi trang / ngôn ngữ / bề rộng).
 static func _icon_tex(name: String) -> Texture2D:
+	if _icons.has(name):
+		return _icons[name]
 	var img := Ui.icon_texture(name).get_image()
 	if img.is_compressed():
 		img.decompress()
 	img.resize(img.get_width() * 2, img.get_height() * 2, Image.INTERPOLATE_NEAREST)
-	return ImageTexture.create_from_image(img)
+	_icons[name] = ImageTexture.create_from_image(img)
+	return _icons[name]
 
 ## Trang chủ: lời chào, thông báo của chủ, thẻ cho từng module.
 static func _render_home(page: Control) -> void:

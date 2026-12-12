@@ -1,0 +1,73 @@
+{
+  "$lang": "Tiếng Việt",
+  "tempoKey": {
+    "name": "Tempo & Key",
+    "description": "Gõ để đo tempo, tìm BPM và tông của file nhạc bất kỳ, và chạy máy đếm nhịp khớp với đầu phát của BandLab.",
+    "menu": "Tempo & Key",
+    "title": "Tempo & Key",
+    "guideBtn": "Hướng dẫn",
+    "bpm": "BPM",
+    "tap": {
+      "title": "Gõ tempo",
+      "tap": "GÕ",
+      "hint": "Bấm GÕ (hoặc phím T) theo từng phách.",
+      "count": "{n} lần gõ — gõ thêm để số ổn định hơn",
+      "use": "Dùng cho máy đếm nhịp",
+      "half": "÷2",
+      "double": "×2",
+      "reset": "Làm lại"
+    },
+    "metro": {
+      "title": "Máy đếm nhịp",
+      "bpm": "Tempo (BPM)",
+      "bar": "Số phách mỗi ô nhịp",
+      "bar2": "2 (hành khúc)",
+      "bar3": "3 (valse)",
+      "bar4": "4 (hầu hết bài)",
+      "bar6": "6 (6/8)",
+      "follow": "Theo đầu phát (BandLab hoặc trình phát trong app)",
+      "sourceBpm": "Dùng tempo của BandLab khi có",
+      "sound": "Tiếng gõ",
+      "start": "Bắt đầu",
+      "stop": "Dừng",
+      "following": "Đang gõ theo {src} ở {bpm} BPM.",
+      "running": "Đang tự chạy ở {bpm} BPM.",
+      "waiting": "Đang chờ: bấm phát trong BandLab, hoặc bấm Bắt đầu.",
+      "stopped": "Đã dừng."
+    },
+    "analyze": {
+      "title": "BPM & tông của file",
+      "intro": "Chọn một bài hoặc loop (mp3, wav, flac, ogg, m4a). KamiAIO nghe 2,5 phút đầu ngay trên máy bạn và đoán tempo cùng tông.",
+      "pick": "Chọn file",
+      "working": "Đang nghe \"{name}\"…",
+      "sure": "chắc chắn",
+      "guess": "ước lượng",
+      "relative": "Cùng các nốt với {key} (giọng song song).",
+      "useBpm": "Dùng BPM này",
+      "recent": "File gần đây"
+    },
+    "err": {
+      "noFfmpeg": "Thiếu công cụ âm thanh (ffmpeg). Cài lại KamiAIO để có lại.",
+      "copy": "Không đọc được file đó."
+    },
+    "guide": {
+      "title": "Hướng dẫn Tempo & Key",
+      "body": [
+        "# 1. Gõ tempo",
+        "- Bấm GÕ, hoặc phím T, theo từng phách bạn nghe. Sau vài lần gõ sẽ thấy BPM.",
+        "- Nếu số gấp đôi hoặc bằng nửa cảm nhận của bạn, dùng ×2 hoặc ÷2.",
+        "- \"Dùng cho máy đếm nhịp\" chuyển số đó sang máy đếm nhịp.",
+        "",
+        "# 2. BPM và tông của file",
+        "- \"Chọn file\" rồi chờ vài giây. Bạn có tempo và tông, kèm cho biết chắc chắn hay chỉ ước lượng.",
+        "- Bài có nhịp trống đều cho tempo chính xác nhất. Bài đổi tông thì ra tông chính.",
+        "- Giọng song song dùng cùng các nốt (A minor và C major), nên cả hai đều hợp.",
+        "",
+        "# 3. Máy đếm nhịp với BandLab",
+        "- Bật \"Theo đầu phát\" thì máy đếm nhịp gõ khi BandLab (hoặc trình phát trong app) đang phát và giữ đúng phách khi bạn nhảy vị trí.",
+        "- \"Dùng tempo của BandLab\" lấy tempo của project từ BandLab; tắt đi để gõ theo tempo riêng.",
+        "- Bấm Bắt đầu để chạy riêng, không cần BandLab."
+      ]
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$lang": "Tiếng Việt",
+  "projectNotes": {
+    "name": "Project Notes",
+    "description": "Ghi chú và danh sách việc cần làm cho từng project BandLab. Mở một project trong BandLab là ghi chú của nó tự hiện. Mọi thứ nằm trên máy bạn.",
+    "menu": "Project Notes",
+    "title": "Project Notes",
+    "guideBtn": "Hướng dẫn",
+    "openFolder": "Mở thư mục",
+    "general": "Ghi chú chung",
+    "noProject": "Hiện chưa mở project BandLab nào, đây là ghi chú chung. Mở một project trong BandLab thì ghi chú riêng của nó sẽ hiện ở đây.",
+    "openBandlab": "Mở BandLab",
+    "current": "Đang mở trong BandLab:",
+    "toCurrent": "Về project đang mở",
+    "saved": "Đã lưu",
+    "saving": "Đang lưu…",
+    "placeholder": "Ý tưởng, lời cần sửa, ghi chú mix, ai chơi phần nào…",
+    "todos": "Việc cần làm",
+    "todo": "Việc cần làm",
+    "todoCount": "Xong {done}/{total}",
+    "noTodos": "Chưa có việc gì. Thêm việc ở bên dưới.",
+    "addPh": "Việc mới, ví dụ \"Thu lại giọng điệp khúc\"",
+    "add": "Thêm",
+    "deleteTodo": "Xoá việc",
+    "others": "Project khác",
+    "open": "Mở",
+    "delete": "Xoá ghi chú",
+    "deleteTitle": "Xoá ghi chú này?",
+    "deleteBody": "Ghi chú và việc cần làm của \"{name}\" sẽ bị xoá khỏi máy. Project BandLab không bị ảnh hưởng.",
+    "guide": {
+      "title": "Hướng dẫn Project Notes",
+      "body": [
+        "# 1. Ghi chú theo project",
+        "- Mở một project trong BandLab Studio (KamiAIO mở BandLab giúp bạn). Project Notes biết project nào đang mở và hiện ghi chú của nó.",
+        "- Chuyển sang project khác trong BandLab thì trang cũng chuyển theo.",
+        "- Khi không mở project nào, bạn viết vào \"Ghi chú chung\".",
+        "",
+        "# 2. Ghi chú và việc cần làm",
+        "- Gõ gì cũng được vào ô ghi chú: tự lưu.",
+        "- Thêm việc, tick khi xong. Việc đã xong chuyển xuống dưới.",
+        "",
+        "# 3. Dữ liệu của bạn",
+        "- Ghi chú chỉ lưu trên máy bạn (\"Mở thư mục\"), mỗi project một file. Không có gì được gửi lên BandLab."
+      ]
+    }
+  }
+}
