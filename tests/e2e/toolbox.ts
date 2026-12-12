@@ -13,7 +13,7 @@ function fixtures(dir: string) {
   // bản mix: tiếng gõ 120 BPM + nốt A, nhỏ (~ -24 LUFS), stereo
   ff(['-f', 'lavfi', '-i', 'sine=f=220:d=10,volume=0.08', '-f', 'lavfi', '-i', "aevalsrc='if(lt(mod(t,0.5),0.03),sin(2*PI*1500*t),0)*0.6':d=10", '-filter_complex', '[0][1]amix=inputs=2,aformat=channel_layouts=stereo', '-ar', '44100', join(dir, 'mix.wav')]);
   // tham chiếu: to hơn (~ -12 LUFS)
-  ff(['-f', 'lavfi', '-i', 'sine=f=330:d=10,volume=0.6', '-ac', '2', '-b:a', '128k', join(dir, 'ref.mp3')]);
+  ff(['-f', 'lavfi', '-i', 'sine=f=330:d=10,volume=6', '-ac', '2', '-b:a', '128k', join(dir, 'ref.mp3')]);
   // loop trống 120 BPM 8 giây, 1 giây lặng ở đầu (cho cắt khoảng lặng)
   ff(['-f', 'lavfi', '-i', "aevalsrc='if(gt(t,1)*lt(mod(t-1,0.5),0.04),sin(2*PI*90*t)*exp(-30*mod(t-1,0.5)),0)':d=9", '-ar', '44100', join(dir, 'loop.wav')]);
   ff(['-f', 'lavfi', '-i', 'sine=f=60:d=1,afade=t=out:d=1', join(dir, 'kick.flac')]);

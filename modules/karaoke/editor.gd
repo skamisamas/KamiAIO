@@ -677,7 +677,7 @@ func _draw_display() -> void:
 		ui.flow([
 			ui.button({label = "karaoke.display.pinned", icon = "pin", name = "karaoke_pin", on_click = func() -> void: Popout.open(sdk, folder, song, "pinned", popout_script)}),
 			ui.button({label = "karaoke.display.window", icon = "video", variant = "white", on_click = func() -> void: Popout.open(sdk, folder, song, "window", popout_script)}),
-			ui.button({label = "karaoke.display.stream", icon = "window", variant = "white", name = "karaoke_stream", on_click = func() -> void: Popout.open(sdk, folder, song, "stream", popout_script)}),
+			ui.button({label = "karaoke.display.stream", icon = "window", variant = "white", name = "karaoke_stream_btn", on_click = func() -> void: Popout.open(sdk, folder, song, "stream", popout_script)}),
 			ui.button({icon = "cross", variant = "white", size = "sm", title = "karaoke.display.closePinned", on_click = func() -> void:
 				for k in ["pinned", "window", "stream"]:
 					Popout.shut(k)}),

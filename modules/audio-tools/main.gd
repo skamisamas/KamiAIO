@@ -215,9 +215,9 @@ func _home(page: Control) -> Variant:
 		_remember(out)
 		selected = out
 		ref.draw_list.call()
-		result.add_child(ui.text("audioTools.done", {name = out.get_file()}, "BadgeOk"))
+		result.add_child(ui.flow([ui.text("audioTools.done", {name = out.get_file()}, "BadgeOk")]))
 		if op == "loudnorm" and r.result.get("before") != null:
-			result.add_child(ui.text("audioTools.norm.result", {before = "%.1f" % float(r.result.before), after = str(r.result.target)}, "Small"))
+			result.add_child(ui.text("audioTools.norm.result", {before = "%.1f" % float(r.result.before), after = "%d" % int(r.result.target)}, "Small"))
 		result.add_child(ui.flow([
 			ui.button({label = "audioTools.listen", icon = "play", variant = "white", size = "sm", name = "tools_listen", on_click = func() -> void:
 				if player.playing:

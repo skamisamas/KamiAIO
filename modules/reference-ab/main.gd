@@ -88,7 +88,7 @@ func _home(page: Control) -> Variant:
 	for which in ["a", "b"]:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 8)
-		var card: Control = ui.card([ui.raw(which.to_upper(), "H2"), ui.text("refAb.slot.titleA" if which == "a" else "refAb.slot.titleB", {}, "H3")], [box], "wood" if which == "a" else "blue")
+		var card: Control = ui.card([ui.raw(which.to_upper(), "H2"), ui.text("refAb.slot.titleA" if which == "a" else "refAb.slot.titleB", {}, "H3")], [box], "wood")
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slots.add_child(card)
 		ref.draw_slot.call(which, box)
@@ -114,7 +114,7 @@ func _home(page: Control) -> Variant:
 		if PLAYABLE.has(ext):
 			ok = await sdk.files.import_file(src, rel, func(f: float) -> void: bar.set_value(f * 0.5))
 		elif sdk.tools.has_ffmpeg():
-			var tmp := "Tracks/.in-%s.%s" % [which, ext]
+			var tmp := "Tracks/in-%s.%s" % [which, ext]
 			if await sdk.files.import_file(src, tmp, func(f: float) -> void: bar.set_value(f * 0.3)):
 				var r: Dictionary = await sdk.tools.audio("convert", {input = tmp, output = rel}, func(f: float) -> void: bar.set_value(0.3 + f * 0.2))
 				ok = r.ok
@@ -137,6 +137,10 @@ func _home(page: Control) -> Variant:
 
 	# trình phát
 	var play_btn: Button = ui.button({label = "refAb.play", icon = "play", size = "lg", name = "ab_play", on_click = func() -> void: deck.toggle()})
+	var play_tex := play_btn.icon
+	var tmp: Button = ui.button({icon = "pause", size = "lg"})
+	var pause_tex := tmp.icon
+	tmp.free()
 	var a_btn: Button = ui.button({raw = "A", size = "lg", name = "ab_a", on_click = func() -> void: deck.select("a")})
 	var b_btn: Button = ui.button({raw = "B", size = "lg", name = "ab_b", on_click = func() -> void: deck.select("b")})
 	for b: Button in [a_btn, b_btn]:
@@ -153,6 +157,7 @@ func _home(page: Control) -> Variant:
 	var length_label: Label = ui.raw("0:00", "SmallMuted")
 	ref.draw_player = func() -> void:
 		play_btn.text = sdk.t("refAb.pause" if deck.playing else "refAb.play")
+		play_btn.icon = pause_tex if deck.playing else play_tex
 		a_btn.theme_type_variation = "BtnRed_lg" if deck.active == "a" else "BtnWhite_lg"
 		b_btn.theme_type_variation = "BtnRed_lg" if deck.active == "b" else "BtnWhite_lg"
 		listening.text = sdk.t("refAb.listeningA" if deck.active == "a" else "refAb.listeningB")

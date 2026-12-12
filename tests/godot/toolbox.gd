@@ -186,7 +186,7 @@ func karaoke() -> void:
 	check(FileAccess.file_exists(mp4), "karaoke MP4 exported")
 	await shot("39-karaoke-media")
 	await click("ktab_display")
-	await click("karaoke_stream")
+	await click("karaoke_stream_btn")
 	var w := await wait_for("karaoke_stream") as Window
 	check(w != null, "stream window open")
 	if w:

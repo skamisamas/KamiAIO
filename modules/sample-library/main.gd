@@ -188,11 +188,11 @@ func _add() -> void:
 			ok = await sdk.files.import_file(src, Lib.DIR + "/" + name)
 		elif sdk.tools.has_ffmpeg():
 			# flac / aif / m4a → wav (app chỉ phát được wav / mp3 / ogg)
-			var tmp := ".import/" + str(Time.get_ticks_msec()) + "." + ext
+			var tmp := "tmp/" + str(Time.get_ticks_msec()) + "." + ext
 			if await sdk.files.import_file(src, tmp):
 				var r: Dictionary = await sdk.tools.audio("convert", {input = tmp, output = Lib.DIR + "/" + name})
 				ok = r.ok
-			sdk.files.remove(".import")
+			sdk.files.remove("tmp")
 		if ok:
 			added += 1
 			idx.items[name] = {tags = [], bpm = null, key = "", added = Time.get_unix_time_from_system() + i * 0.001}

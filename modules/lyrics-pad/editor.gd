@@ -119,18 +119,23 @@ func _line(l: Dictionary) -> Control:
 	segs.add_theme_constant_override("h_separation", 0)
 	segs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var text: String = l.text
-	var cuts: Array = [0]
 	var names := {}
 	for c in l.chords:
-		cuts.append(int(c.at))
-		names[int(c.at)] = str(c.name)
-	cuts.append(text.length())
+		var at: int = clampi(int(c.at), 0, text.length())
+		names[at] = str(names.get(at, "") + " " + str(c.name)).strip_edges()
+	# One segment per distinct cut point: a chord at 0 must not add an empty duplicate.
+	var cuts: Array = names.keys()
+	if not cuts.has(0):
+		cuts.append(0)
+	if not cuts.has(text.length()):
+		cuts.append(text.length())
+	cuts.sort()
 	var has_chords: bool = l.chords.size() > 0
-	for i in cuts.size() - 1:
+	for i in cuts.size():
 		var a: int = cuts[i]
-		var b: int = cuts[i + 1]
-		if b <= a and not names.has(a):
-			continue
+		var b: int = cuts[i + 1] if i + 1 < cuts.size() else a
+		if b == a and not (names.has(a) and i == cuts.size() - 1):
+			continue  # the end point only gets a segment when a chord sits there
 		var seg := VBoxContainer.new()
 		seg.add_theme_constant_override("separation", 0)
 		if has_chords:

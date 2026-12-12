@@ -64,7 +64,8 @@ func setup(s) -> PanelContainer:
 	box.add_child(extra)
 	add_child(box)
 	var fit := func() -> void:
-		box.vertical = get_viewport_rect().size.x < 1000
+		if is_inside_tree():
+			box.vertical = get_viewport_rect().size.x < 1000
 	tree_entered.connect(func() -> void:
 		get_viewport().size_changed.connect(fit)
 		fit.call())
