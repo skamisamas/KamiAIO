@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 — Toolbox (2026-12-12)
+- Six new modules in the Store: Audio Tools, Tempo & Key, Sample Library, Lyrics Pad, Reference A/B, Project Notes (free by default; the price comes from the server).
+- Audio Tools: convert mp3 / wav / flac / ogg, trim silence or cut start and end, normalize to −14 LUFS, measure LUFS / True Peak with plain-language advice.
+- Tempo & Key: tap tempo, BPM and key of any file, a metronome that clicks in time with BandLab's playhead.
+- Sample Library: tags, search, preview, BPM / key detection, Send to BandLab at the playhead; your search shows in the KamiAIO Dock.
+- Lyrics Pad: sections, chords above the words, syllables per line, transpose, one-click send to Karaoke.
+- Reference A/B: your mix vs a reference, loudness-matched, instant A/B switching.
+- Project Notes: notes and to-dos that follow the BandLab project you have open.
+- Karaoke: simple vocal removal (limited quality, clearly labelled), MP4 karaoke video export with the pixel font, green-screen Stream window for OBS.
+
 ## 0.4.0 — Studio Link (2026-12-11)
 - BandLab opens as its own app window (no tabs or address bar). You can turn this off in Settings.
 - Layout menu: BandLab left / right / top next to KamiAIO, BandLab full screen with a small floating bar, or two screens. Shortcuts Ctrl+Alt+1…5 (Ctrl+Alt+0 = free). KamiAIO remembers your layout and arranges the windows when BandLab opens.

@@ -1,7 +1,7 @@
 // E2E app KamiAIO (Godot): chạy agent thử (host chạy kèm, thư mục tạm) + app Godot từ mã nguồn dưới xvfb,
 // kịch bản tests/godot/e2e.gd tự bấm qua các màn và chụp ảnh vào tests/e2e/out/.
 // Chạy: bun tests/e2e/run.ts   (cần godot 4.8 trong PATH hoặc $GODOT, và xvfb-run)
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startAgent } from '../../agent/index.ts';
@@ -20,6 +20,10 @@ export interface RunOptions {
   /** việc chạy song song với app (vd. nối Playwright vào trình duyệt agent mở); trả danh sách lỗi */
   during?: (ctx: { home: string; agentUrl: string; done: () => boolean }) => Promise<string[]>;
   timeoutSec?: number;
+  /** cài sẵn mọi module trong modules/ (kể cả module chỉ có trên kho), không chỉ Karaoke */
+  allModules?: boolean;
+  /** tạo thêm file thử trong thư mục fixtures */
+  fixtures?: (dir: string) => void;
 }
 
 export async function runApp(opts: RunOptions = {}): Promise<boolean> {
@@ -31,7 +35,9 @@ export async function runApp(opts: RunOptions = {}): Promise<boolean> {
   const install = join(tmp, 'install');
   mkdirSync(join(install, 'modules'), { recursive: true });
   cpSync(join(ROOT, 'lang'), join(install, 'lang'), { recursive: true });
-  cpSync(join(ROOT, 'modules', 'karaoke'), join(install, 'modules', 'karaoke'), { recursive: true });
+  for (const id of opts.allModules ? readdirSync(join(ROOT, 'modules')).filter((d) => existsSync(join(ROOT, 'modules', d, 'manifest.json'))) : ['karaoke']) {
+    cpSync(join(ROOT, 'modules', id), join(install, 'modules', id), { recursive: true });
+  }
   if (existsSync(join(ROOT, 'dist', 'KamiAIO', 'packages'))) cpSync(join(ROOT, 'dist', 'KamiAIO', 'packages'), join(install, 'packages'), { recursive: true });
   opts.prepare?.(home);
   // tệp thử cho karaoke: lời LRC + video 8 giây (hình thử + tiếng 440 Hz)
@@ -43,6 +49,7 @@ export async function runApp(opts: RunOptions = {}): Promise<boolean> {
   );
   const ff = Bun.spawnSync(['ffmpeg', '-hide_banner', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '8', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-c:a', 'aac', join(fixtures, 'demo.mp4')]);
   if (ff.exitCode !== 0) console.warn('ffmpeg could not make the test video; karaoke video steps will fail');
+  opts.fixtures?.(fixtures);
   const cfg: AgentConfig = {
     homeDir: home, configFile: join(home, 'config.txt'), dataDir: home, installDir: install, port: 0,
     hostUrl: 'embedded', lang: 'en', browser: 'default', ffmpegPath: 'ffmpeg', audioSampleRate: 44100, mp3Bitrate: '128k',
