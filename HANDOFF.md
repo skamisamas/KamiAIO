@@ -9,7 +9,7 @@
   thanh nổi, ảnh `2*`), `toolbox.ts` (6 module mới + karaoke nâng cấp, ảnh `3*`–`4*`, có lượt 455 px),
   `comfort.ts` (tour, Ctrl+K, phím tắt, kéo thả, cài đặt, undo/sao lưu karaoke, phóng to, 455 px không cuộn ngang,
   bản chạy thứ hai; lượt tiếng Việt với `LANG=vi_VN.UTF-8`; ảnh `5*`–`7*`), `live.ts` (cập nhật, quyền riêng tư, host không
-  an toàn; ảnh `80`–`87`), `server-node.ts` (gói deploy chạy bằng `node start.js`, 44 điểm kiểm), `admin.ts` (ảnh `88`–`89`).
+  an toàn; ảnh `80`–`87`), `server-node.ts` (gói deploy chạy bằng `node server.mjs`, 44 điểm kiểm), `admin.ts` (ảnh `88`–`89`).
   Cần `apt-get install openbox` cho bandlab / studio.
 - Bộ cài: `bun tools/build.ts --installer` → `release/KamiAIO-Setup-<bản>.exe` (~110 MB, kèm ffmpeg LGPL, **chưa ký**).
   Chưa chạy thử trên Windows thật (phiên này là Linux): cần chủ cài thử.
@@ -36,14 +36,14 @@
     lỗi thân thiện + "Mở thư mục log", log xoay vòng đã che bí mật (`agent/log.ts`), xuất / nhập cài đặt, dung lượng + dọn
     file tạm, font khử răng cưa (chữ nhỏ rõ dấu), 455 px không còn cuộn ngang.
     Chưa thử được ở đây (cần Windows): biểu tượng khay, khoá Run trong registry, chuyển file sang bản đang chạy.
-  - ✅ 0.7.0 "Live": máy chủ chạy được trên Node (`server/sql.ts`, `pw.ts`, `serve.ts`, `main.ts`, `deploy/start.js`) → gói
+  - ✅ 0.7.0 "Live": máy chủ chạy được trên Node (`server/sql.ts`, `pw.ts`, `serve.ts`, `main.ts`, `deploy/server.mjs`) → gói
     `bun tools/deploy-server.ts` → `release/kamiaio-server-<bản>.zip`; sao lưu (`backup.ts`), `/admin` (`admin.ts`,
     `pages.ts`), `/privacy` `/terms`, bản app mới (`release.ts`); agent tải bản cập nhật kiểm sha256 (`agent/update.ts`),
     app hỏi xác nhận (`app/features/settings/update.gd`), NSIS `/RELAUNCH`; host chỉ https (`src/shared/hosturl.ts`); ký app
     `tools/sign.ts` (env của chủ). Chưa làm được ở đây: chạy trên PikaMC thật, Cloudflare, thử cài đè trên Windows.
     **Chủ cần làm để lên máy chủ thật**:
     1. Tải `release/kamiaio-server-0.7.0.zip` lên PikaMC (egg Node ≥ 22.5), giải nén vào `/home/container`, lệnh khởi động
-       `node start.js`. Lần đầu nó tự tạo `config.txt` (có `admin_key` ngẫu nhiên — mở file để lấy, đừng gửi cho ai).
+       `node server.mjs` (MAIN_FILE). Lần đầu nó tự tạo `config.txt` (có `admin_key` ngẫu nhiên — mở file để lấy, đừng gửi cho ai).
     2. Trỏ tên miền qua Cloudflare (proxy bật, SSL Full) tới cổng của server; sửa trong `config.txt`:
        `public_url = https://tên-miền`, `trust_proxy = cloudflare`. Điền `sepay_*` khi bán thật.
     3. Build app trỏ tới máy chủ: `bun tools/build.ts --installer --host=https://tên-miền`.
@@ -61,7 +61,7 @@ bun install
 godot --path app                       # chạy app từ mã nguồn (tự chạy bun agent/index.ts)
 bun tools/build.ts --installer         # → release/KamiAIO-Setup-<ver>.exe
 bun server/index.ts                    # host (Bun, đọc server/config.txt)
-bun tools/deploy-server.ts             # → release/kamiaio-server-<ver>.zip (PikaMC: node start.js)
+bun tools/deploy-server.ts             # → release/kamiaio-server-<ver>.zip (PikaMC: node server.mjs)
 bun tests/e2e/live.ts                  # cập nhật + quyền riêng tư + host không an toàn (ảnh 80–87)
 node tools/pipeline/gate.mjs g0        # g1 = + e2e
 bun tests/e2e/run.ts                   # app Godot dưới xvfb, ảnh vào tests/e2e/out

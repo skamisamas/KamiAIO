@@ -1,5 +1,5 @@
-// Khởi động máy chủ thật từ gói deploy (PikaMC / Pterodactyl, Node). start.js gọi boot().
-// - Thư mục gốc = nơi đặt start.js (/home/container trên Pterodactyl). config.txt và data/ nằm ở đó, deploy không đụng tới.
+// Khởi động máy chủ thật từ gói deploy (PikaMC / Pterodactyl, Node). server.mjs gọi boot().
+// - Thư mục gốc = nơi đặt server.mjs (/home/container trên Pterodactyl). config.txt và data/ nằm ở đó, deploy không đụng tới.
 // - Lần đầu chưa có config.txt: chép từ config.example.txt và sinh admin_key ngẫu nhiên (ghi thẳng vào config.txt).
 // - Cổng: biến SERVER_PORT (Pterodactyl) > port trong config.txt. Luôn nghe 0.0.0.0.
 // - Lệnh: --backup (sao lưu rồi thoát), --restore <file> (khôi phục rồi thoát), --check (in tình trạng rồi thoát).
@@ -36,7 +36,7 @@ export function ensureConfig(root: string): boolean {
     return false;
   }
   const example = join(root, 'config.example.txt');
-  if (!existsSync(example)) throw new Error('config.example.txt is missing next to start.js');
+  if (!existsSync(example)) throw new Error('config.example.txt is missing next to server.mjs');
   copyFileSync(example, file);
   let text = readFileSync(file, 'utf8');
   text = setConfigLine(text, 'admin_key', randomToken(24));

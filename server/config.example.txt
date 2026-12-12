@@ -13,6 +13,9 @@ public_url = http://127.0.0.1:8787
 data_dir = data
 # Behind Cloudflare: cloudflare (uses CF-Connecting-IP). Other reverse proxy: yes (X-Forwarded-For). Direct: no
 trust_proxy = no
+# IPs of the reverse proxy allowed to set those headers (comma separated). The server logs "peer <ip>" for the first
+# requests so you can copy it here. Empty = trust the header from anyone (only safe if the port is not public).
+trusted_proxies =
 
 # ---- Brand / menu (sent to every app) ----
 brand_name = KamiAIO
@@ -56,7 +59,7 @@ module.project-notes.price = 0
 # ---- Admin accounts (usernames, comma separated) ----
 admin_users =
 # Key for the admin page (https://your-domain/admin). Secret! At least 24 characters.
-# On PikaMC start.js writes a random one here on the first start. Empty = admin page off.
+# On PikaMC server.mjs writes a random one here on the first start. Empty = admin page off.
 admin_key =
 
 # ---- Backups of the database (data/backups) ----

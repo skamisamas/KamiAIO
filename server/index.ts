@@ -54,14 +54,32 @@ export async function handleRequest(app: App, req: Request, ip: string): Promise
 }
 
 /** IP thật của người dùng. Chỉ tin header của proxy khi config bật `trust_proxy` (cloudflare / yes). */
-export function clientIp(req: Request, peer: string, trust: string): string {
-  if (trust === 'cloudflare') return req.headers.get('cf-connecting-ip')?.trim() || peer;
-  if (trust === 'yes') return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || peer;
-  return peer;
+/** IP thật của khách. Chỉ đọc header của proxy khi trust_proxy bật, và (nếu có trusted_proxies) khi kết nối thật sự
+ *  đến từ proxy đó — máy chủ PikaMC mở cổng ra ngoài, ai gọi thẳng cổng mà tự đặt header thì không được tin.
+ *  X-Forwarded-For: lấy phần tử cuối (do proxy gần nhất thêm vào); các phần tử trước là do khách tự gửi. */
+export function clientIp(req: Request, peer: string, trust: string, trusted: string[] = []): string {
+  const bare = peer.replace(/^::ffff:/, '');
+  if (trusted.length && !trusted.includes(bare) && !trusted.includes(peer)) return bare;
+  if (trust === 'cloudflare') return req.headers.get('cf-connecting-ip')?.trim() || bare;
+  if (trust === 'yes') {
+    const real = req.headers.get('x-real-ip')?.trim();
+    const xff = req.headers.get('x-forwarded-for')?.split(',').map((x) => x.trim()).filter(Boolean) ?? [];
+    return xff[xff.length - 1] || real || bare;
+  }
+  return bare;
 }
 
 export function startServer(app: App, port = app.cfg.port, hostname = '0.0.0.0'): Promise<Listening> {
-  return listen((req, peer) => handleRequest(app, req, clientIp(req, peer, app.cfg.trustProxy)), port, hostname);
+  // sau proxy mà chưa khai báo trusted_proxies: in vài IP kết nối đầu để chủ chép vào config
+  const seen = new Set<string>();
+  const hint = app.cfg.trustProxy !== 'no' && !app.cfg.trustedProxies.length;
+  return listen((req, peer) => {
+    if (hint && seen.size < 5 && !seen.has(peer)) {
+      seen.add(peer);
+      console.log(`[host] peer ${peer.replace(/^::ffff:/, '')} (put your proxy's IP in trusted_proxies)`);
+    }
+    return handleRequest(app, req, clientIp(req, peer, app.cfg.trustProxy, app.cfg.trustedProxies));
+  }, port, hostname);
 }
 
 if (import.meta.main) {

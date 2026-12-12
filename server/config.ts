@@ -36,6 +36,8 @@ export interface ServerConfig {
   orderPrefix: string;
   orderExpireMinutes: number;
   trustProxy: string;
+  /** IP của reverse proxy (nginx / tunnel); rỗng = tin header từ mọi kết nối (chỉ dùng khi cổng không mở ra ngoài) */
+  trustedProxies: string[];
   backupHours: number;
   backupKeep: number;
   adminKey: string;
@@ -88,6 +90,7 @@ export function loadServerConfig(file?: string, overrides: Record<string, string
     orderPrefix: cfgStr(m, 'order_prefix', 'KAMI').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'KAMI',
     orderExpireMinutes: cfgInt(m, 'order_expire_minutes', 30, 1, 1440),
     trustProxy: cfgStr(m, 'trust_proxy', 'no').toLowerCase(),
+    trustedProxies: cfgList(m, 'trusted_proxies', []),
     backupHours: cfgInt(m, 'backup_hours', 6, 1, 24 * 30),
     backupKeep: cfgInt(m, 'backup_keep', 28, 1, 1000),
     adminKey: cfgStr(m, 'admin_key', ''),

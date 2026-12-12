@@ -12,7 +12,7 @@
 | `bun tools/check-docs.ts` | tài liệu bắt buộc |
 | `bun tools/bump.ts <x.y.z> "<tên>" "<ghi chú>"…` | nâng bản: package.json, app-version.ts, app Godot (version.gd, project.godot, export preset), CHANGELOG.md, CAP-NHAT.txt (chỉ phiên chính) |
 | `bun tools/publish-module.ts <id> <data_dir>` | chép gói module lên host thật |
-| `bun tools/deploy-server.ts` | gói máy chủ cho PikaMC / Pterodactyl (Node): `release/kamiaio-server-<ver>.zip` (start.js, server.mjs, packages; không config.txt / data) |
+| `bun tools/deploy-server.ts` | gói máy chủ cho PikaMC / Pterodactyl (Node): `release/kamiaio-server-<ver>.zip` (server.mjs lối vào, kamiaio-core.mjs, packages; không config.txt / data) |
 | ký app (`sign.ts`) | `--exe` / `--installer` ký KamiAIO.exe, agent, bộ cài khi có `KAMI_SIGN_PFX` + `KAMI_SIGN_PASS_FILE` (khoá của chủ; cần osslsigncode hoặc signtool). Không có → in `UNSIGNED (lý do)`. Không bao giờ tạo khoá |
 | `bun tools/icons/make-icons.ts` | vẽ icon bằng pixel-mcp (xem `tools/icons/README.md`) |
 | `python3 tools/icons/snap-logo.py …` | logo GPT → pixel art đúng lưới: `app/assets/ui/brand/` |

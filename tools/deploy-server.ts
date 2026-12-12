@@ -1,5 +1,5 @@
 // Gói máy chủ cho PikaMC / Pterodactyl (egg Node.js) → release/kamiaio-server-<ver>.zip
-//   start.js, server.mjs (bun build --target=node, một file), config.example.txt, packages/*.kpkg.json, README.txt
+//   server.mjs (lối vào, MAIN_FILE của egg), kamiaio-core.mjs (bun build --target=node, một file), config.example.txt, packages/*.kpkg.json, README.txt
 // KHÔNG có config.txt, data/ — tự dừng nếu thấy. Chạy: bun tools/deploy-server.ts
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -33,8 +33,8 @@ export function deployServer(): string {
   sh(['bun', join(ROOT, 'tools', 'build.ts')], 'module packages');
   rmSync(STAGE, { recursive: true, force: true });
   mkdirSync(join(STAGE, 'packages'), { recursive: true });
-  sh(['bun', 'build', join(ROOT, 'server', 'main.ts'), '--target=node', '--format=esm', `--outfile=${join(STAGE, 'server.mjs')}`], 'server bundle');
-  cpSync(join(ROOT, 'server', 'deploy', 'start.js'), join(STAGE, 'start.js'));
+  sh(['bun', 'build', join(ROOT, 'server', 'main.ts'), '--target=node', '--format=esm', `--outfile=${join(STAGE, 'kamiaio-core.mjs')}`], 'server bundle');
+  cpSync(join(ROOT, 'server', 'deploy', 'server.mjs'), join(STAGE, 'server.mjs'));
   cpSync(join(ROOT, 'server', 'deploy', 'README.txt'), join(STAGE, 'README.txt'));
   cpSync(join(ROOT, 'server', 'config.example.txt'), join(STAGE, 'config.example.txt'));
   const pk = join(ROOT, 'dist', 'KamiAIO', 'packages');
@@ -47,12 +47,12 @@ export function deployServer(): string {
   // kiểm lại chính file zip
   const list = Bun.spawnSync(['unzip', '-Z1', zip]).stdout.toString().split('\n').filter(Boolean);
   for (const f of list) if (forbiddenInDeploy(f)) throw new Error(`zip contains ${f}`);
-  if (!list.includes('start.js') || !list.includes('server.mjs')) throw new Error('zip is missing start.js / server.mjs');
+  if (!list.includes('server.mjs') || !list.includes('kamiaio-core.mjs')) throw new Error('zip is missing server.mjs / kamiaio-core.mjs');
   console.log(`deploy ok → ${relative(ROOT, zip)} (${Math.round(statSync(zip).size / 1024)} KB, ${list.length} files)`);
   return zip;
 }
 
 if (import.meta.main) {
-  if (!existsSync(join(ROOT, 'server', 'deploy', 'start.js'))) throw new Error('server/deploy/start.js missing');
+  if (!existsSync(join(ROOT, 'server', 'deploy', 'server.mjs'))) throw new Error('server/deploy/server.mjs missing');
   deployServer();
 }

@@ -1,24 +1,24 @@
 # server/ — host tổng
 
-Chạy được trên **Bun** (dev: `bun server/index.ts`) và **Node ≥ 22.5** (máy chủ thật PikaMC / Pterodactyl: `node start.js`).
+Chạy được trên **Bun** (dev: `bun server/index.ts`) và **Node ≥ 22.5** (máy chủ thật PikaMC / Pterodactyl: `node server.mjs`).
 SQLite qua `bun:sqlite` hoặc `node:sqlite`; HTTP qua `Bun.serve` hoặc `node:http`. Đọc `config.txt` (thiếu thì tự tạo từ
 `config.example.txt` kèm `admin_key` ngẫu nhiên, không in ra).
 **Không commit `config.txt` và `data/`.** Deploy không đụng hai thứ đó.
 
 ## Deploy lên PikaMC (Pterodactyl, chỉ Node)
-1. `bun tools/deploy-server.ts` → `release/kamiaio-server-<bản>.zip` (start.js + server.mjs + packages/ + README.txt +
+1. `bun tools/deploy-server.ts` → `release/kamiaio-server-<bản>.zip` (server.mjs + kamiaio-core.mjs + packages/ + README.txt +
    config.example.txt; **không** có config.txt / data/ — script tự dừng nếu thấy).
-2. Tải zip lên File Manager, giải nén vào `/home/container`, lệnh chạy `node start.js`. Máy chủ nghe `0.0.0.0:$SERVER_PORT`.
+2. Tải zip lên File Manager, giải nén vào `/home/container`, lệnh chạy `node server.mjs` (biến MAIN_FILE = server.mjs). Máy chủ nghe `0.0.0.0:$SERVER_PORT`.
 3. Lần đầu tự tạo `config.txt`: sửa `public_url = https://tên-miền`, `trust_proxy = cloudflare`; lấy `admin_key` trong file.
 4. Tên miền qua Cloudflare (proxy bật, SSL "Full"). App chỉ tin máy chủ `https://` (hoặc 127.0.0.1 khi thử).
-Chi tiết cho chủ: `server/deploy/README.txt`. Lệnh trong console: `stop`, `backup`. CLI: `node start.js --backup`,
+Chi tiết cho chủ: `server/deploy/README.txt`. Lệnh trong console: `stop`, `backup`. CLI: `node server.mjs --backup`,
 `--restore <file>`, `--check`.
 
 ## File
 - `config.ts` đọc config · `db.ts` bảng users / sessions / licenses / orders / payment_tx · `http.ts` json(), fail(), rate limit, sha256, safeEqual
 - `sql.ts` lớp `Db` chung cho bun:sqlite / node:sqlite (`get/all/run/tx`) · `pw.ts` băm scrypt (hash argon2 cũ vẫn kiểm được
   trên Bun và được băm lại khi đăng nhập) · `serve.ts` Bun.serve hoặc node:http (giới hạn body 2 MB)
-- `main.ts` khởi động cho deploy (`ensureConfig`, `publishBundled`, lịch sao lưu, lệnh console) · `deploy/start.js` lối vào Node
+- `main.ts` khởi động cho deploy (`ensureConfig`, `publishBundled`, lịch sao lưu, lệnh console) · `deploy/server.mjs` lối vào Node (ESM)
 - `backup.ts` sao lưu `VACUUM INTO` + giữ N bản + khôi phục an toàn · `admin.ts` API quản trị · `pages.ts` trang /admin,
   /privacy, /terms · `release.ts` bản app mới nhất + tải bộ cài
 - `modules/auth.ts` tài khoản + PIN · `modules/session.ts` phiên, quyền module · `modules/catalog.ts` kho module · `modules/pay.ts` SePay

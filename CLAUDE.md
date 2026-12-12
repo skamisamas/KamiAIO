@@ -39,7 +39,7 @@
 - **BandLab** `agent/bandlab/`: agent mở trình duyệt thật với profile riêng `~/.kami/browser` + `--remote-debugging-port=0`,
   gắn CDP, tiêm `page.ts` (`Page.addScriptToEvaluateOnNewDocument` + `Runtime.addBinding('__kamiSend')`). Lệnh `__kamiRun`,
   file gửi theo khúc 2 MB `__kamiChunk`. Logic thuần ở `logic.ts` (unit test). Xem `agent/README.md`.
-- **Host** `server/` (Bun khi dev, **Node ≥ 22.5** trên máy chủ thật PikaMC / Pterodactyl: `node start.js`): SQLite
+- **Host** `server/` (Bun khi dev, **Node ≥ 22.5** trên máy chủ thật PikaMC / Pterodactyl: `node server.mjs`): SQLite
   (`server/sql.ts` bọc bun:sqlite / node:sqlite), tài khoản + PIN (scrypt), kho module (`.kpkg.json`), SePay webhook, sao lưu,
   `/admin` (khoá `admin_key`), `/privacy` `/terms`, bản app mới (`data/releases/`). Giá / quyền do host quyết.
   Gói deploy: `bun tools/deploy-server.ts`. App chỉ tin host `https://` (hoặc 127.0.0.1).
@@ -107,15 +107,15 @@
   sang app của lượt trước rồi thoát.
 - Máy chủ chạy cả Bun lẫn Node: không dùng `Bun.*` trong `server/` (trừ chỗ đã rẽ nhánh). `bun:sqlite` → import tên module
   dựng lúc chạy (top-level await) để `bun build --target=node` không gói nó. `import.meta.main` không có trên Node 22 → lối
-  vào deploy là `start.js` gọi `boot()`. `Bun.password` (argon2) không có trên Node → scrypt (`server/pw.ts`), hash cũ băm
-  lại khi đăng nhập. Node 22.5–22.12 cần `--experimental-sqlite` → `start.js` tự chạy lại; lọc cảnh báo trước khi require.
+  vào deploy là `server.mjs` (ESM, MAIN_FILE của egg) gọi `boot()`. `Bun.password` (argon2) không có trên Node → scrypt (`server/pw.ts`), hash cũ băm
+  lại khi đăng nhập. Node 22.5–22.12 cần `--experimental-sqlite` → `server.mjs` tự chạy lại; lọc cảnh báo trước khi require.
 - `x-forwarded-for` giả được → chỉ tin header proxy khi `trust_proxy` bật (Cloudflare: `cf-connecting-ip`).
 - Khôi phục sao lưu: chép bản nguồn ra chỗ tạm **trước** khi tạo bản sao lưu "trước khi khôi phục" (dọn bớt bản cũ có thể
   xoá đúng file đang khôi phục).
 - Label tự xuống dòng đặt `SIZE_SHRINK_CENTER` → co còn 60 px, mỗi dòng một từ; giữ `SIZE_FILL` cho chữ dài.
 
 ## 5. Trạng thái hiện tại
-- Bản **0.7.0 "Live"** — máy chủ chạy trên Node cho PikaMC (Pterodactyl): `start.js`, nghe `0.0.0.0:$SERVER_PORT`, dữ liệu
+- Bản **0.7.0 "Live"** — máy chủ chạy trên Node cho PikaMC (Pterodactyl): `server.mjs`, nghe `0.0.0.0:$SERVER_PORT`, dữ liệu
   `/home/container`, gói deploy không có config / data; tự tạo `config.txt` + `admin_key` lần đầu; sau Cloudflare
   (`trust_proxy`); sao lưu SQLite tự động + khôi phục (CLI + trang admin); trang `/admin` (thống kê, người dùng, cấp / thu
   module, đơn, sao lưu, thông báo); app tự cập nhật (toast khi mở, Cài đặt → Cập nhật, kiểm sha256, hỏi xác nhận, bộ cài

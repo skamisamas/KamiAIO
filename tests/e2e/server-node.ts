@@ -1,4 +1,4 @@
-// E2E máy chủ thật (0.7.0): build gói deploy PikaMC → giải nén vào thư mục tạm → chạy `node start.js` (Node, không Bun)
+// E2E máy chủ thật (0.7.0): build gói deploy PikaMC → giải nén vào thư mục tạm → chạy `node server.mjs` (Node, không Bun)
 // với SERVER_PORT như Pterodactyl → đăng ký, PIN, kho module, tải gói, bản cập nhật app, /privacy, trang quản trị
 // (thống kê, cấp / thu hồi, sao lưu, khôi phục, thông báo, chặn khoá sai), lệnh --backup / --restore, lệnh "stop".
 // Chạy: bun tests/e2e/server-node.ts [--no-build]
@@ -28,7 +28,7 @@ check(names.filter((n) => /config/i.test(n)).every((n) => n.endsWith('.example.t
 const dir = mkdtempSync(join(tmpdir(), 'kami-srv-'));
 Bun.spawnSync(['unzip', '-q', zip, '-d', dir]);
 const node = (args: string[], env: Record<string, string> = {}) =>
-  Bun.spawnSync(['node', 'start.js', ...args], { cwd: dir, env: { ...process.env, ...env }, stdout: 'pipe', stderr: 'pipe' });
+  Bun.spawnSync(['node', 'server.mjs', ...args], { cwd: dir, env: { ...process.env, ...env }, stdout: 'pipe', stderr: 'pipe' });
 
 // lần chạy đầu (--check) tạo config.txt + admin_key
 const first = node(['--check']);
@@ -54,7 +54,7 @@ writeFileSync(join(rel, 'KamiAIO-Setup-9.9.9.exe'), fake);
 writeFileSync(join(rel, 'KamiAIO-Setup-9.9.8.exe'), Buffer.from('old'));
 writeFileSync(join(rel, '9.9.9.txt'), 'Faster karaoke.\nNew tools.');
 
-const proc = Bun.spawn(['node', 'start.js'], { cwd: dir, env: { ...process.env, SERVER_PORT: String(port) }, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+const proc = Bun.spawn(['node', 'server.mjs'], { cwd: dir, env: { ...process.env, SERVER_PORT: String(port) }, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
 let log = '';
 (async () => {
   for await (const ch of proc.stdout) log += new TextDecoder().decode(ch);
@@ -63,7 +63,7 @@ let log = '';
   for await (const ch of proc.stderr) log += new TextDecoder().decode(ch);
 })();
 for (let i = 0; i < 100 && !log.includes('listening on'); i++) await Bun.sleep(100);
-check(log.includes(`listening on 0.0.0.0:${port}`), 'node start.js listens on 0.0.0.0:$SERVER_PORT');
+check(log.includes(`listening on 0.0.0.0:${port}`), 'node server.mjs listens on 0.0.0.0:$SERVER_PORT');
 check(log.includes('sqlite node:sqlite'), 'runs on node:sqlite');
 
 async function api(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
@@ -148,10 +148,10 @@ try {
   check(code === 0, '"stop" command stops the server');
 
   const cli = node(['--backup']);
-  check(cli.exitCode === 0 && cli.stdout.toString().includes('backup written'), 'node start.js --backup');
+  check(cli.exitCode === 0 && cli.stdout.toString().includes('backup written'), 'node server.mjs --backup');
   const files = readdirSync(join(dir, 'data', 'backups')).sort();
   const cliRestore = node(['--restore', files[0]!]);
-  check(cliRestore.exitCode === 0 && cliRestore.stdout.toString().includes('restored'), 'node start.js --restore <file>');
+  check(cliRestore.exitCode === 0 && cliRestore.stdout.toString().includes('restored'), 'node server.mjs --restore <file>');
   check(node(['--restore', 'nope.db']).exitCode === 1, '--restore with a bad name fails');
 } catch (e) {
   problems.push(String(e));

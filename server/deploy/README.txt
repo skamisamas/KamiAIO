@@ -2,14 +2,15 @@ KamiAIO host — deploy package for PikaMC / Pterodactyl (Node.js egg)
 =====================================================================
 
 Files
-  start.js            entry point (set "JS file" / startup file to start.js)
+  server.mjs          entry point (Startup tab: MAIN_FILE / "JS file" = server.mjs)
+  kamiaio-core.mjs    the server code (one file, no npm install)
   server.mjs          the whole server in one file (no npm install needed)
   config.example.txt  every setting with comments
   packages/           module packages, published automatically on start
   README.txt          this file
 
 NOT in this package (on purpose): config.txt and data/. They live only on your server.
-Uploading a new version = replace start.js, server.mjs, config.example.txt, packages/ and README.txt.
+Uploading a new version = replace server.mjs, kamiaio-core.mjs, config.example.txt, packages/ and README.txt.
 Never delete config.txt or the data/ folder.
 
 First start
@@ -34,7 +35,7 @@ Admin page
 Backups
   Automatic every backup_hours (default 6), keeps backup_keep (default 28) in data/backups/.
   Console commands while running: "backup", "stop".
-  Restore (server stopped): node start.js --restore kamiaio-YYYYMMDD-HHMMSS.db
+  Restore (server stopped): node server.mjs --restore kamiaio-YYYYMMDD-HHMMSS.db
   The current database is backed up first, so a restore can be undone.
 
 App updates

@@ -159,7 +159,12 @@ describe('release + pages + ip', () => {
     const r = new Request('http://h/', { headers: { 'cf-connecting-ip': '1.1.1.1', 'x-forwarded-for': '2.2.2.2, 3.3.3.3' } });
     expect(clientIp(r, '9.9.9.9', 'no')).toBe('9.9.9.9');
     expect(clientIp(r, '9.9.9.9', 'cloudflare')).toBe('1.1.1.1');
-    expect(clientIp(r, '9.9.9.9', 'yes')).toBe('2.2.2.2');
+    // phần tử cuối do proxy gần nhất thêm; phần trước khách tự đặt được
+    expect(clientIp(r, '9.9.9.9', 'yes')).toBe('3.3.3.3');
+    // có trusted_proxies: kết nối thẳng vào cổng (không qua proxy) không được tự đặt IP
+    expect(clientIp(r, '9.9.9.9', 'yes', ['10.0.0.5'])).toBe('9.9.9.9');
+    expect(clientIp(r, '::ffff:10.0.0.5', 'yes', ['10.0.0.5'])).toBe('3.3.3.3');
+    expect(clientIp(new Request('http://h/', { headers: { 'x-real-ip': '4.4.4.4' } }), '10.0.0.5', 'yes', ['10.0.0.5'])).toBe('4.4.4.4');
   });
 });
 
@@ -181,7 +186,7 @@ describe('deploy', () => {
   });
   test('forbidden files in the deploy zip', () => {
     for (const f of ['config.txt', 'x/config.txt', 'data/kamiaio.db', 'kamiaio.db', '.env', 'sign.pfx']) expect(forbiddenInDeploy(f)).toBe(true);
-    for (const f of ['config.example.txt', 'start.js', 'server.mjs', 'packages/karaoke-0.6.0.kpkg.json']) expect(forbiddenInDeploy(f)).toBe(false);
+    for (const f of ['config.example.txt', 'server.mjs', 'kamiaio-core.mjs', 'packages/karaoke-0.6.0.kpkg.json']) expect(forbiddenInDeploy(f)).toBe(false);
   });
 });
 

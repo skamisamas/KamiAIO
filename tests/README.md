@@ -36,7 +36,7 @@
   khoá ngắn, sai khoá → 429, thông báo chỉ thay một dòng), bản phát hành + /download, /privacy /terms, IP sau proxy, deploy
   (`ensureConfig` không in khoá, gói không có config / data), host chỉ https, tải bản cập nhật (sha256 sai / cỡ sai / http bị
   từ chối), ký app (không khoá → chưa ký; mật khẩu không lên dòng lệnh).
-- `e2e/server-node.ts` (0.7.0) — dựng gói deploy, giải nén, chạy `node start.js` với `SERVER_PORT` (node:sqlite): 44 điểm kiểm
+- `e2e/server-node.ts` (0.7.0) — dựng gói deploy, giải nén, chạy `node server.mjs` với `SERVER_PORT` (node:sqlite): 44 điểm kiểm
   (đăng ký / PIN, kho + giá từ config, gói 402, bản app + tải, trang chính sách, admin đủ chức năng, khoá không lộ ra log,
   lệnh `stop`, `--backup`, `--restore`).
 - `e2e/live.ts` + `godot/live.gd` (0.7.0) — host thử có bộ cài giả 9.9.9 trong `releases/`: toast bản mới khi mở → Cài đặt →
