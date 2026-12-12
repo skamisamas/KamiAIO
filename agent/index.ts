@@ -17,6 +17,8 @@ import { checkAudioRequest, runAudio, ToolError } from './tooljobs.ts';
 import { ModuleStore } from './modules.ts';
 import { LangStore } from './lang.ts';
 import { openFolder } from './open.ts';
+import { RotatingLog, teeConsole } from './log.ts';
+import { autostartArgs, cleanup, cleanupTargets, diskUsage, exportAgentSettings, parseAutostart, sanitizeImport, SETTINGS_KIND } from './system.ts';
 import { BandlabBridge } from './bandlab/bridge.ts';
 import { CONNECTOR_NAME, parseLayout, sanitizeDock } from './bandlab/logic.ts';
 
@@ -250,6 +252,56 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     if (p === '/api/open-config' && method === 'POST') {
       openFolder(cfg.homeDir);
       return json({ ok: true });
+    }
+
+    // ---- hệ thống (Cài đặt → Dữ liệu / Cửa sổ) ----
+    if (p === '/api/system/open-logs' && method === 'POST') {
+      mkdirSync(logDir(cfg), { recursive: true });
+      openFolder(logDir(cfg));
+      return json({ ok: true, dir: logDir(cfg) });
+    }
+    if (p === '/api/system/disk' && method === 'GET') {
+      const browserDir = join(kamiDir, 'browser');
+      const u = diskUsage(cfg.dataDir, { logs: logDir(cfg), browser: browserDir });
+      const tmp = cleanupTargets(cfg.dataDir, bandlab.running ? undefined : browserDir);
+      return json({ ...u, cleanable: tmp.reduce((a, t) => a + t.bytes, 0), cleanableCount: tmp.length, browserBusy: bandlab.running });
+    }
+    if (p === '/api/system/cleanup' && method === 'POST') {
+      const r = cleanup(cfg.dataDir, bandlab.running ? undefined : join(kamiDir, 'browser'));
+      console.log(`[agent] cleanup: ${r.removed} folder(s), ${r.bytes} bytes`);
+      return json({ ok: true, ...r });
+    }
+    if (p === '/api/system/autostart') {
+      if (process.platform !== 'win32') return json({ supported: false, enabled: false });
+      if (method === 'POST') {
+        const b = await body<{ enabled?: boolean }>(req);
+        const args = b.enabled ? autostartArgs('add', join(cfg.installDir, 'KamiAIO.exe')) : autostartArgs('delete');
+        const r = Bun.spawnSync(['reg', ...args], { stdout: 'pipe', stderr: 'pipe' });
+        if (b.enabled && r.exitCode !== 0) return err(500, 'autostart', 'err.autostart');
+      }
+      const q = Bun.spawnSync(['reg', ...autostartArgs('query')], { stdout: 'pipe', stderr: 'pipe' });
+      return json({ supported: true, enabled: q.exitCode === 0 && parseAutostart(q.stdout.toString()) });
+    }
+    if (p === '/api/system/export' && method === 'GET') {
+      const agent = exportAgentSettings({ lang: cfg.lang, browser: cfg.browser, mp3_bitrate: cfg.mp3Bitrate, audio_sample_rate: String(cfg.audioSampleRate) });
+      return json({ kind: SETTINGS_KIND, version: VERSION, exportedAt: new Date().toISOString(), agent });
+    }
+    if (p === '/api/system/import' && method === 'POST') {
+      const b = await body<{ kind?: string; agent?: unknown }>(req);
+      if (b.kind !== SETTINGS_KIND) return err(400, 'bad_settings', 'settings.err.importKind');
+      const { values, skipped } = sanitizeImport(b.agent);
+      for (const [k, v] of Object.entries(values)) {
+        if (k === 'lang' && !langs.list().some((l) => l.code === v)) {
+          skipped.push(k);
+          continue;
+        }
+        saveConfigValue(cfg, k, v);
+        if (k === 'lang') cfg.lang = v;
+        if (k === 'browser') cfg.browser = v;
+        if (k === 'mp3_bitrate') cfg.mp3Bitrate = v;
+        if (k === 'audio_sample_rate') cfg.audioSampleRate = Number(v);
+      }
+      return json({ ok: true, applied: Object.keys(values).filter((k) => !skipped.includes(k)), skipped });
     }
 
     // ---- tài khoản (chuyển tiếp tới host) ----
@@ -527,6 +579,11 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
   };
 }
 
+/** Thư mục log: KAMI_LOG_DIR (app đặt, chung với log của app) hoặc <home>/logs. */
+export function logDir(cfg: AgentConfig): string {
+  return process.env.KAMI_LOG_DIR || join(cfg.homeDir, 'logs');
+}
+
 /** Đã có KamiAIO chạy ở cổng này? */
 async function existingInstance(port: number): Promise<boolean> {
   try {
@@ -558,6 +615,7 @@ function announce(url: string) {
 
 if (import.meta.main) {
   const cfg = loadAgentConfig();
+  teeConsole(new RotatingLog(logDir(cfg), { name: 'agent', maxBytes: 1_000_000, files: 5 }));
   if (await existingInstance(cfg.port)) {
     announce(`http://127.0.0.1:${cfg.port}/`);
     console.log('[agent] already running');
