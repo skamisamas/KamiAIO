@@ -1,0 +1,53 @@
+{
+  "refAb": {
+    "name": "Reference A/B",
+    "description": "Compare your mix with a song you like. Both play together at the same spot and the louder one is turned down, so you hear the real difference when you switch A/B.",
+    "menu": "Reference A/B",
+    "title": "Reference A/B",
+    "guideBtn": "Guide",
+    "slot": {
+      "titleA": "Your mix",
+      "titleB": "Reference song",
+      "emptyA": "Export your song from BandLab (mix down to wav or mp3) and choose it here.",
+      "emptyB": "Choose a finished song you like the sound of, in a similar style.",
+      "pick": "Choose file",
+      "loading": "Loading and measuring…",
+      "notMeasured": "not measured"
+    },
+    "play": "Play",
+    "pause": "Pause",
+    "listeningA": "Listening to A (your mix)",
+    "listeningB": "Listening to B (reference)",
+    "match": "Match loudness (turn the louder song down)",
+    "keys": "Keys: A / B choose, S or Tab switch, Space play / pause.",
+    "diff": {
+      "unknown": "Choose both songs to compare their loudness.",
+      "same": "Both songs are about as loud.",
+      "bLouder": "The reference is {lu} LU louder than your mix.",
+      "aLouder": "Your mix is {lu} LU louder than the reference.",
+      "matched": "It is turned down by {db} dB while you compare."
+    },
+    "err": {
+      "load": "Could not load that file."
+    },
+    "guide": {
+      "title": "Reference A/B guide",
+      "body": [
+        "# 1. Choose two songs",
+        "- A = your mix. Export it from BandLab (wav or mp3) and choose it.",
+        "- B = a reference: a finished song you would like yours to sound like.",
+        "- KamiAIO measures how loud each one is (LUFS).",
+        "",
+        "# 2. Compare fairly",
+        "- Louder always sounds \"better\" to our ears. With \"Match loudness\" on, the louder song is turned down so both are equally loud.",
+        "- Press Play, then switch with the A and B buttons (or keys A, B, S, Tab). Both keep playing at the same spot.",
+        "",
+        "# 3. What to listen for",
+        "- Bass and kick: too much or too little low end?",
+        "- Vocals: louder or quieter than the music, compared to the reference?",
+        "- Brightness and width: does yours sound dull or narrow next to it?",
+        "- If your mix is much quieter when not matched, try Audio Tools → Normalize at the end."
+      ]
+    }
+  }
+}

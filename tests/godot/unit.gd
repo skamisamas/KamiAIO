@@ -32,6 +32,7 @@ func _init() -> void:
 	notes(load(base.path_join("modules/project-notes/notes.gd")))
 	beat(load(base.path_join("modules/tempo-key/beat.gd")))
 	samples(load(base.path_join("modules/sample-library/lib.gd")))
+	ab(load(base.path_join("modules/reference-ab/ab.gd")))
 	print("%d checks, %d failed" % [count, fails])
 	quit(1 if fails else 0)
 
@@ -277,3 +278,12 @@ func samples(S: GDScript) -> void:
 	eq(S.search(list, "new", "drum").size(), 0, "tag and query")
 	eq(S.all_tags(list), ["drum"], "all tags")
 	eq(S.sync("broken", ["a.wav"], 1.0).items.size(), 1, "bad index")
+
+func ab(A: GDScript) -> void:
+	eq(A.match_gains(-14.0, -9.0), {a_db = 0.0, b_db = -5.0, diff = 5.0, ok = true}, "turn reference down")
+	eq(A.match_gains(-8.0, -14.0), {a_db = -6.0, b_db = 0.0, diff = -6.0, ok = true}, "turn mix down")
+	eq(A.match_gains(null, -14.0).ok, false, "not measured")
+	eq(A.diff_key(0.2), "refAb.diff.same", "same")
+	eq(A.diff_key(3.0), "refAb.diff.bLouder", "b louder")
+	eq(A.diff_key(-3.0), "refAb.diff.aLouder", "a louder")
+	eq(A.clock(125.7), "2:05", "clock")
