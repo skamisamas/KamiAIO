@@ -7,3 +7,4 @@ agent do `runtime/session.gd` làm. Core không dùng autoload của runtime.
 toast cùng khoá thay nhau, tối đa 4, lỗi `err.*` có nút "Mở thư mục log" (`Ui.on_open_logs`). `I18n.english_of(key)` cho
 Ctrl+K tìm cả tiếng Anh. Font khử răng cưa xám (chữ 12–14 px rõ dấu tiếng Việt). `Prefs`: đường dẫn đổi được bằng
 `KAMI_PREFS_FILE`, `sections()` / `export_sections` / `import_sections`.
+0.7.0: `Ui.toast(key, kind, params, action)` — `action = {label, on_click}` thêm nút `toast_action` (cao 44 px, toast giữ 12 s).

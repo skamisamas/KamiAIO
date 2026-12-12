@@ -14,6 +14,8 @@ App Godot (`app/runtime/agent.gd`) tự chạy agent khi mở và tắt nó khi 
 - File: mỗi module một thư mục `<data_dir>/<Tên>/`, chặn `..` và tên lạ (`files.ts`). Lệnh BandLab `importFile` chỉ gửi
   được file trong thư mục của module.
 - Mất mạng quá `offline_grace_sec` → `/api/status.online = false` → app khoá.
+- 0.7.0: chỉ nói chuyện với host `https://` (hoặc http tới 127.0.0.1 / localhost khi thử, `src/shared/hosturl.ts`). Host
+  `http://` lạ → HostLink không gửi gì, `/api/status.hostError = "err.hostInsecure"`, app hiện lý do ở màn offline.
 
 ## BandLab (`bandlab/`)
 - `selectors.ts` — **mọi** tên BandLab KamiAIO dựa vào (dịch vụ AngularJS, tên trạng thái Studio). BandLab đổi → sửa ở đây.
@@ -72,6 +74,14 @@ karaoke ASS cho MP4) · `tooljobs.ts` (`checkAudioRequest` + `runAudio`: chạy 
 
 Log: `RotatingLog` (`agent.log` → `agent.1.log`…), `redact()` che token / mật khẩu / PIN / khoá / Bearer / JWT / dãy ≥ 9 số
 trước khi ghi; lỗi chưa bắt cũng vào log.
+
+0.7.0 tự cập nhật (`agent/update.ts`):
+
+| Phương thức | Đường dẫn | Ghi chú |
+|---|---|---|
+| GET | /api/update | hỏi host `/api/app/latest` → `{current, latest, newer, downloaded, canInstall}` |
+| POST | /api/update/download | job: tải bộ cài (chỉ https, ≤ 400 MB) vào `.kami/updates/`, kiểm cỡ + sha256; sai → xoá file |
+| POST | /api/update/install | `{version}`: kiểm lại sha256 rồi chạy bộ cài `/S /RELAUNCH` (tách khỏi agent); chỉ Windows. `KAMI_UPDATE_DRY_RUN=1` = chạy thử (e2e) |
 
 ## config.txt
 Xem `config.example.txt`: port, host_url (`embedded` = host thử chạy kèm), data_dir, lang, browser (default / đường dẫn

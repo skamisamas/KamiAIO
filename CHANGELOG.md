@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 — Live (2026-12-12)
+- Server runs on Node 22.5+ for PikaMC / Pterodactyl: start.js, listens on 0.0.0.0:$SERVER_PORT, deploy zip has no config.txt or data/ (bun tools/deploy-server.ts)
+- First start writes config.txt with a random admin_key (never printed); trust_proxy for Cloudflare so client IPs cannot be faked
+- Automatic SQLite backups (every 6 h, keep 28) and safe restore from the console, CLI or admin page
+- Admin page /admin: stats, users, grant / revoke modules, orders, backups, announcement (edits only that config line)
+- App self-update: new-version toast on start, Settings → Updates, agent downloads over https and checks SHA-256, installs only after you confirm, then reopens
+- KamiAIO only talks to https servers (or this computer); an insecure server address is refused with a clear message
+- Signing with the owner's key when KAMI_SIGN_PFX is set; otherwise the build says UNSIGNED
+- Privacy & terms (draft) in Settings and at /privacy, /terms (English + Vietnamese)
+
 ## 0.6.0 — Comfort (2026-12-12)
 - Vietnamese for the app and every module; the first-run setup picks your computer's language.
 - First-run tour, Ctrl+K to find any page or command (works without accents), F1 shows every shortcut.

@@ -1,14 +1,15 @@
 # HANDOFF — bàn giao giữa các phiên
 
 ## 0. Đang ở đâu (đọc mục này trước)
-- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.6.0 "Comfort"** (`PLAN-0.6.0.md`; trước đó 0.5.0 "Toolbox", 0.4.0 "Studio Link", 0.3.0 "Native").
+- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.7.0 "Live"** (`PLAN-0.7.0.md`; trước đó 0.6.0 "Comfort", 0.5.0 "Toolbox", 0.4.0 "Studio Link", 0.3.0 "Native").
 - App là **Godot 4.8** (`app/`), không webview / Electron / plugin. Agent Bun chạy ngầm (`KamiAIO-agent.exe`), mở BandLab
   trong trình duyệt thật (profile riêng, CDP chỉ 127.0.0.1) và tiêm `agent/bandlab/page.ts`.
 - Gate g0 xanh. e2e xanh, ảnh đã tự xem: `bun tests/e2e/run.ts` (app Godot dưới xvfb, ảnh `01`–`13`),
   `bandlab.ts` (CDP + BandLab giả lập + Dock, ảnh `bl-*`), `studio.ts` (app + BandLab cùng màn hình có openbox, mọi bố cục,
   thanh nổi, ảnh `2*`), `toolbox.ts` (6 module mới + karaoke nâng cấp, ảnh `3*`–`4*`, có lượt 455 px),
   `comfort.ts` (tour, Ctrl+K, phím tắt, kéo thả, cài đặt, undo/sao lưu karaoke, phóng to, 455 px không cuộn ngang,
-  bản chạy thứ hai; lượt tiếng Việt với `LANG=vi_VN.UTF-8`; ảnh `5*`–`7*`).
+  bản chạy thứ hai; lượt tiếng Việt với `LANG=vi_VN.UTF-8`; ảnh `5*`–`7*`), `live.ts` (cập nhật, quyền riêng tư, host không
+  an toàn; ảnh `80`–`87`), `server-node.ts` (gói deploy chạy bằng `node start.js`, 44 điểm kiểm), `admin.ts` (ảnh `88`–`89`).
   Cần `apt-get install openbox` cho bandlab / studio.
 - Bộ cài: `bun tools/build.ts --installer` → `release/KamiAIO-Setup-<bản>.exe` (~110 MB, kèm ffmpeg LGPL, **chưa ký**).
   Chưa chạy thử trên Windows thật (phiên này là Linux): cần chủ cài thử.
@@ -35,16 +36,33 @@
     lỗi thân thiện + "Mở thư mục log", log xoay vòng đã che bí mật (`agent/log.ts`), xuất / nhập cài đặt, dung lượng + dọn
     file tạm, font khử răng cưa (chữ nhỏ rõ dấu), 455 px không còn cuộn ngang.
     Chưa thử được ở đây (cần Windows): biểu tượng khay, khoá Run trong registry, chuyển file sang bản đang chạy.
-  - 0.7.0 "Live": máy chủ PikaMC (Pterodactyl), HTTPS, sao lưu, trang quản trị, tự cập nhật, ký app.
+  - ✅ 0.7.0 "Live": máy chủ chạy được trên Node (`server/sql.ts`, `pw.ts`, `serve.ts`, `main.ts`, `deploy/start.js`) → gói
+    `bun tools/deploy-server.ts` → `release/kamiaio-server-<bản>.zip`; sao lưu (`backup.ts`), `/admin` (`admin.ts`,
+    `pages.ts`), `/privacy` `/terms`, bản app mới (`release.ts`); agent tải bản cập nhật kiểm sha256 (`agent/update.ts`),
+    app hỏi xác nhận (`app/features/settings/update.gd`), NSIS `/RELAUNCH`; host chỉ https (`src/shared/hosturl.ts`); ký app
+    `tools/sign.ts` (env của chủ). Chưa làm được ở đây: chạy trên PikaMC thật, Cloudflare, thử cài đè trên Windows.
+    **Chủ cần làm để lên máy chủ thật**:
+    1. Tải `release/kamiaio-server-0.7.0.zip` lên PikaMC (egg Node ≥ 22.5), giải nén vào `/home/container`, lệnh khởi động
+       `node start.js`. Lần đầu nó tự tạo `config.txt` (có `admin_key` ngẫu nhiên — mở file để lấy, đừng gửi cho ai).
+    2. Trỏ tên miền qua Cloudflare (proxy bật, SSL Full) tới cổng của server; sửa trong `config.txt`:
+       `public_url = https://tên-miền`, `trust_proxy = cloudflare`. Điền `sepay_*` khi bán thật.
+    3. Build app trỏ tới máy chủ: `bun tools/build.ts --installer --host=https://tên-miền`.
+    4. Ký app: đặt `KAMI_SIGN_PFX` + `KAMI_SIGN_PASS_FILE` trên máy build (cần osslsigncode / signtool). Chưa có thì bản
+       phát hành **chưa ký** (Windows SmartScreen sẽ cảnh báo).
+    5. Đọc và sửa bản nháp Quyền riêng tư / Điều khoản (`server/pages.ts` + khoá `legal.*` trong `lang/*.json`).
+    6. Phát hành bản mới: bỏ `KamiAIO-Setup-x.y.z.exe` (+ `x.y.z.txt` ghi chú) vào `data/releases/` trên máy chủ.
   - 0.8–0.9 RC: chủ thử trên Windows + bandlab.com thật, rà bảo mật. 1.0.0 khi đủ tiêu chí (chủ xác nhận).
-- Chủ cần làm / quyết: thử bộ cài trên Windows 10 / 11 + BandLab thật; khoá ký app; máy chủ thật (PikaMC) + tên miền.
+- Chủ cần làm / quyết: thử bộ cài trên Windows 10 / 11 + BandLab thật; khoá ký app; máy chủ thật (PikaMC) + tên miền
+  (các bước ở 0.7.0 bên trên); duyệt văn bản quyền riêng tư / điều khoản; tên chính thức cho 1.0.0.
 
 ## 1. Cách chạy
 ```
 bun install
 godot --path app                       # chạy app từ mã nguồn (tự chạy bun agent/index.ts)
 bun tools/build.ts --installer         # → release/KamiAIO-Setup-<ver>.exe
-bun server/index.ts                    # host thật (đọc server/config.txt)
+bun server/index.ts                    # host (Bun, đọc server/config.txt)
+bun tools/deploy-server.ts             # → release/kamiaio-server-<ver>.zip (PikaMC: node start.js)
+bun tests/e2e/live.ts                  # cập nhật + quyền riêng tư + host không an toàn (ảnh 80–87)
 node tools/pipeline/gate.mjs g0        # g1 = + e2e
 bun tests/e2e/run.ts                   # app Godot dưới xvfb, ảnh vào tests/e2e/out
 xvfb-run -a -s "-screen 0 1366x800x24" bun tests/e2e/bandlab.ts   # CDP + BandLab giả lập + Dock (cần dump)
@@ -60,6 +78,9 @@ xvfb-run -a -s "-screen 0 1366x800x24" bun tests/e2e/studio.ts    # app + BandLa
 - Cửa sổ lời "ghim trên cùng" = cửa sổ Godot `always_on_top`; video nền karaoke chuyển sang Theora `.ogv`.
 - Bố cục: BandLab 2/3, KamiAIO 1/3 (app tối thiểu 420 px, khung gọn khi < 1000 px); trên/dưới 62 % / 38 %; phím chỉ hoạt
   động khi app đang được chọn (không đăng ký phím toàn hệ thống). Dock chỉ thấy tên file, không thấy đường dẫn trên máy.
+- Máy chủ thật = PikaMC Pterodactyl chỉ có Node → máy chủ viết trung lập Bun / Node, SQLite có sẵn của runtime, mật khẩu scrypt.
+- Tự cập nhật luôn hỏi người dùng; agent chỉ tải qua https và chỉ chạy file đúng sha256 máy chủ công bố.
+- App không bao giờ gửi mật khẩu tới host `http://` (trừ 127.0.0.1 khi thử).
 
 ## 3. Lịch sử phiên
 - Phiên 1: đọc BandLab (chỉ đọc), viết PLAN, làm toàn bộ 0.1.0. Sau đó: icon bằng pixel-mcp, dấu K tạm, prompt logo GPT.
@@ -67,3 +88,4 @@ xvfb-run -a -s "-screen 0 1366x800x24" bun tests/e2e/studio.ts    # app + BandLa
 - Phiên 2: bỏ web UI / plugin / Electron theo yêu cầu chủ → 0.3.0 "Native": app Godot, agent CDP, Karaoke GDScript, bộ cài NSIS.
 - Phiên 2 (tiếp): chủ giao lộ trình 0.3.0 → 1.0.0. Dọn nợ 0.3.0 (ranh giới Godot, `runtime/`, `look.gd`), 0.4.0 "Studio Link".
 - Phiên 2 (tiếp): 0.5.0 "Toolbox", 0.6.0 "Comfort" (tiếng Việt, tour, Ctrl+K, kéo thả, phóng to, một bản chạy, khay, undo, log).
+- Phiên 2 (tiếp): 0.7.0 "Live" (máy chủ chạy Node cho PikaMC, gói deploy, sao lưu, /admin, tự cập nhật kiểm sha256, host chỉ https, ký app bằng khoá chủ, quyền riêng tư / điều khoản).

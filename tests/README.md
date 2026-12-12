@@ -32,3 +32,14 @@
   (`driver.check_no_h_overflow`), bản chạy thứ hai chuyển file sang bản đang chạy. Lượt tiếng Việt (`LANG=vi_VN.UTF-8`,
   `KAMI_E2E_LANG=vi`): màn cài đặt tự chọn tiếng Việt, tour, các trang, tìm "cai dat". Ảnh `out/5*.png`–`out/7*.png`.
   Chạy: `bun tests/e2e/comfort.ts [--only=en|vi]` (có trong gate g1).
+- `unit/live.test.ts` (0.7.0) — `Db` (bun:sqlite), scrypt + hash cũ, sao lưu / giữ N bản / khôi phục thật, admin (tắt khi
+  khoá ngắn, sai khoá → 429, thông báo chỉ thay một dòng), bản phát hành + /download, /privacy /terms, IP sau proxy, deploy
+  (`ensureConfig` không in khoá, gói không có config / data), host chỉ https, tải bản cập nhật (sha256 sai / cỡ sai / http bị
+  từ chối), ký app (không khoá → chưa ký; mật khẩu không lên dòng lệnh).
+- `e2e/server-node.ts` (0.7.0) — dựng gói deploy, giải nén, chạy `node start.js` với `SERVER_PORT` (node:sqlite): 44 điểm kiểm
+  (đăng ký / PIN, kho + giá từ config, gói 402, bản app + tải, trang chính sách, admin đủ chức năng, khoá không lộ ra log,
+  lệnh `stop`, `--backup`, `--restore`).
+- `e2e/live.ts` + `godot/live.gd` (0.7.0) — host thử có bộ cài giả 9.9.9 trong `releases/`: toast bản mới khi mở → Cài đặt →
+  Tải (kiểm sha256) → Cài (hỏi xác nhận, `KAMI_UPDATE_DRY_RUN=1`), Quyền riêng tư & điều khoản, 455 px; lượt tiếng Việt;
+  lượt host `http://example.com` → màn offline báo không an toàn. Ảnh `out/80-*`–`out/87-*`.
+- `e2e/admin.ts` (0.7.0) — Playwright mở `/admin`, nhập khoá, tìm người dùng, cấp module, sao lưu. Ảnh `out/88-*`, `out/89-*`.

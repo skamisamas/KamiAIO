@@ -1,11 +1,33 @@
 # server/ — host tổng
 
-Bun.serve + SQLite. Chạy: `bun server/index.ts` (đọc `server/config.txt`, không có thì dùng `config.example.txt`).
+Chạy được trên **Bun** (dev: `bun server/index.ts`) và **Node ≥ 22.5** (máy chủ thật PikaMC / Pterodactyl: `node start.js`).
+SQLite qua `bun:sqlite` hoặc `node:sqlite`; HTTP qua `Bun.serve` hoặc `node:http`. Đọc `config.txt` (thiếu thì tự tạo từ
+`config.example.txt` kèm `admin_key` ngẫu nhiên, không in ra).
 **Không commit `config.txt` và `data/`.** Deploy không đụng hai thứ đó.
+
+## Deploy lên PikaMC (Pterodactyl, chỉ Node)
+1. `bun tools/deploy-server.ts` → `release/kamiaio-server-<bản>.zip` (start.js + server.mjs + packages/ + README.txt +
+   config.example.txt; **không** có config.txt / data/ — script tự dừng nếu thấy).
+2. Tải zip lên File Manager, giải nén vào `/home/container`, lệnh chạy `node start.js`. Máy chủ nghe `0.0.0.0:$SERVER_PORT`.
+3. Lần đầu tự tạo `config.txt`: sửa `public_url = https://tên-miền`, `trust_proxy = cloudflare`; lấy `admin_key` trong file.
+4. Tên miền qua Cloudflare (proxy bật, SSL "Full"). App chỉ tin máy chủ `https://` (hoặc 127.0.0.1 khi thử).
+Chi tiết cho chủ: `server/deploy/README.txt`. Lệnh trong console: `stop`, `backup`. CLI: `node start.js --backup`,
+`--restore <file>`, `--check`.
 
 ## File
 - `config.ts` đọc config · `db.ts` bảng users / sessions / licenses / orders / payment_tx · `http.ts` json(), fail(), rate limit, sha256, safeEqual
+- `sql.ts` lớp `Db` chung cho bun:sqlite / node:sqlite (`get/all/run/tx`) · `pw.ts` băm scrypt (hash argon2 cũ vẫn kiểm được
+  trên Bun và được băm lại khi đăng nhập) · `serve.ts` Bun.serve hoặc node:http (giới hạn body 2 MB)
+- `main.ts` khởi động cho deploy (`ensureConfig`, `publishBundled`, lịch sao lưu, lệnh console) · `deploy/start.js` lối vào Node
+- `backup.ts` sao lưu `VACUUM INTO` + giữ N bản + khôi phục an toàn · `admin.ts` API quản trị · `pages.ts` trang /admin,
+  /privacy, /terms · `release.ts` bản app mới nhất + tải bộ cài
 - `modules/auth.ts` tài khoản + PIN · `modules/session.ts` phiên, quyền module · `modules/catalog.ts` kho module · `modules/pay.ts` SePay
+
+## An toàn
+- IP khách chỉ lấy từ header proxy khi `trust_proxy = cloudflare` (`cf-connecting-ip`) hoặc `yes` (`x-forwarded-for`); mặc
+  định dùng IP kết nối (không cho giả IP để lách giới hạn).
+- `/admin` + `/api/admin/*` chỉ bật khi `admin_key` ≥ 24 ký tự (không thì 404). Header `x-admin-key`, so sánh hằng thời gian;
+  sai 5 lần / 10 phút / IP → 429. Trang admin có CSP chặt, chỉ dùng textContent, khoá giữ trong sessionStorage.
 
 ## Header
 - Mọi phản hồi có `x-app-version` và `x-public-url`. Client gửi `x-app-version`; thấp hơn `min_app_version` → 426 `app_outdated`.
@@ -31,11 +53,24 @@ Bun.serve + SQLite. Chạy: `bun server/index.ts` (đọc `server/config.txt`, k
 | GET | /api/pay/order/:code | (auth) | cùng dạng, `status`: pending / paid / expired |
 | POST | /api/pay/sepay-webhook | body SePay | đúng `{"success": true}`; xác thực `X-SePay-Signature: sha256=<hex>` (HMAC của `{ts}.{body}`, lệch ≤ 300 s) hoặc `Authorization: Apikey <key>`; chống trùng theo `id` |
 | POST | /api/admin/grant | `{ username, moduleId }` (user trong `admin_users`) | `{ ok }` |
+| GET | /api/app/latest | – | `{ version, notes, sha256, size, url }` hoặc `{ version: null }` (từ `data/releases/KamiAIO-Setup-x.y.z.exe` + `x.y.z.txt`, hoặc khoá `app_*` trong config) |
+| GET/HEAD | /download/KamiAIO-Setup-x.y.z.exe | – | file bộ cài (chỉ tên đúng mẫu, không đi ra ngoài thư mục) |
+| GET | /privacy · /terms | `?lang=vi\|en` hoặc Accept-Language | trang HTML (bản nháp, chủ duyệt) |
+| GET | /admin | – | trang quản trị (tiếng Việt) |
+| GET | /api/admin/stats · users?q= · orders · backups | header `x-admin-key` | số liệu (không trả hash) |
+| POST | /api/admin/user/grant · user/revoke | `{ username, moduleId }` | `{ ok }` |
+| POST | /api/admin/backup · restore `{ name }` · announcement `{ text }` | | khôi phục tạo bản sao lưu trước; thông báo chỉ thay đúng dòng `announcement` |
 
 ## Cấu hình (config.example.txt)
 port, public_url, data_dir, brand_name, support_url, announcement, menu_order (`karaoke:10, …`), default_modules,
 heartbeat_sec, offline_grace_sec, min_app_version, session_days, pin_unlock_hours, pin_max_fail, pin_lock_minutes,
 allow_register, rate limit, `module.<id>.price`, admin_users, sepay_* , order_prefix, order_digits, order_expire_minutes.
+0.7.0: `trust_proxy` (no / cloudflare / yes), `admin_key`, `backup_hours` (6), `backup_keep` (28), `app_latest_version`,
+`app_download_url`, `app_sha256`, `app_size` (khi bộ cài để ở nơi khác thay vì `data/releases/`).
+
+## Phát hành bản app
+Đặt `KamiAIO-Setup-x.y.z.exe` (+ ghi chú `x.y.z.txt`) vào `data/releases/` trên máy chủ → app báo bản mới, agent tải
+qua https, kiểm sha256 + cỡ, người dùng bấm xác nhận mới cài (`/S /RELAUNCH`).
 
 ## Đăng module
 `bun tools/build.ts` → `bun tools/publish-module.ts <id> <data_dir>` → đặt giá `module.<id>.price` nếu bán.

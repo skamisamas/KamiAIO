@@ -39,12 +39,17 @@
 - **BandLab** `agent/bandlab/`: agent mở trình duyệt thật với profile riêng `~/.kami/browser` + `--remote-debugging-port=0`,
   gắn CDP, tiêm `page.ts` (`Page.addScriptToEvaluateOnNewDocument` + `Runtime.addBinding('__kamiSend')`). Lệnh `__kamiRun`,
   file gửi theo khúc 2 MB `__kamiChunk`. Logic thuần ở `logic.ts` (unit test). Xem `agent/README.md`.
-- **Host** `server/` (Bun): SQLite, tài khoản + PIN, kho module (`.kpkg.json`), SePay webhook. Giá / quyền do host quyết.
+- **Host** `server/` (Bun khi dev, **Node ≥ 22.5** trên máy chủ thật PikaMC / Pterodactyl: `node start.js`): SQLite
+  (`server/sql.ts` bọc bun:sqlite / node:sqlite), tài khoản + PIN (scrypt), kho module (`.kpkg.json`), SePay webhook, sao lưu,
+  `/admin` (khoá `admin_key`), `/privacy` `/terms`, bản app mới (`data/releases/`). Giá / quyền do host quyết.
+  Gói deploy: `bun tools/deploy-server.ts`. App chỉ tin host `https://` (hoặc 127.0.0.1).
 - **Nguồn thời gian**: `{source, playing, time_sec, bpm, sent_at}`; module đọc qua `sdk.transport` (local = phát trong app, bandlab).
 - **i18n**: `lang/en.json` + `lang/vi.json` (app) + `modules/<id>/lang/{en,vi}.json` + `Documents/KamiAIO/lang/*.json`. Mảng chuỗi = nhiều dòng
   (`# ` tiêu đề, `- ` gạch đầu dòng). Thiếu khoá → tiếng Anh. Kiểm bằng `tools/check-i18n.ts` (quét cả `.gd`).
 - **Build** `tools/build.ts --installer`: agent exe (bun compile), app exe (Godot export, pck nhúng), ffmpeg LGPL (BtbN),
-  NSIS → `release/KamiAIO-Setup-<ver>.exe` (chưa ký).
+  NSIS → `release/KamiAIO-Setup-<ver>.exe`. Ký bằng khoá của chủ khi có `KAMI_SIGN_PFX` + `KAMI_SIGN_PASS_FILE`
+  (`tools/sign.ts`), không thì chưa ký.
+- **Tự cập nhật**: host `/api/app/latest` → agent tải (https, kiểm sha256 + cỡ) → người dùng xác nhận → bộ cài `/S /RELAUNCH`.
 - **BandLab giả lập**: `tools/bandlab-sim/` + bản dump của chủ (ngoài repo, chứa dữ liệu tài khoản — không commit).
 
 ## 4. Bẫy đã gặp
@@ -100,9 +105,23 @@
 - e2e muốn `OS.get_locale_language()` = "vi" → đặt `LANG=vi_VN.UTF-8` (và `LC_ALL`) cho tiến trình Godot.
 - e2e chạy song song / lặp lại: `KAMI_PREFS_FILE`, `KAMI_INSTANCE_FILE` riêng mỗi lượt, nếu không bản thứ hai chuyển file
   sang app của lượt trước rồi thoát.
+- Máy chủ chạy cả Bun lẫn Node: không dùng `Bun.*` trong `server/` (trừ chỗ đã rẽ nhánh). `bun:sqlite` → import tên module
+  dựng lúc chạy (top-level await) để `bun build --target=node` không gói nó. `import.meta.main` không có trên Node 22 → lối
+  vào deploy là `start.js` gọi `boot()`. `Bun.password` (argon2) không có trên Node → scrypt (`server/pw.ts`), hash cũ băm
+  lại khi đăng nhập. Node 22.5–22.12 cần `--experimental-sqlite` → `start.js` tự chạy lại; lọc cảnh báo trước khi require.
+- `x-forwarded-for` giả được → chỉ tin header proxy khi `trust_proxy` bật (Cloudflare: `cf-connecting-ip`).
+- Khôi phục sao lưu: chép bản nguồn ra chỗ tạm **trước** khi tạo bản sao lưu "trước khi khôi phục" (dọn bớt bản cũ có thể
+  xoá đúng file đang khôi phục).
+- Label tự xuống dòng đặt `SIZE_SHRINK_CENTER` → co còn 60 px, mỗi dòng một từ; giữ `SIZE_FILL` cho chữ dài.
 
 ## 5. Trạng thái hiện tại
-- Bản **0.6.0 "Comfort"** — tiếng Việt cho app + mọi module (màn cài đặt chọn sẵn theo ngôn ngữ máy); tour lần đầu;
+- Bản **0.7.0 "Live"** — máy chủ chạy trên Node cho PikaMC (Pterodactyl): `start.js`, nghe `0.0.0.0:$SERVER_PORT`, dữ liệu
+  `/home/container`, gói deploy không có config / data; tự tạo `config.txt` + `admin_key` lần đầu; sau Cloudflare
+  (`trust_proxy`); sao lưu SQLite tự động + khôi phục (CLI + trang admin); trang `/admin` (thống kê, người dùng, cấp / thu
+  module, đơn, sao lưu, thông báo); app tự cập nhật (toast khi mở, Cài đặt → Cập nhật, kiểm sha256, hỏi xác nhận, bộ cài
+  `/RELAUNCH`); app chỉ tin host https; ký app bằng khoá của chủ (chưa có → bản chưa ký); Quyền riêng tư & điều khoản (bản
+  nháp, trong app + `/privacy` `/terms`).
+- 0.6.0 "Comfort" — tiếng Việt cho app + mọi module (màn cài đặt chọn sẵn theo ngôn ngữ máy); tour lần đầu;
   Ctrl+K tìm trang / lệnh (không dấu vẫn ra); phím tắt (F1); thả file vào cửa sổ → chọn module (manifest `opens`, route
   `@open`); cỡ hiển thị 100–200 % (Ctrl+= / Ctrl+-); nhớ cửa sổ; một bản chạy (bản thứ hai chuyển file rồi thoát); khay +
   chạy cùng Windows (autoload `Desk`); Karaoke hoàn tác / làm lại + 10 bản sao lưu; lỗi có nút "Mở thư mục log"; log xoay
@@ -119,5 +138,5 @@
   BandLab trong trình duyệt thật và tiêm script qua CDP; module Karaoke viết lại bằng GDScript (lời chạy màu từng chữ, video
   nền Theora, cửa sổ ghim luôn trên cùng, canh giờ bằng tap, Send to BandLab); bộ cài NSIS (kèm ffmpeg LGPL, chưa ký).
 - 0.2.0 "Connector" (plugin, đã bỏ), 0.1.0 "Foundation" (host, agent, hệ module, Karaoke bản web).
-- Chưa có: máy chủ thật (đang dùng host thử chạy kèm `host_url = embedded`), ký app (cần khoá của chủ), thử trên Windows +
-  bandlab.com thật (mạng phiên chặn bandlab.com). Lộ trình tới 1.0.0: xem `HANDOFF.md` mục 0.
+- Chưa có: máy chủ thật đang chạy (gói deploy sẵn sàng, chủ tải lên PikaMC + tên miền), ký app (cần khoá của chủ), thử trên
+  Windows + bandlab.com thật (mạng phiên chặn bandlab.com), chủ duyệt nội dung quyền riêng tư / điều khoản. Lộ trình tới 1.0.0: xem `HANDOFF.md` mục 0.

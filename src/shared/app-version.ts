@@ -1,3 +1,3 @@
 // Do tools/bump.ts cập nhật. Không sửa tay.
-export const VERSION = '0.6.0';
-export const VERSION_NAME = "Comfort";
+export const VERSION = '0.7.0';
+export const VERSION_NAME = "Live";

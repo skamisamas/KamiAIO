@@ -9,3 +9,6 @@ Ctrl+Alt+1..5 / 0, hiện / ẩn thanh nổi theo `Studio.bar_changed`). `shell`
 Ctrl+, / Ctrl+L / Ctrl+= - 0 / F1), `tour.gd` (hướng dẫn lần đầu: lớp tối có lỗ + bong bóng, `tour_done` trong Prefs),
 `drop.gd` (thả file → hộp chọn module mở được đuôi đó). `settings` thêm "Giao diện & cửa sổ" (cỡ hiển thị, khay, chạy cùng
 Windows, tour, phím tắt) và "Dung lượng & log" (dọn file tạm, mở log, xuất / nhập cài đặt). `setup` chọn sẵn ngôn ngữ máy.
+0.7.0: `settings/update.gd` (hộp "Cập nhật": kiểm → tải, agent kiểm sha256 → "Cài và mở lại" sau khi người dùng xác nhận;
+`main.gd` hỏi bản mới một lần khi mở app và hiện toast có nút "Xem"), `settings/legal.gd` (cửa sổ "Quyền riêng tư & điều
+khoản", hai thẻ, nội dung `legal.*` giống trang /privacy, /terms của máy chủ). Màn offline hiện lý do host không an toàn.
