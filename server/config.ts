@@ -35,6 +35,14 @@ export interface ServerConfig {
   sepayAccountName: string;
   orderPrefix: string;
   orderExpireMinutes: number;
+  trustProxy: string;
+  backupHours: number;
+  backupKeep: number;
+  adminKey: string;
+  appLatestVersion: string;
+  appDownloadUrl: string;
+  appSha256: string;
+  appSize: number;
   modulePrice(id: string): number;
 }
 
@@ -79,6 +87,14 @@ export function loadServerConfig(file?: string, overrides: Record<string, string
     sepayAccountName: cfgStr(m, 'sepay_account_name', ''),
     orderPrefix: cfgStr(m, 'order_prefix', 'KAMI').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'KAMI',
     orderExpireMinutes: cfgInt(m, 'order_expire_minutes', 30, 1, 1440),
+    trustProxy: cfgStr(m, 'trust_proxy', 'no').toLowerCase(),
+    backupHours: cfgInt(m, 'backup_hours', 6, 1, 24 * 30),
+    backupKeep: cfgInt(m, 'backup_keep', 28, 1, 1000),
+    adminKey: cfgStr(m, 'admin_key', ''),
+    appLatestVersion: cfgStr(m, 'app_latest_version', ''),
+    appDownloadUrl: cfgStr(m, 'app_download_url', ''),
+    appSha256: cfgStr(m, 'app_sha256', '').toLowerCase(),
+    appSize: cfgInt(m, 'app_size', 0, 0, 2 ** 40),
     modulePrice(id: string) {
       return cfgInt(m, `module.${id}.price`, 0, 0, 1_000_000_000);
     },

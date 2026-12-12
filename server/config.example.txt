@@ -11,6 +11,8 @@ port = 8787
 public_url = http://127.0.0.1:8787
 # Folder for database + published modules (relative to this file)
 data_dir = data
+# Behind Cloudflare: cloudflare (uses CF-Connecting-IP). Other reverse proxy: yes (X-Forwarded-For). Direct: no
+trust_proxy = no
 
 # ---- Brand / menu (sent to every app) ----
 brand_name = KamiAIO
@@ -53,6 +55,20 @@ module.project-notes.price = 0
 
 # ---- Admin accounts (usernames, comma separated) ----
 admin_users =
+# Key for the admin page (https://your-domain/admin). Secret! At least 24 characters.
+# On PikaMC start.js writes a random one here on the first start. Empty = admin page off.
+admin_key =
+
+# ---- Backups of the database (data/backups) ----
+backup_hours = 6
+backup_keep = 28
+
+# ---- App updates ----
+# Easiest: upload KamiAIO-Setup-<version>.exe into data/releases/ (notes: data/releases/<version>.txt).
+# Or host the file elsewhere (https only) and fill all three:
+app_latest_version =
+app_download_url =
+app_sha256 =
 
 # ---- SePay (payments) — secrets! ----
 # Webhook auth — fill ONE (HMAC recommended). These are secrets.

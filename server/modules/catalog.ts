@@ -112,7 +112,7 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
     if (!pub) return fail(404, 'not_found', 'err.moduleNotFound');
     const price = app.cfg.modulePrice(id);
     if (price > 0 && !ownedModules(app, a.user.id).includes(id)) return fail(402, 'not_owned', 'err.notOwned');
-    return new Response(Bun.file(pub.file), {
+    return new Response(readFileSync(pub.file), {
       headers: { 'content-type': 'application/json', 'x-sha256': pub.sha256, 'cache-control': 'no-store' },
     });
   }

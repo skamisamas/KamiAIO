@@ -3,6 +3,7 @@ import { checkEmail, checkPassword, checkPin, checkUsername, normalizeEmail } fr
 import { compareVersions } from '../../src/shared/version.ts';
 import type { UserRow } from '../db.ts';
 import { fail, json, readJson, sha256Hex, type App, type Ctx } from '../http.ts';
+import { hashSecret, needsRehash, verifySecret } from '../pw.ts';
 import { createSession, grantModule, ownedModules, publicUser, requireAuth } from './session.ts';
 
 type Body = Record<string, unknown>;
@@ -35,19 +36,17 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       if (err) return fail(400, 'invalid', err);
       const email = normalizeEmail(b.email as string);
       const username = b.username as string;
-      const exists = app.db
-        .query<{ email: string; username: string }, [string, string]>(`SELECT email, username FROM users WHERE email=? OR username=? COLLATE NOCASE`)
-        .get(email, username);
+      const exists = app.db.get<{ email: string; username: string }>(`SELECT email, username FROM users WHERE email=? OR username=? COLLATE NOCASE`, [email, username]);
       if (exists) return fail(409, 'taken', exists.email === email ? 'auth.err.emailTaken' : 'auth.err.usernameTaken');
-      const passHash = await Bun.password.hash(b.password as string);
-      const pinHash = await Bun.password.hash(b.pin as string);
+      const passHash = await hashSecret(b.password as string);
+      const pinHash = await hashSecret(b.pin as string);
       const res = app.db.run(`INSERT INTO users(email,username,pass_hash,pin_hash,created_at) VALUES(?,?,?,?,?)`, [email, username, passHash, pinHash, app.now()]);
       const userId = Number(res.lastInsertRowid);
       for (const m of app.cfg.defaultModules) grantModule(app, userId, m, 'default');
       const token = createSession(app, userId, c.req.headers.get('x-app-version'));
       // vừa tạo PIN xong thì coi như đã mở khoá
       app.db.run(`UPDATE sessions SET unlocked_until=? WHERE token_hash=?`, [app.now() + app.cfg.pinUnlockHours * 3600_000, sha256Hex(token)]);
-      const user = app.db.query<UserRow, [number]>(`SELECT * FROM users WHERE id=?`).get(userId)!;
+      const user = app.db.get<UserRow>(`SELECT * FROM users WHERE id=?`, [userId])!;
       return json({ token, user: publicUser(user), unlocked: true, owned: ownedModules(app, userId) }, 201);
     }
 
@@ -57,12 +56,12 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       const b = await readJson<Body>(c.req);
       if (!b || typeof b.login !== 'string' || typeof b.password !== 'string') return fail(400, 'bad_request');
       const login = b.login.trim();
-      const user = app.db
-        .query<UserRow, [string, string]>(`SELECT * FROM users WHERE email=? OR username=? COLLATE NOCASE`)
-        .get(normalizeEmail(login), login);
+      const user = app.db.get<UserRow>(`SELECT * FROM users WHERE email=? OR username=? COLLATE NOCASE`, [normalizeEmail(login), login]);
       // luôn chạy verify để không lộ "tài khoản có tồn tại" qua thời gian phản hồi
-      const ok = user ? await Bun.password.verify(b.password, user.pass_hash) : (await Bun.password.verify(b.password, DUMMY_HASH), false);
+      const ok = user ? await verifySecret(b.password, user.pass_hash) : (await verifySecret(b.password, DUMMY_HASH), false);
       if (!user || !ok) return fail(401, 'bad_login', 'auth.err.badLogin');
+      // hash cũ (argon2 của Bun) → băm lại bằng scrypt để máy chủ Node cũng kiểm được
+      if (needsRehash(user.pass_hash)) app.db.run(`UPDATE users SET pass_hash=? WHERE id=?`, [await hashSecret(b.password), user.id]);
       const token = createSession(app, user.id, c.req.headers.get('x-app-version'));
       return json({ token, user: publicUser(user), unlocked: false, owned: ownedModules(app, user.id) });
     }
@@ -76,7 +75,7 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       if (a.user.pin_locked_until > now) {
         return fail(423, 'pin_locked', 'auth.err.pinLocked', { retryAfterSec: Math.ceil((a.user.pin_locked_until - now) / 1000) });
       }
-      const ok = await Bun.password.verify(b.pin, a.user.pin_hash);
+      const ok = await verifySecret(b.pin, a.user.pin_hash);
       if (!ok) {
         const fails = a.user.pin_fail + 1;
         if (fails >= app.cfg.pinMaxFail) {
@@ -88,6 +87,7 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
         return fail(401, 'bad_pin', 'auth.err.badPin', { triesLeft: app.cfg.pinMaxFail - fails });
       }
       app.db.run(`UPDATE users SET pin_fail=0 WHERE id=?`, [a.user.id]);
+      if (needsRehash(a.user.pin_hash)) app.db.run(`UPDATE users SET pin_hash=? WHERE id=?`, [await hashSecret(b.pin), a.user.id]);
       const until = now + app.cfg.pinUnlockHours * 3600_000;
       app.db.run(`UPDATE sessions SET unlocked_until=? WHERE token_hash=?`, [until, a.session.token_hash]);
       return json({ ok: true, unlockedUntil: until });
@@ -122,8 +122,8 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       if (!b || typeof b.oldPassword !== 'string') return fail(400, 'bad_request');
       const err = checkPassword(b.newPassword);
       if (err) return fail(400, 'invalid', err);
-      if (!(await Bun.password.verify(b.oldPassword, a.user.pass_hash))) return fail(401, 'bad_login', 'auth.err.badPassword');
-      app.db.run(`UPDATE users SET pass_hash=? WHERE id=?`, [await Bun.password.hash(b.newPassword as string), a.user.id]);
+      if (!(await verifySecret(b.oldPassword, a.user.pass_hash))) return fail(401, 'bad_login', 'auth.err.badPassword');
+      app.db.run(`UPDATE users SET pass_hash=? WHERE id=?`, [await hashSecret(b.newPassword as string), a.user.id]);
       // đăng xuất mọi thiết bị khác
       app.db.run(`DELETE FROM sessions WHERE user_id=? AND token_hash<>?`, [a.user.id, a.session.token_hash]);
       return json({ ok: true });
@@ -139,8 +139,8 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       const err = checkPin(b.newPin);
       if (err) return fail(400, 'invalid', err);
       // đổi PIN cần mật khẩu (dùng khi quên PIN)
-      if (!(await Bun.password.verify(b.password, a.user.pass_hash))) return fail(401, 'bad_login', 'auth.err.badPassword');
-      app.db.run(`UPDATE users SET pin_hash=?, pin_fail=0, pin_locked_until=0 WHERE id=?`, [await Bun.password.hash(b.newPin as string), a.user.id]);
+      if (!(await verifySecret(b.password, a.user.pass_hash))) return fail(401, 'bad_login', 'auth.err.badPassword');
+      app.db.run(`UPDATE users SET pin_hash=?, pin_fail=0, pin_locked_until=0 WHERE id=?`, [await hashSecret(b.newPin as string), a.user.id]);
       return json({ ok: true });
     }
   }
@@ -148,4 +148,4 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
 }
 
 // hash giả để đăng nhập sai tài khoản tốn thời gian giống tài khoản thật
-const DUMMY_HASH = await Bun.password.hash('kamiaio-dummy-password-1');
+const DUMMY_HASH = await hashSecret('kamiaio-dummy-password-1');

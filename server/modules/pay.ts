@@ -78,18 +78,18 @@ interface SepayWebhook {
 export function processSepay(app: App, body: SepayWebhook): { result: string; orderCode?: string } {
   const txId = String(body.id ?? '');
   if (!txId) return { result: 'no_id' };
-  const seen = app.db.query<{ result: string }, [string]>(`SELECT result FROM payment_tx WHERE tx_id=?`).get(txId);
+  const seen = app.db.get<{ result: string }>(`SELECT result FROM payment_tx WHERE tx_id=?`, [txId]);
   if (seen) return { result: 'duplicate' };
   const amount = Math.floor(Number(body.transferAmount ?? 0));
   const text = `${body.code ?? ''} ${body.content ?? ''} ${body.description ?? ''}`.toUpperCase();
   const re = new RegExp(`${app.cfg.orderPrefix}\\d{${app.cfg.orderDigits}}(?!\\d)`);
   const code = (body.code ? String(body.code).toUpperCase().match(re)?.[0] : undefined) ?? text.match(re)?.[0];
   let result = 'ignored';
-  app.db.transaction(() => {
+  app.db.tx(() => {
     if (body.transferType !== 'in') result = 'not_incoming';
     else if (!code) result = 'no_code';
     else {
-      const o = app.db.query<OrderRow, [string]>(`SELECT * FROM orders WHERE code=?`).get(code);
+      const o = app.db.get<OrderRow>(`SELECT * FROM orders WHERE code=?`, [code]);
       if (!o) result = 'unknown_order';
       else if (o.status === 'paid') result = 'already_paid';
       else if (amount < o.amount) result = 'underpaid';
@@ -103,7 +103,7 @@ export function processSepay(app: App, body: SepayWebhook): { result: string; or
     app.db.run(`INSERT INTO payment_tx(tx_id,amount,content,order_code,result,created_at) VALUES(?,?,?,?,?,?)`, [
       txId, amount, text.slice(0, 500), code ?? null, result, app.now(),
     ]);
-  })();
+  });
   return { result, orderCode: code };
 }
 
@@ -140,18 +140,16 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
     // dùng lại đơn đang chờ nếu còn hạn (tránh tạo đơn rác)
     const now = app.now();
     const open = app.db
-      .query<OrderRow, [number, string, number]>(`SELECT * FROM orders WHERE user_id=? AND module_id=? AND status='pending' AND expires_at>? ORDER BY created_at DESC LIMIT 1`)
-      .get(a.user.id, id, now);
+      .get<OrderRow>(`SELECT * FROM orders WHERE user_id=? AND module_id=? AND status='pending' AND expires_at>? ORDER BY created_at DESC LIMIT 1`, [a.user.id, id, now]);
     if (open && open.amount === price) return json(orderView(app, open));
     const pendingCount = app.db
-      .query<{ n: number }, [number, number]>(`SELECT COUNT(*) n FROM orders WHERE user_id=? AND status='pending' AND expires_at>?`)
-      .get(a.user.id, now)!.n;
+      .get<{ n: number }>(`SELECT COUNT(*) n FROM orders WHERE user_id=? AND status='pending' AND expires_at>?`, [a.user.id, now])!.n;
     if (pendingCount >= 5) return fail(429, 'too_many_orders', 'pay.err.tooMany');
     const code = newOrderCode(app.cfg.orderPrefix, app.cfg.orderDigits);
     app.db.run(`INSERT INTO orders(code,user_id,module_id,amount,status,created_at,expires_at) VALUES(?,?,?,?, 'pending', ?, ?)`, [
       code, a.user.id, id, price, now, now + app.cfg.orderExpireMinutes * 60_000,
     ]);
-    const o = app.db.query<OrderRow, [string]>(`SELECT * FROM orders WHERE code=?`).get(code)!;
+    const o = app.db.get<OrderRow>(`SELECT * FROM orders WHERE code=?`, [code])!;
     return json(orderView(app, o), 201);
   }
 
@@ -159,7 +157,7 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
   if (c.method === 'GET' && om) {
     const a = requireAuth(c, app);
     if (a instanceof Response) return a;
-    const o = app.db.query<OrderRow, [string, number]>(`SELECT * FROM orders WHERE code=? AND user_id=?`).get(om[1]!, a.user.id);
+    const o = app.db.get<OrderRow>(`SELECT * FROM orders WHERE code=? AND user_id=?`, [om[1]!, a.user.id]);
     if (!o) return fail(404, 'not_found');
     return json(orderView(app, o));
   }
@@ -170,7 +168,7 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
     if (!app.cfg.adminUsers.includes(a.user.username.toLowerCase())) return fail(403, 'forbidden');
     const b = await readBody<{ username?: unknown; moduleId?: unknown }>(c.req);
     if (!b || typeof b.username !== 'string' || !isValidModuleId(b.moduleId)) return fail(400, 'bad_request');
-    const u = app.db.query<{ id: number }, [string]>(`SELECT id FROM users WHERE username=? COLLATE NOCASE`).get(b.username);
+    const u = app.db.get<{ id: number }>(`SELECT id FROM users WHERE username=? COLLATE NOCASE`, [b.username]);
     if (!u) return fail(404, 'not_found');
     grantModule(app, u.id, b.moduleId, `admin:${a.user.username}`);
     return json({ ok: true });

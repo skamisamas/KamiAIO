@@ -34,13 +34,13 @@ export function requireAuth(c: Ctx, app: App, needUnlock = false): Authed | Resp
   const token = bearer(c);
   if (!token) return fail(401, 'unauthorized', 'err.unauthorized');
   const hash = sha256Hex(token);
-  const session = app.db.query<SessionRow, [string]>(`SELECT * FROM sessions WHERE token_hash=?`).get(hash);
+  const session = app.db.get<SessionRow>(`SELECT * FROM sessions WHERE token_hash=?`, [hash]);
   const now = app.now();
   if (!session || session.expires_at < now) {
     if (session) app.db.run(`DELETE FROM sessions WHERE token_hash=?`, [hash]);
     return fail(401, 'unauthorized', 'err.sessionExpired');
   }
-  const user = app.db.query<UserRow, [number]>(`SELECT * FROM users WHERE id=?`).get(session.user_id);
+  const user = app.db.get<UserRow>(`SELECT * FROM users WHERE id=?`, [session.user_id]);
   if (!user) return fail(401, 'unauthorized', 'err.unauthorized');
   if (now - session.last_seen > 60_000) app.db.run(`UPDATE sessions SET last_seen=? WHERE token_hash=?`, [now, hash]);
   const unlocked = session.unlocked_until > now;
@@ -50,8 +50,7 @@ export function requireAuth(c: Ctx, app: App, needUnlock = false): Authed | Resp
 
 export function ownedModules(app: App, userId: number): string[] {
   return app.db
-    .query<{ module_id: string }, [number]>(`SELECT module_id FROM licenses WHERE user_id=? ORDER BY module_id`)
-    .all(userId)
+    .all<{ module_id: string }>(`SELECT module_id FROM licenses WHERE user_id=? ORDER BY module_id`, [userId])
     .map((r) => r.module_id);
 }
 

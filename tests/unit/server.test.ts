@@ -169,7 +169,7 @@ describe('SePay', () => {
     const key = { authorization: 'Apikey secret-key' };
     await call('POST', '/api/pay/sepay-webhook', { id: 1, transferType: 'in', transferAmount: 1000, content: o.body.code }, key);
     await call('POST', '/api/pay/sepay-webhook', { id: 2, transferType: 'out', transferAmount: 49000, content: o.body.code }, key);
-    const rows = app.db.query<{ result: string }, []>('SELECT result FROM payment_tx ORDER BY tx_id').all().map((r) => r.result);
+    const rows = app.db.all<{ result: string }>('SELECT result FROM payment_tx ORDER BY tx_id').map((r) => r.result);
     expect(rows).toEqual(['underpaid', 'not_incoming']);
     expect((await call('GET', '/api/modules/pro-tool/package', undefined, h)).status).toBe(402);
   });

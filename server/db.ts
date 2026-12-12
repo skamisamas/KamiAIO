@@ -1,5 +1,5 @@
 // Cơ sở dữ liệu SQLite của host. Migration chỉ THÊM, không xoá dữ liệu cũ.
-import { Database } from 'bun:sqlite';
+import { Db } from './sql.ts';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -52,19 +52,19 @@ const MIGRATIONS: string[] = [
   );`,
 ];
 
-export function openDb(file: string): Database {
+export function openDb(file: string): Db {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
-  const db = new Database(file, { create: true });
+  const db = new Db(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)');
-  const row = db.query<{ value: string }, []>(`SELECT value FROM meta WHERE key='schema'`).get();
+  const row = db.get<{ value: string }>(`SELECT value FROM meta WHERE key='schema'`);
   let ver = row ? parseInt(row.value, 10) : 0;
   while (ver < MIGRATIONS.length) {
-    db.transaction(() => {
+    db.tx(() => {
       db.exec(MIGRATIONS[ver]!);
       ver++;
       db.run(`INSERT INTO meta(key,value) VALUES('schema',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, [String(ver)]);
-    })();
+    });
   }
   return db;
 }

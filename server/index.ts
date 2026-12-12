@@ -6,14 +6,22 @@ import { fail, RateLimiter, type App, type Ctx, type Handler } from './http.ts';
 import * as auth from './modules/auth.ts';
 import * as catalog from './modules/catalog.ts';
 import * as pay from './modules/pay.ts';
+import * as admin from './admin.ts';
+import * as pages from './pages.ts';
+import * as release from './release.ts';
 import { VERSION } from '../src/shared/app-version.ts';
+import { listen, type Listening } from './serve.ts';
+import { SQL_ENGINE } from './sql.ts';
 
-const HANDLERS: Handler[] = [catalog.handle, auth.handle, pay.handle];
+// admin trước pay: pay trả 404 cho mọi /api/admin/* lạ
+const HANDLERS: Handler[] = [catalog.handle, auth.handle, admin.handle, pay.handle, release.handle, pages.handle];
 
 export function createApp(cfg: ServerConfig, opts: { dbFile?: string; now?: () => number } = {}): App {
   const now = opts.now ?? (() => Date.now());
+  const dbFile = opts.dbFile ?? join(cfg.dataDir, 'kamiaio.db');
   return {
-    db: openDb(opts.dbFile ?? join(cfg.dataDir, 'kamiaio.db')),
+    db: openDb(dbFile),
+    dbFile,
     cfg,
     version: VERSION,
     now,
@@ -45,20 +53,20 @@ export async function handleRequest(app: App, req: Request, ip: string): Promise
   return res;
 }
 
-export function startServer(app: App, port = app.cfg.port, hostname = '0.0.0.0') {
-  return Bun.serve({
-    port,
-    hostname,
-    fetch(req, server) {
-      const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || server.requestIP(req)?.address || '?';
-      return handleRequest(app, req, ip);
-    },
-  });
+/** IP thật của người dùng. Chỉ tin header của proxy khi config bật `trust_proxy` (cloudflare / yes). */
+export function clientIp(req: Request, peer: string, trust: string): string {
+  if (trust === 'cloudflare') return req.headers.get('cf-connecting-ip')?.trim() || peer;
+  if (trust === 'yes') return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || peer;
+  return peer;
+}
+
+export function startServer(app: App, port = app.cfg.port, hostname = '0.0.0.0'): Promise<Listening> {
+  return listen((req, peer) => handleRequest(app, req, clientIp(req, peer, app.cfg.trustProxy)), port, hostname);
 }
 
 if (import.meta.main) {
   const cfg = loadServerConfig();
   const app = createApp(cfg);
-  const srv = startServer(app);
-  console.log(`[host] KamiAIO host ${VERSION} on :${srv.port} (public ${cfg.publicUrl}) config=${cfg.file}`);
+  const srv = await startServer(app);
+  console.log(`[host] KamiAIO host ${VERSION} on :${srv.port} (public ${cfg.publicUrl}) sqlite=${SQL_ENGINE} config=${cfg.file}`);
 }

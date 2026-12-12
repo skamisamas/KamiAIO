@@ -1,6 +1,6 @@
 // Tiện ích HTTP dùng chung cho các module server.
-import type { Database } from 'bun:sqlite';
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import type { Db } from './sql.ts';
 import type { ServerConfig } from './config.ts';
 
 export interface Ctx {
@@ -12,7 +12,9 @@ export interface Ctx {
 }
 
 export interface App {
-  db: Database;
+  db: Db;
+  /** đường dẫn file DB (':memory:' khi test) */
+  dbFile: string;
   cfg: ServerConfig;
   version: string;
   now(): number;
@@ -72,7 +74,7 @@ export class RateLimiter {
 }
 
 export function sha256Hex(s: string | Uint8Array): string {
-  return new Bun.CryptoHasher('sha256').update(s).digest('hex');
+  return createHash('sha256').update(s).digest('hex');
 }
 
 export function randomToken(bytes = 32): string {

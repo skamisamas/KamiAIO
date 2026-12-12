@@ -1,0 +1,156 @@
+// Quản trị máy chủ cho chủ: chỉ mở khi config.txt có `admin_key` (≥ 24 ký tự). Mọi API cần header `x-admin-key`.
+// Sai khoá 5 lần / 10 phút / IP → chặn tạm. Trang /admin chỉ là khung tĩnh, dữ liệu lấy qua API bằng khoá chủ nhập.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { setConfigLine } from '../src/shared/configtxt.ts';
+import { isValidModuleId } from '../src/shared/version.ts';
+import { listBackups, makeBackup, restoreBackup } from './backup.ts';
+import { fail, json, readJson, safeEqual, type App, type Ctx } from './http.ts';
+import { ADMIN_HTML, ADMIN_JS } from './pages.ts';
+import { latestRelease } from './release.ts';
+import { SQL_ENGINE } from './sql.ts';
+import { listPublished } from './modules/catalog.ts';
+import { grantModule, ownedModules } from './modules/session.ts';
+
+export const MIN_ADMIN_KEY = 24;
+const FAIL_MAX = 5;
+const FAIL_WINDOW = 10 * 60_000;
+const fails = new Map<string, number[]>();
+const started = Date.now();
+
+export function adminEnabled(app: App): boolean {
+  return app.cfg.adminKey.length >= MIN_ADMIN_KEY;
+}
+
+/** true = IP này đang bị chặn vì sai khoá quá nhiều. */
+export function adminBlocked(ip: string, now: number): boolean {
+  const arr = (fails.get(ip) ?? []).filter((t) => now - t < FAIL_WINDOW);
+  fails.set(ip, arr);
+  return arr.length >= FAIL_MAX;
+}
+
+function noteFail(ip: string, now: number) {
+  const arr = (fails.get(ip) ?? []).filter((t) => now - t < FAIL_WINDOW);
+  arr.push(now);
+  fails.set(ip, arr);
+  if (fails.size > 10_000) fails.clear();
+}
+
+export function resetAdminFails() {
+  fails.clear();
+}
+
+const PAGE_HEADERS = {
+  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'no-referrer',
+  'x-content-type-options': 'nosniff',
+  'cache-control': 'no-store',
+};
+
+type Body = Record<string, unknown>;
+
+export async function handle(c: Ctx, app: App): Promise<Response | null> {
+  const isPage = c.path === '/admin' || c.path === '/admin.js';
+  // /api/admin/grant cũ (theo admin_users) nằm ở pay.ts
+  if (!isPage && (!c.path.startsWith('/api/admin/') || c.path === '/api/admin/grant')) return null;
+  if (!adminEnabled(app)) return fail(404, 'not_found');
+  if (c.method === 'GET' && c.path === '/admin') return new Response(ADMIN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', ...PAGE_HEADERS } });
+  if (c.method === 'GET' && c.path === '/admin.js') return new Response(ADMIN_JS, { headers: { 'content-type': 'text/javascript; charset=utf-8', ...PAGE_HEADERS } });
+  if (isPage) return fail(405, 'bad_request');
+
+  const now = app.now();
+  if (adminBlocked(c.ip, now)) return fail(429, 'rate_limited', 'err.rateLimited', { retryAfterSec: FAIL_WINDOW / 1000 });
+  const key = c.req.headers.get('x-admin-key') ?? '';
+  if (!safeEqual(key, app.cfg.adminKey)) {
+    noteFail(c.ip, now);
+    console.warn(`[host] admin: wrong key from ${c.ip}`);
+    return fail(401, 'unauthorized', 'err.unauthorized');
+  }
+  const route = `${c.method} ${c.path}`;
+
+  switch (route) {
+    case 'GET /api/admin/stats': {
+      const n = (sql: string, p: (string | number)[] = []) => app.db.get<{ n: number }>(sql, p)?.n ?? 0;
+      const backups = listBackups(app);
+      const rel = await latestRelease(app).catch(() => null);
+      return json({
+        version: app.version,
+        sqlite: SQL_ENGINE,
+        runtime: typeof (globalThis as { Bun?: unknown }).Bun !== 'undefined' ? 'bun' : `node ${process.versions.node}`,
+        uptimeSec: Math.round((Date.now() - started) / 1000),
+        users: n('SELECT COUNT(*) n FROM users'),
+        activeDay: n('SELECT COUNT(DISTINCT user_id) n FROM sessions WHERE last_seen>?', [now - 86400_000]),
+        ordersPaid: n(`SELECT COUNT(*) n FROM orders WHERE status='paid'`),
+        ordersPending: n(`SELECT COUNT(*) n FROM orders WHERE status='pending' AND expires_at>?`, [now]),
+        revenue: n(`SELECT COALESCE(SUM(amount),0) n FROM orders WHERE status='paid'`),
+        modules: listPublished(app).map((p) => ({ id: p.manifest.id, version: p.manifest.version, price: app.cfg.modulePrice(p.manifest.id) })),
+        backups: backups.length,
+        lastBackup: backups[0] ?? null,
+        release: rel ? { version: rel.version, size: rel.size, sha256: rel.sha256 } : null,
+        announcement: app.cfg.announcement,
+        publicUrl: app.cfg.publicUrl,
+      });
+    }
+
+    case 'GET /api/admin/users': {
+      const q = (c.url.searchParams.get('q') ?? '').trim().slice(0, 80);
+      const like = `%${q.replace(/[%_\\]/g, (x) => '\\' + x)}%`;
+      const rows = app.db.all<{ id: number; username: string; email: string; created_at: number }>(
+        `SELECT id, username, email, created_at FROM users WHERE username LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 50`,
+        [like, like],
+      );
+      return json({ users: rows.map((u) => ({ ...u, owned: ownedModules(app, u.id) })) });
+    }
+
+    case 'POST /api/admin/user/grant':
+    case 'POST /api/admin/user/revoke': {
+      const b = await readJson<Body>(c.req);
+      if (!b || typeof b.username !== 'string' || !isValidModuleId(b.moduleId)) return fail(400, 'bad_request');
+      const u = app.db.get<{ id: number }>(`SELECT id FROM users WHERE username=? COLLATE NOCASE`, [b.username]);
+      if (!u) return fail(404, 'not_found');
+      if (route.endsWith('grant')) grantModule(app, u.id, b.moduleId as string, 'admin');
+      else app.db.run(`DELETE FROM licenses WHERE user_id=? AND module_id=?`, [u.id, b.moduleId as string]);
+      console.log(`[host] admin: ${route.endsWith('grant') ? 'grant' : 'revoke'} ${b.moduleId} for user #${u.id}`);
+      return json({ ok: true, owned: ownedModules(app, u.id) });
+    }
+
+    case 'GET /api/admin/orders': {
+      const rows = app.db.all<Record<string, unknown>>(
+        `SELECT o.code, o.module_id, o.amount, o.status, o.created_at, o.paid_at, u.username FROM orders o JOIN users u ON u.id=o.user_id ORDER BY o.created_at DESC LIMIT 50`,
+      );
+      return json({ orders: rows });
+    }
+
+    case 'GET /api/admin/backups':
+      return json({ backups: listBackups(app), keep: app.cfg.backupKeep, everyHours: app.cfg.backupHours });
+
+    case 'POST /api/admin/backup': {
+      const b = makeBackup(app);
+      console.log(`[host] admin: backup ${b.name}`);
+      return json({ ok: true, backup: b });
+    }
+
+    case 'POST /api/admin/restore': {
+      const b = await readJson<Body>(c.req);
+      if (!b || typeof b.name !== 'string') return fail(400, 'bad_request');
+      const r = restoreBackup(app, b.name);
+      if (!r.ok) return fail(400, r.error);
+      console.log(`[host] admin: restored ${b.name} (previous state saved as ${r.before})`);
+      return json(r);
+    }
+
+    case 'POST /api/admin/announcement': {
+      const b = await readJson<Body>(c.req);
+      if (!b || typeof b.text !== 'string') return fail(400, 'bad_request');
+      const text = b.text.replace(/[\r\n]+/g, ' ').trim().slice(0, 300);
+      const file = app.cfg.file;
+      if (!existsSync(file)) return fail(409, 'no_config');
+      // chỉ thay đúng dòng announcement, giữ nguyên mọi dòng khác (kể cả khoá bí mật)
+      writeFileSync(file, setConfigLine(readFileSync(file, 'utf8'), 'announcement', text));
+      app.cfg.raw.set('announcement', text);
+      app.cfg.announcement = text;
+      return json({ ok: true, announcement: text });
+    }
+  }
+  return fail(404, 'not_found');
+}

@@ -79,10 +79,10 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     const scfg = loadServerConfig(join(kamiDir, 'testhost-config.txt'), { data_dir: dataDir, rate_limit_count: '400', auth_limit_per_min: '60' });
     scfg.dataDir = dataDir;
     const happ = createApp(scfg);
-    const srv = startServer(happ, 0, '127.0.0.1');
+    const srv = await startServer(happ, 0, '127.0.0.1');
     hostUrl = `http://127.0.0.1:${srv.port}`;
     happ.cfg.publicUrl = hostUrl;
-    embeddedStop = () => srv.stop(true);
+    embeddedStop = () => srv.stop();
     console.log(`[agent] embedded test host at ${hostUrl}`);
   }
 
