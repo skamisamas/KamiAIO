@@ -44,3 +44,9 @@ Mỗi module: `main.gd` (giao diện) + một file logic thuần có unit test t
 - `project-notes` — `notes.gd`: ghi chú + việc cần làm theo project BandLab (`Projects/<id>.json`), không có project → ghi chú chung.
 Karaoke 0.5.0: thẻ Audio & video có tách giọng (`vocal-remove`), xuất MP4 (`Exports/<tên>.mp4`); thẻ Display có màn hát cho
 stream (nền màu chroma `stream_color`); nhận `@inbox` kind `lyrics` (tạo bài mới).
+## 0.6.0: mở file thả vào
+Manifest `"opens": ["wav", "mp3", …]` = đuôi file module mở được. Thả file vào cửa sổ (hoặc mở KamiAIO bằng file) → hộp chọn
+module → route `@open(paths: Array)` (tạo `var routes := {…}` rồi `routes["@open"] = …`). Đang có: audio-tools, sample-library,
+tempo-key, reference-ab (file 1 → A, 2 → B), karaoke (lời + video vào một bài), lyrics-pad (`Pad.from_timed` bỏ mốc LRC / SRT).
+Karaoke: `history.gd` — hoàn tác / làm lại 50 bước (Ctrl+Z / Ctrl+Y khi không gõ chữ), sao lưu `Backups/` khi mở bài và mỗi
+5 phút khi sửa, giữ 10 bản; nút "Bản sao lưu" để khôi phục. Mỗi module có `lang/vi.json`.

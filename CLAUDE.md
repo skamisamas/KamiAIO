@@ -41,7 +41,7 @@
   file gửi theo khúc 2 MB `__kamiChunk`. Logic thuần ở `logic.ts` (unit test). Xem `agent/README.md`.
 - **Host** `server/` (Bun): SQLite, tài khoản + PIN, kho module (`.kpkg.json`), SePay webhook. Giá / quyền do host quyết.
 - **Nguồn thời gian**: `{source, playing, time_sec, bpm, sent_at}`; module đọc qua `sdk.transport` (local = phát trong app, bandlab).
-- **i18n**: `lang/en.json` (app) + `modules/<id>/lang/en.json` + `Documents/KamiAIO/lang/*.json`. Mảng chuỗi = nhiều dòng
+- **i18n**: `lang/en.json` + `lang/vi.json` (app) + `modules/<id>/lang/{en,vi}.json` + `Documents/KamiAIO/lang/*.json`. Mảng chuỗi = nhiều dòng
   (`# ` tiêu đề, `- ` gạch đầu dòng). Thiếu khoá → tiếng Anh. Kiểm bằng `tools/check-i18n.ts` (quét cả `.gd`).
 - **Build** `tools/build.ts --installer`: agent exe (bun compile), app exe (Godot export, pck nhúng), ffmpeg LGPL (BtbN),
   NSIS → `release/KamiAIO-Setup-<ver>.exe` (chưa ký).
@@ -90,9 +90,24 @@
 - ebur128 báo −70 LUFS cho im lặng → ngưỡng "im lặng" là ≤ −60.
 - `JSON.parse_string` in lỗi ra log khi chuỗi hỏng → dùng `JSON.new().parse()`.
 - Ảnh chụp cả màn hình (ffmpeg x11grab) thấy cửa sổ khác đè lên → kiểm vị trí cả hai cửa sổ trước khi kết luận lỗi vẽ.
+- `match` viết nhánh một dòng bên trong lambda → lỗi parse; chuyển sang hàm riêng (if / elif).
+- `ConfigFile.get_value(s, k, null)` in lỗi khi thiếu khoá → kiểm `has_section_key` trước (Prefs đã làm).
+- Phóng to dùng `get_window().content_scale_factor` (chạy cả khi stretch = disabled); cỡ viewport là cỡ logic, nên ở 150 %
+  khung gọn (< 1000) bật sớm hơn — đúng ý.
+- `set_auto_accept_quit(false)`: Desk tự xử lý đóng cửa sổ (thu xuống khay hoặc `Desk.quit()`); Agent chỉ dừng ở PREDELETE.
+- Font BoldPixels gốc 16 px/em: tắt khử răng cưa ở cỡ 12–14 làm mất cột điểm ảnh ("c" thành "o", dấu dính) → dùng
+  `FONT_ANTIALIASING_GRAY`.
+- e2e muốn `OS.get_locale_language()` = "vi" → đặt `LANG=vi_VN.UTF-8` (và `LC_ALL`) cho tiến trình Godot.
+- e2e chạy song song / lặp lại: `KAMI_PREFS_FILE`, `KAMI_INSTANCE_FILE` riêng mỗi lượt, nếu không bản thứ hai chuyển file
+  sang app của lượt trước rồi thoát.
 
 ## 5. Trạng thái hiện tại
-- Bản **0.5.0 "Toolbox"** — 6 module mới bán trong kho (`builtin:false`, giá từ config máy chủ): Audio Tools (đổi định
+- Bản **0.6.0 "Comfort"** — tiếng Việt cho app + mọi module (màn cài đặt chọn sẵn theo ngôn ngữ máy); tour lần đầu;
+  Ctrl+K tìm trang / lệnh (không dấu vẫn ra); phím tắt (F1); thả file vào cửa sổ → chọn module (manifest `opens`, route
+  `@open`); cỡ hiển thị 100–200 % (Ctrl+= / Ctrl+-); nhớ cửa sổ; một bản chạy (bản thứ hai chuyển file rồi thoát); khay +
+  chạy cùng Windows (autoload `Desk`); Karaoke hoàn tác / làm lại + 10 bản sao lưu; lỗi có nút "Mở thư mục log"; log xoay
+  vòng che bí mật; xuất / nhập cài đặt; dung lượng + dọn file tạm; cửa sổ 455 px không cuộn ngang.
+- 0.5.0 "Toolbox" — 6 module mới bán trong kho (`builtin:false`, giá từ config máy chủ): Audio Tools (đổi định
   dạng, cắt đầu/đuôi, chuẩn −14 LUFS, đo LUFS / True Peak kèm lời khuyên), Tempo & Key (tap, BPM + tông từ file, máy đếm
   nhịp theo transport), Sample Library (thẻ, nghe thử, tìm, gửi vào BandLab), Lyrics Pad (đoạn, âm tiết, hợp âm, gửi sang
   Karaoke), Reference A/B (so cùng độ to), Project Notes (ghi chú theo project BandLab). Karaoke: tách giọng, xuất MP4,

@@ -27,3 +27,4 @@ ninja aseprite        # ~15 phút / 4 nhân
 ```
 `~/.config/pixel-mcp/config.json`: `{ "aseprite_path": "/opt/pixel/aseprite/build/bin/aseprite", "temp_dir": "/tmp/pixel-mcp", "timeout": 60 }`.
 Aseprite tự biên dịch chỉ để dùng cá nhân (theo EULA của Aseprite); không đóng gói nó vào KamiAIO.
+0.6.0: thêm `search` (Ctrl+K), `disk` (dung lượng), `undo` (redo = undo lật ngang trong code).

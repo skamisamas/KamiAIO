@@ -60,6 +60,19 @@ karaoke ASS cho MP4) · `tooljobs.ts` (`checkAudioRequest` + `runAudio`: chạy 
 | GET/POST | /api/bandlab/layout | đọc / đặt cửa sổ BandLab: `{left, top, width, height}` (DIP) hoặc `{state: maximized\|fullscreen\|minimized\|normal}` |
 | WS | /ws | `hello {role: ui, name}`, `transport`, `connectors`, `status`, `job`, `command {target, command, args, id}` → `result {id, ok, error}`, `ping`; app → agent `dock {state}`; agent → app `bandlab {broken}`, `focus`, `dockSent {ok, error, name}`, `project {project}` |
 
+0.6.0 (`agent/system.ts`, `agent/log.ts`):
+
+| Phương thức | Đường dẫn | Ghi chú |
+|---|---|---|
+| POST | /api/system/open-logs | mở thư mục log (`KAMI_LOG_DIR` do app đặt = `user://logs`, nếu không thì `<home>/logs`) |
+| GET | /api/system/disk | `{total, items, extra, cleanable, cleanableCount, browserBusy}`; bộ nhớ đệm trình duyệt chỉ tính khi BandLab đóng |
+| POST | /api/system/cleanup | xoá `tmp/`, `.kami-video-*`, Cache / Code Cache / GPUCache… của profile BandLab |
+| GET/POST | /api/system/autostart | `{supported, enabled}`; Windows: HKCU\…\Run, giá trị `KamiAIO` = `"exe" -- --tray` |
+| GET/POST | /api/system/export · /api/system/import | chỉ khoá an toàn (`lang`, `browser`, `mp3_bitrate`, `audio_sample_rate`), `kind: kamiaio-settings` |
+
+Log: `RotatingLog` (`agent.log` → `agent.1.log`…), `redact()` che token / mật khẩu / PIN / khoá / Bearer / JWT / dãy ≥ 9 số
+trước khi ghi; lỗi chưa bắt cũng vào log.
+
 ## config.txt
 Xem `config.example.txt`: port, host_url (`embedded` = host thử chạy kèm), data_dir, lang, browser (default / đường dẫn
 exe), ffmpeg_path, audio_sample_rate, mp3_bitrate.

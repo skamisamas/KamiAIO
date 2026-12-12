@@ -1,12 +1,14 @@
 # HANDOFF — bàn giao giữa các phiên
 
 ## 0. Đang ở đâu (đọc mục này trước)
-- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.5.0 "Toolbox"** (`PLAN-0.5.0.md`; trước đó 0.4.0 "Studio Link", 0.3.0 "Native").
+- Nhánh: `claude/kamiaio-v0.1.0` (giữ tên nhánh cũ). Bản: **0.6.0 "Comfort"** (`PLAN-0.6.0.md`; trước đó 0.5.0 "Toolbox", 0.4.0 "Studio Link", 0.3.0 "Native").
 - App là **Godot 4.8** (`app/`), không webview / Electron / plugin. Agent Bun chạy ngầm (`KamiAIO-agent.exe`), mở BandLab
   trong trình duyệt thật (profile riêng, CDP chỉ 127.0.0.1) và tiêm `agent/bandlab/page.ts`.
 - Gate g0 xanh. e2e xanh, ảnh đã tự xem: `bun tests/e2e/run.ts` (app Godot dưới xvfb, ảnh `01`–`13`),
   `bandlab.ts` (CDP + BandLab giả lập + Dock, ảnh `bl-*`), `studio.ts` (app + BandLab cùng màn hình có openbox, mọi bố cục,
-  thanh nổi, ảnh `2*`), `toolbox.ts` (6 module mới + karaoke nâng cấp, ảnh `3*`–`4*`, có lượt 455 px).
+  thanh nổi, ảnh `2*`), `toolbox.ts` (6 module mới + karaoke nâng cấp, ảnh `3*`–`4*`, có lượt 455 px),
+  `comfort.ts` (tour, Ctrl+K, phím tắt, kéo thả, cài đặt, undo/sao lưu karaoke, phóng to, 455 px không cuộn ngang,
+  bản chạy thứ hai; lượt tiếng Việt với `LANG=vi_VN.UTF-8`; ảnh `5*`–`7*`).
   Cần `apt-get install openbox` cho bandlab / studio.
 - Bộ cài: `bun tools/build.ts --installer` → `release/KamiAIO-Setup-<bản>.exe` (~110 MB, kèm ffmpeg LGPL, **chưa ký**).
   Chưa chạy thử trên Windows thật (phiên này là Linux): cần chủ cài thử.
@@ -25,7 +27,14 @@
     Agent: `POST /api/tools/audio` (convert / trim / loudnorm / measure ebur128 / analyze BPM+key / vocal-remove /
     karaoke-video). SDK: `sdk.tools`, `sdk.share` + `@inbox`, `sdk.connectors.project()`, `ui.pick_files`.
     Chưa thử: encoder H.264 trên Windows (agent tự chọn libx264 → h264_mf → libopenh264 → mpeg4).
-  - 0.6.0 "Comfort": tiếng Việt, tour, Ctrl+K, kéo thả file, phóng to, một bản chạy, khay, undo, log, hiệu năng.
+  - ✅ 0.6.0 "Comfort": tiếng Việt (`lang/vi.json` + `modules/*/lang/vi.json`, màn cài đặt chọn sẵn theo ngôn ngữ máy),
+    tour lần đầu (`app/features/comfort/tour.gd`), Ctrl+K (`palette.gd`, tìm không dấu `app/shared/fuzzy.gd`), phím tắt
+    (`shortcuts.gd`, F1), thả file → chọn module (`drop.gd`, manifest `opens` + route `@open`), cỡ hiển thị 100–200 %
+    (`content_scale_factor`), nhớ vị trí / cỡ cửa sổ, một bản chạy + khay + chạy cùng Windows (autoload `Desk`,
+    `app/runtime/desk.gd`; agent `agent/system.ts`), Karaoke hoàn tác / làm lại + 10 bản sao lưu (`modules/karaoke/history.gd`),
+    lỗi thân thiện + "Mở thư mục log", log xoay vòng đã che bí mật (`agent/log.ts`), xuất / nhập cài đặt, dung lượng + dọn
+    file tạm, font khử răng cưa (chữ nhỏ rõ dấu), 455 px không còn cuộn ngang.
+    Chưa thử được ở đây (cần Windows): biểu tượng khay, khoá Run trong registry, chuyển file sang bản đang chạy.
   - 0.7.0 "Live": máy chủ PikaMC (Pterodactyl), HTTPS, sao lưu, trang quản trị, tự cập nhật, ký app.
   - 0.8–0.9 RC: chủ thử trên Windows + bandlab.com thật, rà bảo mật. 1.0.0 khi đủ tiêu chí (chủ xác nhận).
 - Chủ cần làm / quyết: thử bộ cài trên Windows 10 / 11 + BandLab thật; khoá ký app; máy chủ thật (PikaMC) + tên miền.
@@ -44,7 +53,7 @@ xvfb-run -a -s "-screen 0 1366x800x24" bun tests/e2e/studio.ts    # app + BandLa
 
 ## 2. Quyết định đã chốt
 - App PC thật (Godot) + bộ cài; không webview / Electron. BandLab trong trình duyệt thật (Chrome / Edge / Cốc Cốc) do agent mở qua CDP.
-- Tiếng Anh là chính; chủ tự dịch qua `Documents/KamiAIO/lang/`.
+- Có sẵn tiếng Anh + tiếng Việt (lần đầu chọn theo ngôn ngữ máy); ngôn ngữ khác chủ tự thêm qua `Documents/KamiAIO/lang/`.
 - Bắt buộc online: agent heartbeat lên host, quá `offline_grace_sec` thì khoá app.
 - Đăng nhập email / username + mật khẩu, rồi PIN 6 số (mở khoá `pin_unlock_hours` giờ).
 - Thanh toán SePay: mã đơn = tiền tố chữ + số, webhook HMAC hoặc API key, trả đúng `{"success": true}`.
@@ -57,3 +66,4 @@ xvfb-run -a -s "-screen 0 1366x800x24" bun tests/e2e/studio.ts    # app + BandLa
 - Phiên 1 (tiếp): logo GPT, BandLab giả lập (dịch lại wasm), plugin 0.2.0 + e2e trên giả lập.
 - Phiên 2: bỏ web UI / plugin / Electron theo yêu cầu chủ → 0.3.0 "Native": app Godot, agent CDP, Karaoke GDScript, bộ cài NSIS.
 - Phiên 2 (tiếp): chủ giao lộ trình 0.3.0 → 1.0.0. Dọn nợ 0.3.0 (ranh giới Godot, `runtime/`, `look.gd`), 0.4.0 "Studio Link".
+- Phiên 2 (tiếp): 0.5.0 "Toolbox", 0.6.0 "Comfort" (tiếng Việt, tour, Ctrl+K, kéo thả, phóng to, một bản chạy, khay, undo, log).

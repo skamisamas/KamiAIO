@@ -93,7 +93,11 @@ try {
   const ctx = browser.contexts()[0]!;
   await ctx.addCookies([{ name: 'sessionKey', value: 'local-sim', domain: '.bandlab.com', path: '/', secure: true }]);
   const bl = await waitFor(() => ctx.pages().find((p) => p.url().includes('bandlab.com')), 20_000, 'bandlab tab');
-  await bl.goto('https://www.bandlab.com/studio', { waitUntil: 'domcontentloaded' });
+  // lần điều hướng đầu có thể bị trang lỗi (chuyển hướng chưa có cookie) cắt ngang → thử lại vài lần
+  for (let i = 0; ; i++) {
+    try { await bl.goto('https://www.bandlab.com/studio', { waitUntil: 'domcontentloaded' }); break; }
+    catch (e) { if (i >= 4 || !String(e).includes('interrupted by another navigation')) throw e; await Bun.sleep(500); }
+  }
 
   await waitFor(() => inbox.some((m) => m.type === 'connectors' && m.list.some((c: any) => c.name === 'bandlab')), 90_000, 'bandlab connector');
   check(true, 'script injected: BandLab connector appears in the app');

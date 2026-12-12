@@ -27,3 +27,8 @@
 - `e2e/toolbox.ts` + `godot/toolbox.gd` (0.5.0) — tạo file mẫu (mix.wav, ref.mp3, loop.wav, kick.flac) rồi chạy 6 module
   mới + Karaoke (tách giọng, MP4, cửa sổ stream) với ffmpeg thật; lượt cuối thu cửa sổ còn 455 px. Ảnh `out/3*.png`, `out/4*.png`.
   Chạy: `bun tests/e2e/toolbox.ts` (có trong gate g1).
+- `e2e/comfort.ts` + `godot/comfort.gd` (0.6.0) — lượt tiếng Anh: tour, Ctrl+K, phím tắt, thả file, Cài đặt (cỡ, khay, dung
+  lượng, xuất / nhập không lộ bí mật, dọn file tạm), undo / sao lưu Karaoke, phóng to, 11 trang ở 455 px không cuộn ngang
+  (`driver.check_no_h_overflow`), bản chạy thứ hai chuyển file sang bản đang chạy. Lượt tiếng Việt (`LANG=vi_VN.UTF-8`,
+  `KAMI_E2E_LANG=vi`): màn cài đặt tự chọn tiếng Việt, tour, các trang, tìm "cai dat". Ảnh `out/5*.png`–`out/7*.png`.
+  Chạy: `bun tests/e2e/comfort.ts [--only=en|vi]` (có trong gate g1).

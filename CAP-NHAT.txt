@@ -1,5 +1,16 @@
 KamiAIO — những gì mới
 
+## 0.6.0 — Comfort (2026-12-12)
+- Vietnamese for the app and every module; the first-run setup picks your computer's language.
+- First-run tour, Ctrl+K to find any page or command (works without accents), F1 shows every shortcut.
+- Drop files on the window (or open KamiAIO with them) and choose which tool opens them.
+- Display size 100–200 % (Ctrl+= / Ctrl+-), window position and size remembered, clearer small text.
+- Only one KamiAIO runs at a time; close to the tray; optional start with Windows.
+- Karaoke: undo / redo (Ctrl+Z / Ctrl+Y) and the last 10 backups of every song.
+- Friendlier errors with an Open logs folder button; logs rotate and never contain passwords, PINs or keys.
+- Settings: export / import, disk usage and temp-file cleanup.
+- Narrow window (1/3 of the screen): no more sideways scrolling.
+
 ## 0.5.0 — Toolbox (2026-12-12)
 - Six new modules in the Store: Audio Tools, Tempo & Key, Sample Library, Lyrics Pad, Reference A/B, Project Notes (free by default; the price comes from the server).
 - Audio Tools: convert mp3 / wav / flac / ogg, trim silence or cut start and end, normalize to −14 LUFS, measure LUFS / True Peak with plain-language advice.

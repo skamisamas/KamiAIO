@@ -1,6 +1,6 @@
 // Cổng kiểm trước khi commit / bàn giao. Chạy: node tools/pipeline/gate.mjs g0
 //   g0 = typecheck + ranh giới lớp + i18n + tài liệu + unit test (Bun) + app Godot (script, module, unit GDScript) + build
-//   g1 = g0 + e2e (app Godot dưới xvfb, toolbox 0.5.0, BandLab giả lập, app + BandLab xếp cửa sổ thật; ảnh vào tests/e2e/out)
+//   g1 = g0 + e2e (app Godot dưới xvfb, toolbox 0.5.0, comfort 0.6.0 (en + vi), BandLab giả lập, app + BandLab xếp cửa sổ thật; ảnh vào tests/e2e/out)
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +21,7 @@ if (level === 'g1') {
   steps.push(
     ['e2e app', 'bun', ['tests/e2e/run.ts']],
     ['e2e toolbox', 'bun', ['tests/e2e/toolbox.ts']],
+    ['e2e comfort', 'bun', ['tests/e2e/comfort.ts']],
     ['e2e bandlab', 'xvfb-run', [...XVFB, 'tests/e2e/bandlab.ts']],
     ['e2e studio', 'xvfb-run', [...XVFB, 'tests/e2e/studio.ts']],
   );

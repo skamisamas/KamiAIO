@@ -56,7 +56,11 @@ async function during({ home, done }: { home: string; done: () => boolean }): Pr
     let page = ctx.pages()[0];
     for (let i = 0; !page && i < 100; i++, await sleep(300)) page = ctx.pages()[0];
     if (!page) return ['no BandLab page'];
-    await page.goto('https://www.bandlab.com/studio', { waitUntil: 'domcontentloaded' });
+    // lần điều hướng đầu có thể bị trang lỗi (chuyển hướng chưa có cookie) cắt ngang → thử lại vài lần
+    for (let i = 0; ; i++) {
+      try { await page.goto('https://www.bandlab.com/studio', { waitUntil: 'domcontentloaded' }); break; }
+      catch (e) { if (i >= 4 || !String(e).includes('interrupted by another navigation')) throw e; await sleep(500); }
+    }
     // app phát bài karaoke → câu đang hát phải hiện trong Dock của trang
     const want = new Set(['Sing along with Kami', 'Every word lights up', 'Right on the beat', 'Until the very end']);
     let seen = '';
