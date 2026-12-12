@@ -45,6 +45,8 @@ const port = 20000 + Math.floor(Math.random() * 20000);
 const base = `http://127.0.0.1:${port}`;
 cfgText = setConfigLine(cfgText, 'public_url', base);
 cfgText = setConfigLine(cfgText, 'module.tempo-key.price', '49000');
+// bài này tạo 3 tài khoản từ cùng 127.0.0.1 (app, web, sau sao lưu)
+cfgText = setConfigLine(cfgText, 'max_accounts_per_ip', '5');
 writeFileSync(cfgFile, cfgText);
 // bản cài giả để kiểm /api/app/latest + /download
 const rel = join(dir, 'data', 'releases');
@@ -109,12 +111,45 @@ try {
   check(priv.status === 200 && (await priv.text()).includes('Quyền riêng tư'), '/privacy (vi)');
   check((await (await fetch(`${base}/terms`, { headers: { 'accept-language': 'en-US' } })).text()).includes('Terms of use'), '/terms (en)');
 
+  // ---- trang web 0.8.1 (bundle Node đọc site/ + CAP-NHAT.txt cạnh server.mjs) ----
+  check(names.includes('site/site.css') && names.includes('CAP-NHAT.txt') && !names.some((n) => n.startsWith('site/lang/')), 'zip has site/ + CAP-NHAT.txt (texts are bundled)');
+  const home = await fetch(`${base}/?lang=vi`);
+  const homeHtml = await home.text();
+  check(home.status === 200 && homeHtml.includes('Bộ công cụ làm nhạc trên BandLab') && homeHtml.includes('Audio Tools'), 'home page (vi) with the tool list');
+  check((home.headers.get('content-security-policy') ?? '').includes("default-src 'self'") && home.headers.get('x-frame-options') === 'DENY', 'home page security headers');
+  const css = await fetch(`${base}/site/site.css`);
+  check(css.status === 200 && (css.headers.get('content-type') ?? '').includes('text/css'), 'site.css served from site/');
+  check((await fetch(`${base}/site/img/shot-home.webp`)).status === 200, 'screenshot served');
+  const dlPage = await (await fetch(`${base}/download`)).text();
+  check(dlPage.includes('9.9.9') && dlPage.includes(createHash('sha256').update(fake).digest('hex')), '/download lists the setup with sha256');
+  check((await (await fetch(`${base}/changelog`)).text()).includes(`${VERSION}`), '/changelog built from CAP-NHAT.txt');
+  // đăng ký trên web: lấy cookie CSRF rồi gửi form
+  const regPage = await fetch(`${base}/register`);
+  const csrf = regPage.headers.getSetCookie().find((c) => c.startsWith('kami_csrf='))!.split(';')[0]!;
+  const webReg = await fetch(`${base}/register`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: csrf, origin: base },
+    body: new URLSearchParams({ csrf: csrf.split('=')[1]!, email: 'web@kami.test', username: 'web_user', password: 'secret123', password2: 'secret123', pin: '482916' }).toString(),
+  });
+  const webCookie = webReg.headers.getSetCookie().find((c) => c.startsWith('kami_web='));
+  check(webReg.status === 303 && /HttpOnly/.test(webCookie ?? '') && /SameSite=Lax/.test(webCookie ?? ''), 'web sign-up sets an HttpOnly session cookie');
+  const accHtml = await (await fetch(`${base}/account`, { headers: { cookie: webCookie!.split(';')[0]! } })).text();
+  check(accHtml.includes('web_user'), '/account shows the signed-in user');
+  const forged = await fetch(`${base}/register`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', cookie: csrf, origin: 'https://evil.example' },
+    body: new URLSearchParams({ csrf: csrf.split('=')[1]!, email: 'evil@kami.test', username: 'evil_user', password: 'secret123', password2: 'secret123', pin: '482916' }).toString(),
+  });
+  check(forged.status === 403, 'form posted from another site is refused');
+
   // ---- quản trị ----
   const page = await fetch(`${base}/admin`);
   check(page.status === 200 && (page.headers.get('content-security-policy') ?? '').includes("frame-ancestors 'none'"), 'admin page served with CSP');
   const A = { 'x-admin-key': adminKey };
   const stats = await api('GET', '/api/admin/stats', undefined, A);
-  check(stats.status === 200 && stats.data.users === 1 && stats.data.release?.version === '9.9.9', 'admin stats');
+  check(stats.status === 200 && stats.data.users === 2 && stats.data.release?.version === '9.9.9', 'admin stats');
   check((await api('POST', '/api/admin/user/grant', { username: 'node_user', moduleId: 'tempo-key' }, A)).data.owned?.includes('tempo-key'), 'admin grants a module');
   check((await api('GET', '/api/modules/tempo-key/package', undefined, auth)).status === 200, 'granted module downloads');
   check(!(await api('POST', '/api/admin/user/revoke', { username: 'node_user', moduleId: 'tempo-key' }, A)).data.owned?.includes('tempo-key'), 'admin revokes a module');
@@ -124,10 +159,10 @@ try {
   const bk = await api('POST', '/api/admin/backup', undefined, A);
   check(bk.status === 200 && /^kamiaio-\d{8}-\d{6}\.db$/.test(bk.data.backup?.name), 'backup now');
   await api('POST', '/api/auth/register', { email: 'later@kami.test', username: 'later_user', password: 'secret123', pin: '482916' });
-  check((await api('GET', '/api/admin/stats', undefined, A)).data.users === 2, 'second user registered after the backup');
+  check((await api('GET', '/api/admin/stats', undefined, A)).data.users === 3, 'third user registered after the backup');
   const rs = await api('POST', '/api/admin/restore', { name: bk.data.backup.name }, A);
   check(rs.status === 200 && rs.data.before, 'restore from the admin page');
-  check((await api('GET', '/api/admin/stats', undefined, A)).data.users === 1, 'restore brought the database back');
+  check((await api('GET', '/api/admin/stats', undefined, A)).data.users === 2, 'restore brought the database back');
   check((await api('POST', '/api/auth/login', { login: 'node_user', password: 'secret123' })).status === 200, 'login still works after restore');
   check((await api('POST', '/api/admin/restore', { name: '../config.txt' }, A)).status === 400, 'restore refuses odd names');
 

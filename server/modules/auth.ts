@@ -69,6 +69,60 @@ function appVersionOk(c: Ctx, app: App): Response | null {
   return null;
 }
 
+export type AccountResult =
+  | { ok: true; user: UserRow }
+  | { ok: false; error: 'closed' | 'limit' | 'invalid' | 'taken'; key: string };
+
+/** Tạo tài khoản (dùng chung cho app và trang web). Không tạo phiên, không nhận dùng thử. */
+export async function createAccount(app: App, ip: string, device: string | null, b: Body): Promise<AccountResult> {
+  if (!app.cfg.allowRegister) return { ok: false, error: 'closed', key: 'err.registerClosed' };
+  const err0 = checkEmail(b.email) ?? checkUsername(b.username);
+  if (!err0 && !registerAllowed(app, ip)) return { ok: false, error: 'limit', key: 'auth.err.limit' };
+  const err = err0 ?? checkPassword(b.password) ?? checkPin(b.pin);
+  if (err) return { ok: false, error: 'invalid', key: err };
+  const email = normalizeEmail(b.email as string);
+  const username = b.username as string;
+  const exists = app.db.get<{ email: string; username: string }>(`SELECT email, username FROM users WHERE email=? OR username=? COLLATE NOCASE`, [email, username]);
+  if (exists) return { ok: false, error: 'taken', key: exists.email === email ? 'auth.err.emailTaken' : 'auth.err.usernameTaken' };
+  const passHash = await hashSecret(b.password as string);
+  const pinHash = await hashSecret(b.pin as string);
+  const res = app.db.run(`INSERT INTO users(email,username,pass_hash,pin_hash,created_at,email_verified,device_id,reg_ip) VALUES(?,?,?,?,?,?,?,?)`, [
+    email, username, passHash, pinHash, app.now(), smtpOn(app) ? 0 : 1, device, ip.replace(/^::ffff:/, ''),
+  ]);
+  const userId = Number(res.lastInsertRowid);
+  for (const m of app.cfg.defaultModules) grantModule(app, userId, m, 'default');
+  return { ok: true, user: app.db.get<UserRow>(`SELECT * FROM users WHERE id=?`, [userId])! };
+}
+
+export type LoginResult = { ok: true; user: UserRow } | { ok: false; error: 'limit' | 'bad_login' | 'suspended'; until?: number };
+
+/** Kiểm đăng nhập (dùng chung cho app và trang web): IP bị chặn, mật khẩu (thời gian như nhau dù có tài khoản hay không),
+ *  tài khoản bị khoá, ghi IP đăng nhập (chống lạm dụng). */
+export async function checkLogin(app: App, ip: string, login: string, password: string): Promise<LoginResult> {
+  if (ipBlocked(app, ip)) return { ok: false, error: 'limit' };
+  const l = login.trim();
+  const user = app.db.get<UserRow>(`SELECT * FROM users WHERE email=? OR username=? COLLATE NOCASE`, [normalizeEmail(l), l]);
+  // luôn chạy verify để không lộ "tài khoản có tồn tại" qua thời gian phản hồi
+  const ok = user ? await verifySecret(password, user.pass_hash) : (await verifySecret(password, DUMMY_HASH), false);
+  if (!user || !ok) return { ok: false, error: 'bad_login' };
+  // hash cũ (argon2 của Bun) → băm lại bằng scrypt để máy chủ Node cũng kiểm được
+  if (needsRehash(user.pass_hash)) app.db.run(`UPDATE users SET pass_hash=? WHERE id=?`, [await hashSecret(password), user.id]);
+  const ban = userBan(app, user.id);
+  if (ban) return { ok: false, error: 'suspended', until: ban.until };
+  if (noteLogin(app, ip, user.id) === 'banned') return { ok: false, error: 'suspended', until: userBan(app, user.id)?.until ?? app.now() };
+  return { ok: true, user };
+}
+
+/** Đổi mật khẩu: kiểm mật khẩu cũ, băm mới, xoá phiên (trừ `keepToken` nếu có). */
+export async function changePassword(app: App, user: UserRow, oldPassword: string, newPassword: string, keepTokenHash: string | null): Promise<'ok' | 'bad_old' | string> {
+  const err = checkPassword(newPassword);
+  if (err) return err;
+  if (!(await verifySecret(oldPassword, user.pass_hash))) return 'bad_old';
+  app.db.run(`UPDATE users SET pass_hash=? WHERE id=?`, [await hashSecret(newPassword), user.id]);
+  app.db.run(`DELETE FROM sessions WHERE user_id=? AND token_hash<>?`, [user.id, keepTokenHash ?? '']);
+  return 'ok';
+}
+
 export async function handle(c: Ctx, app: App): Promise<Response | null> {
   if (!c.path.startsWith('/api/auth/')) return null;
   const route = `${c.method} ${c.path}`;
@@ -79,26 +133,19 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       if (lim) return lim;
       if (!app.cfg.allowRegister) return fail(403, 'register_closed', 'err.registerClosed');
       const b = await readJson<Body>(c.req);
-      if (b && !checkEmail(b.email) && !checkUsername(b.username) && !registerAllowed(app, c.ip)) return limitFail();
       if (!b) return fail(400, 'bad_request');
-      const err = checkEmail(b.email) ?? checkUsername(b.username) ?? checkPassword(b.password) ?? checkPin(b.pin);
-      if (err) return fail(400, 'invalid', err);
-      const email = normalizeEmail(b.email as string);
-      const username = b.username as string;
-      const exists = app.db.get<{ email: string; username: string }>(`SELECT email, username FROM users WHERE email=? OR username=? COLLATE NOCASE`, [email, username]);
-      if (exists) return fail(409, 'taken', exists.email === email ? 'auth.err.emailTaken' : 'auth.err.usernameTaken');
-      const passHash = await hashSecret(b.password as string);
-      const pinHash = await hashSecret(b.pin as string);
       const device = deviceIdOf(c);
-      const res = app.db.run(`INSERT INTO users(email,username,pass_hash,pin_hash,created_at,email_verified,device_id,reg_ip) VALUES(?,?,?,?,?,?,?,?)`, [
-        email, username, passHash, pinHash, app.now(), smtpOn(app) ? 0 : 1, device, c.ip.replace(/^::ffff:/, ''),
-      ]);
-      const userId = Number(res.lastInsertRowid);
-      for (const m of app.cfg.defaultModules) grantModule(app, userId, m, 'default');
-      const token = createSession(app, userId, c.req.headers.get('x-app-version'));
+      const made = await createAccount(app, c.ip, device, b);
+      if (!made.ok) {
+        if (made.error === 'limit') return limitFail();
+        if (made.error === 'taken') return fail(409, 'taken', made.key);
+        if (made.error === 'closed') return fail(403, 'register_closed', made.key);
+        return fail(400, 'invalid', made.key);
+      }
+      const user = made.user;
+      const token = createSession(app, user.id, c.req.headers.get('x-app-version'));
       // vừa tạo PIN xong thì coi như đã mở khoá
       app.db.run(`UPDATE sessions SET unlocked_until=? WHERE token_hash=?`, [app.now() + app.cfg.pinUnlockHours * 3600_000, sha256Hex(token)]);
-      const user = app.db.get<UserRow>(`SELECT * FROM users WHERE id=?`, [userId])!;
       // dùng thử: đăng ký từ app (có mã máy) và không cần xác minh email → nhận luôn; có SMTP → gửi mã trước
       const trial = device && !smtpOn(app) ? claimTrial(app, user, device, c.ip).ok : false;
       if (smtpOn(app)) void sendCode(app, user);
@@ -110,17 +157,13 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       if (lim) return lim;
       const b = await readJson<Body>(c.req);
       if (!b || typeof b.login !== 'string' || typeof b.password !== 'string') return fail(400, 'bad_request');
-      if (ipBlocked(app, c.ip)) return limitFail();
-      const login = b.login.trim();
-      const user = app.db.get<UserRow>(`SELECT * FROM users WHERE email=? OR username=? COLLATE NOCASE`, [normalizeEmail(login), login]);
-      // luôn chạy verify để không lộ "tài khoản có tồn tại" qua thời gian phản hồi
-      const ok = user ? await verifySecret(b.password, user.pass_hash) : (await verifySecret(b.password, DUMMY_HASH), false);
-      if (!user || !ok) return fail(401, 'bad_login', 'auth.err.badLogin');
-      // hash cũ (argon2 của Bun) → băm lại bằng scrypt để máy chủ Node cũng kiểm được
-      if (needsRehash(user.pass_hash)) app.db.run(`UPDATE users SET pass_hash=? WHERE id=?`, [await hashSecret(b.password), user.id]);
-      const ban = userBan(app, user.id);
-      if (ban) return suspendedFail(ban.until);
-      if (noteLogin(app, c.ip, user.id) === 'banned') return suspendedFail(userBan(app, user.id)?.until ?? app.now());
+      const r = await checkLogin(app, c.ip, b.login, b.password);
+      if (!r.ok) {
+        if (r.error === 'limit') return limitFail();
+        if (r.error === 'suspended') return suspendedFail(r.until ?? app.now());
+        return fail(401, 'bad_login', 'auth.err.badLogin');
+      }
+      const user = r.user;
       noteDevice(app, user.id, deviceIdOf(c));
       const token = createSession(app, user.id, c.req.headers.get('x-app-version'));
       return json({ token, ...accountView(app, user), unlocked: false });
@@ -212,12 +255,10 @@ export async function handle(c: Ctx, app: App): Promise<Response | null> {
       if (a instanceof Response) return a;
       const b = await readJson<Body>(c.req);
       if (!b || typeof b.oldPassword !== 'string') return fail(400, 'bad_request');
-      const err = checkPassword(b.newPassword);
-      if (err) return fail(400, 'invalid', err);
-      if (!(await verifySecret(b.oldPassword, a.user.pass_hash))) return fail(401, 'bad_login', 'auth.err.badPassword');
-      app.db.run(`UPDATE users SET pass_hash=? WHERE id=?`, [await hashSecret(b.newPassword as string), a.user.id]);
-      // đăng xuất mọi thiết bị khác
-      app.db.run(`DELETE FROM sessions WHERE user_id=? AND token_hash<>?`, [a.user.id, a.session.token_hash]);
+      // đăng xuất mọi thiết bị khác (cả phiên trên web)
+      const r = await changePassword(app, a.user, b.oldPassword, typeof b.newPassword === 'string' ? b.newPassword : '', a.session.token_hash);
+      if (r === 'bad_old') return fail(401, 'bad_login', 'auth.err.badPassword');
+      if (r !== 'ok') return fail(400, 'invalid', r);
       return json({ ok: true });
     }
 

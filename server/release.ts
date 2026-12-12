@@ -44,21 +44,49 @@ function hashFile(file: string): Promise<string> {
   });
 }
 
+async function cachedHash(file: string): Promise<{ sha256: string; size: number; mtime: number }> {
+  const st = statSync(file);
+  const key = `${st.size}:${st.mtimeMs}`;
+  let hit = hashCache.get(file);
+  if (!hit || hit.key !== key) {
+    hit = { key, sha256: await hashFile(file) };
+    hashCache.set(file, hit);
+  }
+  return { sha256: hit.sha256, size: st.size, mtime: st.mtimeMs };
+}
+
+export interface ReleaseFile {
+  file: string;
+  version: string;
+  size: number;
+  mtime: number;
+  sha256: string;
+}
+
+/** Mọi bộ cài trong data/releases, mới → cũ (trang /download). */
+export async function listReleases(app: App, max = 6): Promise<ReleaseFile[]> {
+  const dir = releaseDir(app);
+  if (!existsSync(dir)) return [];
+  const found: { file: string; version: string }[] = [];
+  for (const n of readdirSync(dir)) {
+    const v = n.match(SETUP)?.[1];
+    if (v && isValidVersion(v)) found.push({ file: n, version: v });
+  }
+  found.sort((a, b) => compareVersions(b.version, a.version));
+  const out: ReleaseFile[] = [];
+  for (const f of found.slice(0, max)) out.push({ ...f, ...(await cachedHash(join(dir, f.file))) });
+  return out;
+}
+
 export async function latestRelease(app: App): Promise<ReleaseInfo | null> {
   const dir = releaseDir(app);
   const found = existsSync(dir) ? newestSetup(readdirSync(dir)) : null;
   if (found) {
     const file = join(dir, found.file);
-    const st = statSync(file);
-    const key = `${st.size}:${st.mtimeMs}`;
-    let hit = hashCache.get(file);
-    if (!hit || hit.key !== key) {
-      hit = { key, sha256: await hashFile(file) };
-      hashCache.set(file, hit);
-    }
+    const hit = await cachedHash(file);
     const notesFile = join(dir, `${found.version}.txt`);
     const notes = existsSync(notesFile) ? readFileSync(notesFile, 'utf8').slice(0, 4000).trim() : '';
-    return { version: found.version, notes, url: `${app.cfg.publicUrl}/download/${found.file}`, sha256: hit.sha256, size: st.size, file };
+    return { version: found.version, notes, url: `${app.cfg.publicUrl}/download/${found.file}`, sha256: hit.sha256, size: hit.size, file };
   }
   const c = app.cfg;
   if (isValidVersion(c.appLatestVersion) && c.appDownloadUrl && /^[a-f0-9]{64}$/.test(c.appSha256)) {

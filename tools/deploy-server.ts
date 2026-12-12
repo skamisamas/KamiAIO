@@ -1,5 +1,6 @@
 // Gói máy chủ cho PikaMC / Pterodactyl (egg Node.js) → release/kamiaio-server-<ver>.zip
-//   server.mjs (lối vào, MAIN_FILE của egg), kamiaio-core.mjs (bun build --target=node, một file), config.example.txt, packages/*.kpkg.json, README.txt
+//   server.mjs (lối vào, MAIN_FILE của egg), kamiaio-core.mjs (bun build --target=node, một file), config.example.txt, packages/*.kpkg.json, README.txt,
+//   site/ (css, font, ảnh của trang web — chữ đã nằm trong kamiaio-core.mjs), CAP-NHAT.txt (trang /changelog)
 // KHÔNG có config.txt, data/ — tự dừng nếu thấy. Chạy: bun tools/deploy-server.ts
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -37,6 +38,9 @@ export function deployServer(): string {
   cpSync(join(ROOT, 'server', 'deploy', 'server.mjs'), join(STAGE, 'server.mjs'));
   cpSync(join(ROOT, 'server', 'deploy', 'README.txt'), join(STAGE, 'README.txt'));
   cpSync(join(ROOT, 'server', 'config.example.txt'), join(STAGE, 'config.example.txt'));
+  cpSync(join(ROOT, 'CAP-NHAT.txt'), join(STAGE, 'CAP-NHAT.txt'));
+  // trang web: chỉ file tĩnh (chữ en / vi đã được gói vào kamiaio-core.mjs)
+  cpSync(join(ROOT, 'server', 'site'), join(STAGE, 'site'), { recursive: true, filter: (src) => !/[\\/]lang([\\/]|$)/.test(src.slice(join(ROOT, 'server', 'site').length)) });
   const pk = join(ROOT, 'dist', 'KamiAIO', 'packages');
   for (const f of readdirSync(pk)) if (f.endsWith('.kpkg.json')) cpSync(join(pk, f), join(STAGE, 'packages', f));
   for (const f of walk(STAGE)) if (forbiddenInDeploy(f)) throw new Error(`refusing to package ${f}`);
@@ -47,7 +51,7 @@ export function deployServer(): string {
   // kiểm lại chính file zip
   const list = Bun.spawnSync(['unzip', '-Z1', zip]).stdout.toString().split('\n').filter(Boolean);
   for (const f of list) if (forbiddenInDeploy(f)) throw new Error(`zip contains ${f}`);
-  if (!list.includes('server.mjs') || !list.includes('kamiaio-core.mjs')) throw new Error('zip is missing server.mjs / kamiaio-core.mjs');
+  for (const need of ['server.mjs', 'kamiaio-core.mjs', 'CAP-NHAT.txt', 'site/site.css', 'site/img/logo-wide.png']) if (!list.includes(need)) throw new Error(`zip is missing ${need}`);
   console.log(`deploy ok → ${relative(ROOT, zip)} (${Math.round(statSync(zip).size / 1024)} KB, ${list.length} files)`);
   return zip;
 }

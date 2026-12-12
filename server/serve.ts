@@ -42,8 +42,11 @@ export function listen(handler: FetchHandler, port: number, hostname = '0.0.0.0'
           return;
         }
         const res = await handler(req, inc.socket.remoteAddress ?? '?');
-        const headers: Record<string, string> = {};
+        const headers: Record<string, string | string[]> = {};
         res.headers.forEach((v, k) => (headers[k] = v));
+        // Set-Cookie phải là nhiều header riêng (forEach gộp bằng dấu phẩy → trình duyệt chỉ nhận cái đầu)
+        const cookies = res.headers.getSetCookie();
+        if (cookies.length) headers['set-cookie'] = cookies;
         out.writeHead(res.status, headers);
         if (!res.body || req.method === 'HEAD') out.end();
         else Readable.fromWeb(res.body as unknown as import("node:stream/web").ReadableStream).pipe(out);

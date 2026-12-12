@@ -101,7 +101,7 @@ export async function boot(opts: BootOptions): Promise<{ stop(): void; port: num
 
   for (const p of publishBundled(opts.root, cfg.dataDir)) console.log(`[host] published module ${p}`);
   if (!cfg.publicUrl.startsWith('https://')) console.warn('[host] public_url is not https:// — apps only trust a server over HTTPS (set it in config.txt).');
-  if (cfg.trustProxy !== 'cloudflare') console.warn('[host] behind Cloudflare? set trust_proxy = cloudflare so rate limits see real user IPs.');
+  if (cfg.trustProxy === 'no') console.warn('[host] behind Cloudflare or nginx? set trust_proxy = cloudflare (or yes + trusted_proxies) so limits see real user IPs.');
   if (!adminEnabled(app)) console.warn(`[host] admin page is off (admin_key shorter than ${MIN_ADMIN_KEY} characters).`);
 
   const stopBackups = scheduleBackups(app);

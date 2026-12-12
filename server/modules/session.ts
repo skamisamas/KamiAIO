@@ -13,12 +13,12 @@ export function publicUser(u: UserRow): PublicUser {
   return { id: u.id, email: u.email, username: u.username, createdAt: u.created_at };
 }
 
-export function createSession(app: App, userId: number, appVersion: string | null): string {
+export function createSession(app: App, userId: number, appVersion: string | null, kind: 'app' | 'web' = 'app', days = app.cfg.sessionDays): string {
   const token = randomToken();
   const now = app.now();
   app.db.run(
-    `INSERT INTO sessions(token_hash,user_id,created_at,expires_at,unlocked_until,last_seen,app_version) VALUES(?,?,?,?,0,?,?)`,
-    [sha256Hex(token), userId, now, now + app.cfg.sessionDays * 86400_000, now, appVersion],
+    `INSERT INTO sessions(token_hash,user_id,created_at,expires_at,unlocked_until,last_seen,app_version,kind) VALUES(?,?,?,?,0,?,?,?)`,
+    [sha256Hex(token), userId, now, now + days * 86400_000, now, appVersion, kind],
   );
   return token;
 }
@@ -36,8 +36,9 @@ export function requireAuth(c: Ctx, app: App, needUnlock = false): Authed | Resp
   const hash = sha256Hex(token);
   const session = app.db.get<SessionRow>(`SELECT * FROM sessions WHERE token_hash=?`, [hash]);
   const now = app.now();
-  if (!session || session.expires_at < now) {
-    if (session) app.db.run(`DELETE FROM sessions WHERE token_hash=?`, [hash]);
+  // phiên web (cookie) không dùng được cho API của app: cookie bị lộ cũng không mua / tải module được
+  if (!session || session.expires_at < now || session.kind === 'web') {
+    if (session && session.kind !== 'web') app.db.run(`DELETE FROM sessions WHERE token_hash=?`, [hash]);
     return fail(401, 'unauthorized', 'err.sessionExpired');
   }
   const user = app.db.get<UserRow>(`SELECT * FROM users WHERE id=?`, [session.user_id]);

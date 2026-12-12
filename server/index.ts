@@ -10,12 +10,13 @@ import * as plan from './modules/plan.ts';
 import * as admin from './admin.ts';
 import * as pages from './pages.ts';
 import * as release from './release.ts';
+import * as site from './site.ts';
 import { VERSION } from '../src/shared/app-version.ts';
 import { listen, type Listening } from './serve.ts';
 import { SQL_ENGINE } from './sql.ts';
 
 // admin trước pay: pay trả 404 cho mọi /api/admin/* lạ
-const HANDLERS: Handler[] = [catalog.handle, plan.handle, auth.handle, admin.handle, pay.handle, release.handle, pages.handle];
+const HANDLERS: Handler[] = [catalog.handle, plan.handle, auth.handle, admin.handle, pay.handle, release.handle, pages.handle, site.handle];
 
 export function createApp(cfg: ServerConfig, opts: { dbFile?: string; now?: () => number } = {}): App {
   const now = opts.now ?? (() => Date.now());
@@ -35,8 +36,10 @@ export async function handleRequest(app: App, req: Request, ip: string): Promise
   const c: Ctx = { req, url, method: req.method, path: url.pathname, ip };
   let res: Response | null = null;
   try {
-    // webhook thanh toán không tính vào giới hạn chung (SePay có thể gửi dồn)
-    if (c.path !== '/api/pay/sepay-webhook' && !app.limiter.allow(`all:${ip}`, app.cfg.rateLimitCount, app.cfg.rateLimitWindowSec * 1000)) {
+    // webhook thanh toán không tính vào giới hạn chung (SePay có thể gửi dồn); file tĩnh của trang web (ảnh, css, font — một
+    // trang tải ~20 file, đọc từ bộ nhớ) cũng không tính
+    const exempt = c.path === '/api/pay/sepay-webhook' || (c.method === 'GET' && (c.path.startsWith('/site/') || c.path === '/favicon.ico'));
+    if (!exempt && !app.limiter.allow(`all:${ip}`, app.cfg.rateLimitCount, app.cfg.rateLimitWindowSec * 1000)) {
       res = fail(429, 'rate_limited', 'err.rateLimited', { retryAfterSec: app.cfg.rateLimitWindowSec });
     } else {
       for (const h of HANDLERS) {

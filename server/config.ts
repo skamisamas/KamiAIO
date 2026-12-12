@@ -11,6 +11,10 @@ export interface ServerConfig {
   dataDir: string;
   brandName: string;
   supportUrl: string;
+  /** 0.8.1: trang web công khai (/, /download, /changelog, /login, /register, /account) */
+  siteEnabled: boolean;
+  /** câu giới thiệu trên trang chủ (trống = câu mặc định theo ngôn ngữ) */
+  siteTagline: string;
   announcement: string;
   menuOrder: Record<string, number>;
   defaultModules: string[];
@@ -106,6 +110,8 @@ export function loadServerConfig(file?: string, overrides: Record<string, string
     dataDir: resolve(base, dataDir),
     brandName: cfgStr(m, 'brand_name', 'KamiAIO'),
     supportUrl: cfgStr(m, 'support_url', ''),
+    siteEnabled: cfgBool(m, 'site_enabled', true),
+    siteTagline: cfgStr(m, 'site_tagline', ''),
     announcement: cfgStr(m, 'announcement', ''),
     menuOrder: cfgOrderMap(m, 'menu_order'),
     defaultModules: cfgList(m, 'default_modules', ['karaoke']),

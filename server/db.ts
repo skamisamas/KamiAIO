@@ -99,6 +99,8 @@ export const MIGRATIONS: string[] = [
     tries INTEGER NOT NULL DEFAULT 0,
     sent_at INTEGER NOT NULL
   );`,
+  // 0.8.1: phiên đăng nhập trên web (cookie) tách khỏi phiên của app (Bearer)
+  `ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'app';`,
 ];
 
 export function openDb(file: string): Db {
@@ -139,4 +141,6 @@ export interface SessionRow {
   expires_at: number;
   unlocked_until: number;
   last_seen: number;
+  /** 'app' (Bearer, agent giữ) hoặc 'web' (cookie của trang web) */
+  kind: string;
 }
