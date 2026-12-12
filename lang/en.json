@@ -37,7 +37,9 @@
     "timeout": "No answer in time. Please try again.",
     "agentStart": "KamiAIO could not start its background service (KamiAIO-agent.exe). Reinstall KamiAIO, or check that your antivirus did not block it.",
     "noBrowser": "No supported browser found. Install Google Chrome, Microsoft Edge or Cốc Cốc, or set its path in config.txt (browser = …).",
-    "browserStart": "The browser for BandLab did not start. Close any window KamiAIO opened before and try again."
+    "browserStart": "The browser for BandLab did not start. Close any window KamiAIO opened before and try again.",
+    "openLogs": "Open logs folder",
+    "autostart": "Could not change the Windows start-up setting."
   },
   "auth": {
     "welcome": "Welcome to KamiAIO",
@@ -249,7 +251,38 @@
     "bandlabApp": "Open BandLab as an app window",
     "bandlabAppHint": "BandLab opens in its own window without tabs or address bar, so it sits neatly next to KamiAIO.",
     "dockOn": "Show the KamiAIO Dock inside BandLab",
-    "dockHint": "A small panel inside BandLab Studio with the karaoke line and quick Send buttons. Drag it anywhere; it remembers its place."
+    "dockHint": "A small panel inside BandLab Studio with the karaoke line and quick Send buttons. Drag it anywhere; it remembers its place.",
+    "displayTitle": "Display & window",
+    "scale": "Size of everything",
+    "scaleHint": "Bigger text and buttons for high-resolution screens. Shortcut: Ctrl+= and Ctrl+-.",
+    "tray": "Closing the window keeps KamiAIO in the tray",
+    "trayHint": "KamiAIO keeps running next to the clock. Right-click its icon to quit.",
+    "tourAgain": "Welcome tour",
+    "shortcuts": "Shortcuts",
+    "autostart": "Start KamiAIO with Windows",
+    "autostartHint": "KamiAIO starts quietly in the tray when you sign in to Windows.",
+    "dataTitle": "Storage & logs",
+    "diskError": "Could not read the storage use.",
+    "diskTotal": "Your files use {size}",
+    "disk": {
+      "logs": "Logs: {size}",
+      "browser": "BandLab browser profile: {size}"
+    },
+    "cleanable": "Temporary files: {size}",
+    "browserBusy": "Close BandLab to also clean its browser cache.",
+    "cleanup": "Clean temporary files",
+    "cleaned": "Cleaned {n} folder(s), {size} freed.",
+    "openLogs": "Open logs folder",
+    "logsHint": "If something goes wrong, send these files to support. Passwords, PINs and keys are never written in them.",
+    "export": "Export settings",
+    "import": "Import settings",
+    "exportHint": "Copy your settings to another PC. Your account, PIN and files are not included.",
+    "exported": "Settings saved to {name}.",
+    "imported": "{n} setting(s) imported.",
+    "err": {
+      "export": "Could not save the settings file.",
+      "importKind": "This is not a KamiAIO settings file."
+    }
   },
   "modules": {
     "err": {
@@ -276,5 +309,79 @@
       "tooShort": "The file is too short to analyze (less than 3 seconds of audio).",
       "noFont": "The karaoke font is missing. Reinstall KamiAIO."
     }
+  },
+  "tray": {
+    "open": "Open KamiAIO",
+    "quit": "Quit KamiAIO",
+    "stillRunning": "KamiAIO is still running here. Right-click for Quit."
+  },
+  "palette": {
+    "placeholder": "Type a page or a command…",
+    "empty": "Nothing matches. Try another word.",
+    "hint": "↑ ↓ to choose · Enter to run · Esc to close",
+    "page": "Page",
+    "action": "Command",
+    "openBandlab": "Open BandLab",
+    "layout": "Layout: {name}",
+    "zoomIn": "Make everything bigger",
+    "zoomOut": "Make everything smaller",
+    "zoomReset": "Normal size (100%)",
+    "shortcuts": "Keyboard shortcuts",
+    "tour": "Show the welcome tour again",
+    "logs": "Open the logs folder",
+    "lock": "Lock KamiAIO"
+  },
+  "keys": {
+    "title": "Keyboard shortcuts",
+    "palette": "Find any page or command",
+    "menu": "Go to menu item 1 … 9",
+    "settings": "Settings",
+    "lock": "Lock with your PIN",
+    "zoom": "Bigger / smaller",
+    "zoomReset": "Normal size",
+    "layout": "BandLab + KamiAIO layouts",
+    "layoutFree": "Free layout (move windows yourself)",
+    "undo": "Undo / redo (Karaoke song)",
+    "help": "This list",
+    "zoomNow": "Size: {pct}%"
+  },
+  "tour": {
+    "skip": "Skip tour",
+    "back": "Back",
+    "next": "Next",
+    "done": "Let's go!",
+    "step": "{n} of {total}",
+    "welcome": {
+      "title": "Welcome to KamiAIO!",
+      "body": "KamiAIO is your toolbox next to BandLab. This short tour shows where things are. It takes 30 seconds."
+    },
+    "menu": {
+      "title": "Your tools",
+      "body": "Every tool you have is in this menu: Karaoke, Audio Tools, Lyrics Pad and more. Click one to open it."
+    },
+    "bandlab": {
+      "title": "Open BandLab",
+      "body": "This opens BandLab in your own browser. KamiAIO connects to it, so tools can follow the playhead and send files into your project."
+    },
+    "layout": {
+      "title": "Put windows side by side",
+      "body": "Pick a layout and KamiAIO places BandLab and itself on your screen for you."
+    },
+    "store": {
+      "title": "Get more tools",
+      "body": "New tools are added here. Install, turn on or turn off any tool."
+    },
+    "keys": {
+      "title": "Tip: press Ctrl+K",
+      "body": "Ctrl+K finds any page or command. F1 shows all shortcuts. You can also drop audio or lyrics files on the window. You can see this tour again in Settings."
+    }
+  },
+  "drop": {
+    "title": "Open with…",
+    "ask": "Which tool should open {n} file(s)?",
+    "more": "…and {n} more",
+    "some": "Opens {n} of {total} files",
+    "none": "No tool can open these files ({ext}).",
+    "failed": "The files could not be opened."
   }
 }

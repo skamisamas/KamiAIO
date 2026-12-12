@@ -57,7 +57,9 @@ func setup(s) -> PanelContainer:
 	# cửa sổ hẹp (bố cục KamiAIO 1/3 màn hình): âm lượng + nguồn xuống dòng dưới
 	var main_row: HBoxContainer = sdk.ui.row([_play_btn, _time, _seek], 12)
 	main_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var extra: HBoxContainer = sdk.ui.row([_vol_icon, _vol, _src_box, _note], 12)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.custom_minimum_size.x = 160
+	var extra: Container = sdk.ui.flow([sdk.ui.row([_vol_icon, _vol], 12), _src_box, _note], 12)
 	var box := BoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	box.add_child(main_row)

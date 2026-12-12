@@ -70,6 +70,10 @@ static func show_help() -> void:
 	var rows: Array = []
 	for s in LIST:
 		var keys := Ui.raw(str(s.keys), "Badge")
-		keys.custom_minimum_size.x = 170
-		rows.append(Ui.row([keys, Ui.wrapl(Ui.text(str(s.label), {}, ""))], 12))
+		keys.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		keys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var cell := HBoxContainer.new()
+		cell.custom_minimum_size.x = 150
+		cell.add_child(keys)
+		rows.append(Ui.row([cell, Ui.grow(Ui.wrapl(Ui.text(str(s.label), {}, "")))], 12))
 	Ui.modal({title = "keys.title", body = rows, actions = [{label = "common.close", variant = "white"}]})

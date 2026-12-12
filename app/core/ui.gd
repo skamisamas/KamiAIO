@@ -250,13 +250,40 @@ func card(head: Array, body: Array, variant := "wood") -> PanelContainer:
 	p.add_child(v)
 	return p
 
-## Phần đầu trang: các Control xếp ngang, tiêu đề H1 giãn ra.
-func page_head(children: Array) -> HBoxContainer:
-	var r := row(children, 12)
-	for c in r.get_children():
-		if c is Label and (c as Label).theme_type_variation == "H1":
-			(c as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return r
+## Phần đầu trang: phần đầu (nút quay lại, icon, tiêu đề H1 và chữ ngay sau nó) giãn ra; các nút sau tiêu đề
+## nằm cuối dòng và tự xuống dòng khi cửa sổ hẹp (0.6.0: cửa sổ 1/3 màn hình không còn tràn ngang).
+func page_head(children: Array) -> Container:
+	var flat: Array = []
+	_flatten(children, flat)
+	var h1 := -1
+	for i in flat.size():
+		if flat[i] is Label and (flat[i] as Label).theme_type_variation == "H1":
+			h1 = i
+			break
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 12)
+	f.add_theme_constant_override("v_separation", 8)
+	f.alignment = FlowContainer.ALIGNMENT_END
+	var lead := row([], 12)
+	lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f.add_child(lead)
+	for i in flat.size():
+		var c: Control = flat[i]
+		if h1 < 0 or i <= h1 or (not (c is BaseButton) and lead.get_child_count() == i):
+			lead.add_child(c)
+			if i == h1:
+				c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		else:
+			c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			f.add_child(c)
+	return f
+
+func _flatten(children: Array, out: Array) -> void:
+	for c in children:
+		if c is Control:
+			out.append(c)
+		elif c is Array:
+			_flatten(c, out)
 
 ## Khung cuộn dọc cho trang: trả về [ScrollContainer, VBox nội dung].
 func scroll_page(margin := Vector4(26, 22, 26, 40)) -> Array:
@@ -397,6 +424,9 @@ func checkbox(o: Dictionary) -> Button:
 	b.text = I18n.t(o.label)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = 44
+	# chữ dài xuống dòng (cửa sổ hẹp / tiếng Việt dài hơn) thay vì làm trang tràn ngang
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.custom_minimum_size.x = 160
 	b.name = String(o.label).replace(".", "_")
 	var on := Look.scaled("check-on.png", 28.0 / 109.0)
 	var off := Look.scaled("check-off.png", 28.0 / 109.0)
@@ -469,6 +499,15 @@ func progress(v := 0.0) -> Bar:
 ## kind: info | ok | error
 func toast(key: String, kind := "info", params: Dictionary = {}) -> void:
 	Sfx.play("warning" if kind == "error" else ("success" if kind == "ok" else "dialogue-blip"))
+	# cùng thông báo (vd. "Size: 120%" khi bấm Ctrl+= liên tục) → thay cái cũ; tối đa 4 cái cùng lúc
+	for old in _toasts.get_children():
+		if old.get_meta("key", "") == key:
+			old.queue_free()
+			_toasts.remove_child(old)
+	while _toasts.get_child_count() >= 4:
+		var first := _toasts.get_child(0)
+		_toasts.remove_child(first)
+		first.queue_free()
 	var p := PanelContainer.new()
 	p.theme_type_variation = "ToastError" if kind == "error" else "Toast"
 	p.theme = cream if kind == "error" else ink
@@ -478,7 +517,8 @@ func toast(key: String, kind := "info", params: Dictionary = {}) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 300
 	var line := row([icon("cross" if kind == "error" else ("tick" if kind == "ok" else "star")), l], 8)
-	if kind == "error" and on_open_logs.is_valid():
+	# lỗi của hệ thống (err.*) có nút mở log; lỗi do dữ liệu người dùng nhập thì không cần
+	if kind == "error" and on_open_logs.is_valid() and key.begins_with("err."):
 		p.mouse_filter = Control.MOUSE_FILTER_PASS
 		var logs := link("err.openLogs", on_open_logs)
 		logs.name = "toast_logs"

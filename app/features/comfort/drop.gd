@@ -21,7 +21,7 @@ static func choose(paths: PackedStringArray) -> void:
 	var buttons := Ui.flow([], 8)
 	for m in list:
 		var id: String = m.id
-		var b := Ui.button({raw = str(m.name), icon = str(m.icon), variant = "wood", name = "drop_" + id, on_click = func() -> void:
+		var b := Ui.button({label = str(m.name), icon = str(m.icon), variant = "wood", name = "drop_" + id, on_click = func() -> void:
 			ref.m.close()
 			var r: Dictionary = await Modules.open_with(id, paths)
 			if not r.ok:

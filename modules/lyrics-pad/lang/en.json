@@ -51,6 +51,9 @@
         "# 4. Send to Karaoke",
         "- \"Send to Karaoke\" makes a new Karaoke song with only the words (no chords, no section names) and opens it, ready for timing."
       ]
+    },
+    "err": {
+      "read": "Could not read the file."
     }
   }
 }

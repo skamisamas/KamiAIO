@@ -176,7 +176,8 @@
       "noAudio": "This song has no audio yet. Import a video or an audio file, or use BandLab as the time source.",
       "noFfmpeg": "The audio tool (ffmpeg) is missing, so the sound cannot be taken out of the video. See Settings → Files.",
       "extract": "The audio could not be extracted from this file. Try another video file.",
-      "play": "The audio could not be played."
+      "play": "The audio could not be played.",
+      "backup": "This backup could not be read."
     },
     "guide": {
       "title": "Karaoke guide",
@@ -214,6 +215,18 @@
         "- Lyrics are off only in BandLab: set Song start on the BandLab timeline in the Audio & video tab.",
         "- No BandLab option in the player: press BandLab at the top of KamiAIO and open your project in that BandLab window."
       ]
+    },
+    "history": {
+      "undo": "Undo (Ctrl+Z)",
+      "redo": "Redo (Ctrl+Y)",
+      "backups": "Backups",
+      "backupsIntro": "KamiAIO keeps the last {n} copies of this song: one when you open it and one every 5 minutes while you edit.",
+      "noBackups": "No backups yet.",
+      "restore": "Restore",
+      "restored": "Backup restored. Press Ctrl+Z to go back.",
+      "undone": "Undone.",
+      "redone": "Redone.",
+      "nothing": "Nothing more to undo or redo."
     }
   }
 }

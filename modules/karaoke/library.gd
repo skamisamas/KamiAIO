@@ -15,7 +15,7 @@ static func render(sdk, page: Control) -> Variant:
 		ui.button({label = "karaoke.library.guide", icon = "book", variant = "white", size = "sm", on_click = func() -> void: sdk.nav.go("guide")}),
 		ui.button({label = "karaoke.library.openFolder", icon = "folder", variant = "white", size = "sm", on_click = func() -> void: sdk.files.open_folder("")}),
 	]))
-	page.add_child(ui.row([
+	page.add_child(ui.flow([
 		ui.button({label = "karaoke.library.new", icon = "edit", on_click = func() -> void: create_empty(sdk)}),
 		ui.button({label = "karaoke.library.importLyrics", icon = "lyrics", variant = "white", on_click = func() -> void: import_lyrics(sdk)}),
 		ui.button({label = "karaoke.library.importVideo", icon = "video", variant = "white", on_click = func() -> void: import_video(sdk)}),

@@ -341,7 +341,7 @@ func _draw_lyrics() -> void:
 	shift.get_line_edit().custom_minimum_size.y = 40
 	body.add_child(_cols([
 		_text_area,
-		ui.row([
+		ui.flow([
 			ui.button({label = "karaoke.lyrics.apply", icon = "tick", name = "karaoke_apply", on_click = func() -> void:
 				song.lyrics.lines = Song.merge_text(song.lyrics.lines, _text_area.input.text)
 				_draw_table()
@@ -349,13 +349,13 @@ func _draw_lyrics() -> void:
 				ui.toast("karaoke.lyrics.applied", "ok")}),
 			ui.button({label = "karaoke.lyrics.import", icon = "upload", variant = "white", on_click = _import_lyrics}),
 		], 8),
-		ui.row([
+		ui.flow([
 			ui.button({label = "karaoke.lyrics.exportLrc", icon = "download", variant = "white", size = "sm", on_click = func() -> void:
 				sdk.files.save_as(_file_base() + ".lrc", L.serialize_lrc(Song.lrc_view(song)), PackedStringArray(["*.lrc ; LRC"]))}),
 			ui.button({label = "karaoke.lyrics.exportSrt", icon = "download", variant = "white", size = "sm", on_click = func() -> void:
 				sdk.files.save_as(_file_base() + ".srt", L.serialize_srt(Song.lrc_view(song)), PackedStringArray(["*.srt ; SRT"]))}),
 		], 8),
-		ui.row([ui.text("karaoke.lyrics.shiftAll", {}, "Small"), shift, ui.button({label = "karaoke.lyrics.shiftApply", variant = "white", size = "sm", on_click = func() -> void:
+		ui.flow([ui.text("karaoke.lyrics.shiftAll", {}, "Small"), shift, ui.button({label = "karaoke.lyrics.shiftApply", variant = "white", size = "sm", on_click = func() -> void:
 			if shift.value == 0:
 				return
 			song.lyrics = L.shift(song.lyrics, shift.value)
@@ -395,7 +395,7 @@ func _line_row(i: int) -> HBoxContainer:
 	num.custom_minimum_size.x = 26
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var t_in := LineEdit.new()
-	t_in.custom_minimum_size = Vector2(108, 40)
+	t_in.custom_minimum_size = Vector2(96, 40)
 	t_in.placeholder_text = "--:--.--"
 	t_in.tooltip_text = sdk.t("karaoke.lyrics.time")
 	t_in.text = L.format_time(line.t) if L.timed(line.t) else ""
@@ -424,7 +424,7 @@ func _line_row(i: int) -> HBoxContainer:
 	txt.clip_text = true
 	txt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.custom_minimum_size.x = 60
+	txt.custom_minimum_size.x = 40
 	return ui.row([num, t_in,
 		ui.button({raw = "-0.1", variant = "white", size = "sm", title = "karaoke.lyrics.earlier", on_click = func() -> void: nudge.call(-0.1)}),
 		ui.button({raw = "+0.1", variant = "white", size = "sm", title = "karaoke.lyrics.later", on_click = func() -> void: nudge.call(0.1)}),
@@ -491,8 +491,8 @@ func _draw_sync() -> void:
 			tap_mode = v
 			sdk.storage.set_value("tap_mode", v)}),
 		ui.row([ui.text("karaoke.sync.fromLine", {}, "Small"), _from], 10),
-		ui.row([_start_btn, finish_btn], 8),
-	], [_info, view_panel, ui.row([tap_btn, undo_btn, end_btn], 8), ui.para("karaoke.sync.keys", {}, "SmallMuted")]))
+		ui.flow([_start_btn, finish_btn], 8),
+	], [_info, view_panel, ui.flow([tap_btn, undo_btn, end_btn], 8), ui.para("karaoke.sync.keys", {}, "SmallMuted")]))
 	_draw_view()
 
 func _tap_begin() -> void:
@@ -592,7 +592,7 @@ func _draw_media() -> void:
 	body.add_child(_cols([
 		ui.text("karaoke.media.files", {}, "H3"),
 		_files_box,
-		ui.row([
+		ui.flow([
 			ui.button({label = "karaoke.media.importVideo", icon = "video", name = "karaoke_import_video", on_click = _import_video}),
 			ui.button({label = "karaoke.media.importAudio", icon = "upload", variant = "white", on_click = _import_audio}),
 		], 8),
@@ -607,7 +607,7 @@ func _draw_media() -> void:
 	], [
 		ui.text("karaoke.media.toBandlab", {}, "H3"),
 		ui.guide("karaoke.media.bandlabHelp"),
-		ui.row([
+		ui.flow([
 			ui.button({label = "karaoke.media.openFolder", icon = "folder", on_click = func() -> void: sdk.files.open_folder(folder)}),
 			_send_btn,
 			ui.button({label = "karaoke.media.openBandlab", icon = "globe", variant = "white", size = "sm", on_click = func() -> void:
@@ -800,11 +800,11 @@ func _draw_display() -> void:
 		ui.text("karaoke.display.look", {}, "H3"),
 		ui.slider({label = "karaoke.display.fontSize", min = 18, max = 120, value = d.font_size, format = func(v: float) -> String: return "%dpx" % v, on_input = func(v: float) -> void: _set_display("font_size", int(v))}),
 		ui.slider({label = "karaoke.display.lines", min = 1, max = 4, value = d.lines, format = func(v: float) -> String: return str(int(v)), on_input = func(v: float) -> void: _set_display("lines", int(v))}),
-		ui.row([
+		ui.flow([
 			ui.select({label = "karaoke.display.bg", value = d.bg, options = [{value = "video", label = "karaoke.display.bgVideo"}, {value = "color", label = "karaoke.display.bgColor"}], on_change = func(v: String) -> void: _set_display("bg", v)}),
 			ui.select({label = "karaoke.display.align", value = d.align, options = [{value = "center", label = "karaoke.display.center"}, {value = "left", label = "karaoke.display.left"}], on_change = func(v: String) -> void: _set_display("align", v)}),
 		], 12),
-		ui.row([_color("karaoke.display.color", "color"), _color("karaoke.display.highlight", "highlight")], 12),
-		ui.row([_color("karaoke.display.outline", "outline"), _color("karaoke.display.background", "bg_color")], 12),
+		ui.flow([_color("karaoke.display.color", "color"), _color("karaoke.display.highlight", "highlight")], 12),
+		ui.flow([_color("karaoke.display.outline", "outline"), _color("karaoke.display.background", "bg_color")], 12),
 		ui.checkbox({label = "karaoke.display.showTitle", checked = d.show_title, on_change = func(v: bool) -> void: _set_display("show_title", v)}),
 	]))

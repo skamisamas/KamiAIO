@@ -112,6 +112,33 @@ func _check_overflow(n: Node, shot_name: String) -> void:
 	for c in n.get_children():
 		_check_overflow(c, shot_name)
 
+## Trang đang mở có tràn ngang không (nội dung rộng hơn khung cuộn → hiện thanh cuộn ngang).
+func check_no_h_overflow(what: String) -> void:
+	var content := find("content")
+	if content == null:
+		return
+	for c in content.get_children():
+		if c is ScrollContainer and (c as ScrollContainer).get_child_count():
+			var sc := c as ScrollContainer
+			var inner := sc.get_child(0) as Control
+			var need := inner.get_combined_minimum_size().x
+			var culprit := "" if not sc.get_h_scroll_bar().visible else _widest(inner, sc.size.x - 2 * 8)
+			check(not sc.get_h_scroll_bar().visible, "%s: no horizontal overflow (needs %d px, has %d px)%s" % [what, need, sc.size.x, culprit])
+
+## Control sâu nhất còn rộng hơn limit (để biết cái gì làm tràn).
+func _widest(n: Control, limit: float) -> String:
+	for c in n.get_children():
+		if c is Control and (c as Control).visible and (c as Control).get_combined_minimum_size().x > limit:
+			return _widest(c, limit)
+	var desc := "%s<%s> %d px" % [n.name, n.get_class(), n.get_combined_minimum_size().x]
+	if n is Label or n is Button:
+		desc += " \"%s\"" % str(n.get("text")).left(40)
+	var kids: Array = []
+	for c in n.get_children():
+		if c is Control and (c as Control).visible:
+			kids.append("%s:%d" % [c.get_class(), (c as Control).get_combined_minimum_size().x])
+	return " ← " + desc + " [" + ", ".join(kids) + "]"
+
 func finish() -> void:
 	var f := FileAccess.open(out_dir.path_join("result.txt"), FileAccess.WRITE)
 	f.store_string("\n".join(problems) if problems.size() else "OK")

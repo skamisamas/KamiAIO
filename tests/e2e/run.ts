@@ -18,12 +18,14 @@ export interface RunOptions {
   /** chạy trên màn hình đang có ($DISPLAY, vd. cả bài test chạy dưới xvfb-run cùng trình duyệt) thay vì xvfb riêng */
   inheritDisplay?: boolean;
   /** việc chạy song song với app (vd. nối Playwright vào trình duyệt agent mở); trả danh sách lỗi */
-  during?: (ctx: { home: string; agentUrl: string; done: () => boolean }) => Promise<string[]>;
+  during?: (ctx: { home: string; agentUrl: string; done: () => boolean; fixtures: string }) => Promise<string[]>;
   timeoutSec?: number;
   /** cài sẵn mọi module trong modules/ (kể cả module chỉ có trên kho), không chỉ Karaoke */
   allModules?: boolean;
   /** tạo thêm file thử trong thư mục fixtures */
   fixtures?: (dir: string) => void;
+  /** biến môi trường thêm cho app (vd. LANG=vi_VN.UTF-8 để thử chọn ngôn ngữ theo máy) */
+  env?: Record<string, string>;
 }
 
 export async function runApp(opts: RunOptions = {}): Promise<boolean> {
@@ -62,13 +64,13 @@ export async function runApp(opts: RunOptions = {}): Promise<boolean> {
     const godot = ['timeout', limit, GODOT, '--path', join(ROOT, 'app'), '--rendering-driver', 'opengl3', '--resolution', '1366x800', '--audio-driver', 'Dummy'];
     const cmd = opts.inheritDisplay && process.env.DISPLAY ? godot : ['xvfb-run', '-a', '-s', '-screen 0 1366x800x24', ...godot];
     const p = Bun.spawn(cmd, {
-      env: { ...process.env, KAMI_AGENT_URL: agent.url, KAMI_E2E: opts.script ?? SCRIPT, KAMI_SHOTS: OUT, KAMI_E2E_HOME: home, KAMI_PREFS_FILE: join(home, 'app-settings.cfg'), KAMI_INSTANCE_FILE: join(home, 'instance.txt'), KAMI_E2E_FIXTURES: fixtures },
+      env: { ...process.env, KAMI_AGENT_URL: agent.url, KAMI_E2E: opts.script ?? SCRIPT, KAMI_SHOTS: OUT, KAMI_E2E_HOME: home, KAMI_PREFS_FILE: join(home, 'app-settings.cfg'), KAMI_INSTANCE_FILE: join(home, 'instance.txt'), KAMI_E2E_FIXTURES: fixtures, ...(opts.env ?? {}) },
       stdout: 'pipe',
       stderr: 'pipe',
     });
     const timer = setTimeout(() => p.kill(), (Number(limit) + 20) * 1000);
     let finished = false;
-    const side = opts.during ? opts.during({ home, agentUrl: agent.url, done: () => finished }).catch((e) => [String(e)]) : Promise.resolve([] as string[]);
+    const side = opts.during ? opts.during({ home, agentUrl: agent.url, done: () => finished, fixtures }).catch((e) => [String(e)]) : Promise.resolve([] as string[]);
     const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
     clearTimeout(timer);
     await p.exited;

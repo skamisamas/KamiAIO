@@ -99,14 +99,17 @@ func _draw() -> void:
 			_mark())
 		var tail := Ui.row([], 8)
 		tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tail.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-		tail.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		tail.offset_right = -10
+		tail.alignment = BoxContainer.ALIGNMENT_END
 		if str(it.get("keys", "")) != "":
 			tail.add_child(Ui.raw(str(it.keys), "Badge"))
 		if str(it.get("hint", "")) != "":
 			tail.add_child(Ui.text(str(it.hint), {}, "SmallMuted"))
+		for c in tail.get_children():
+			(c as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(tail)
+		tail.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE, Control.PRESET_MODE_KEEP_SIZE, 12)
+		tail.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		list.add_child(b)
 	empty.visible = shown.is_empty()
 	_mark()

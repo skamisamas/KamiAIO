@@ -55,6 +55,9 @@ static func rank(query: String, items: Array, limit := 50) -> Array:
 		if s >= 0:
 			scored.append([s, i, it])
 	scored.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
+	# có mục khớp liền chữ → bỏ mục chỉ khớp rải rác (đỡ rối)
+	if scored.size() and scored[0][0] >= 101 * query.split(" ", false).size():
+		scored = scored.filter(func(x: Array) -> bool: return x[0] >= 101 * query.split(" ", false).size())
 	var out: Array = []
 	for x in scored.slice(0, limit):
 		out.append(x[2])

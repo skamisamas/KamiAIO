@@ -99,6 +99,7 @@ func _place() -> void:
 		return
 	var t := _target()
 	var bs := bubble.get_combined_minimum_size()
+	bubble.size = bs
 	if t == null:
 		shade.hole = Rect2()
 		bubble.position = ((vp - bs) / 2.0).floor()
@@ -110,10 +111,14 @@ func _place() -> void:
 		var right := r.end.x + 16.0
 		if r.size.y > vp.y * 0.5 and right + bs.x < vp.x:
 			bubble.position = Vector2(right, clampf(r.position.y, 12.0, vp.y - bs.y - 12.0)) # cột cao (menu bên) → đặt bên phải
-		elif below + bs.y < vp.y:
+		elif below + bs.y < vp.y - 12.0:
 			bubble.position = Vector2(x, below)
+		elif r.position.y - bs.y - 16.0 >= 12.0:
+			bubble.position = Vector2(x, r.position.y - bs.y - 16.0)
+		elif right + bs.x < vp.x:
+			bubble.position = Vector2(right, clampf(r.position.y, 12.0, vp.y - bs.y - 12.0))
 		else:
-			bubble.position = Vector2(x, maxf(12.0, r.position.y - bs.y - 16.0))
+			bubble.position = Vector2(x, clampf(below, 12.0, vp.y - bs.y - 12.0))
 	shade.queue_redraw()
 
 func finish() -> void:
