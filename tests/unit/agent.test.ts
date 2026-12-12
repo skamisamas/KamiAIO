@@ -176,3 +176,47 @@ describe('agent', () => {
     for (const a of ['logout', 'lock', 'pin', 'login']) expect((await api('GET', `/api/auth/${a}`)).status).toBe(405);
   });
 });
+
+describe('0.8.0 membership in the agent', () => {
+  test('register through the app gets the trial; plan info passes through', async () => {
+    const s = await api('GET', '/api/status');
+    expect(s.body.plans).toHaveLength(1);
+    expect(s.body.plans[0]).toMatchObject({ id: 'bandlab', source: 'trial' });
+    const p = await api('GET', '/api/plan');
+    expect(p.status).toBe(200);
+    expect(p.body.trial.used).toBe(true);
+    expect(p.body.options.map((o: any) => o.id)).toEqual(['m1', 'm3', 'm6']);
+    expect((await api('GET', '/api/plans')).body.tiers.every((t: any) => !t.available)).toBe(true);
+    // GET không được thay đổi gì
+    expect((await api('GET', '/api/plan/trial')).status).toBe(404);
+  });
+});
+
+describe('device id', () => {
+  test('hash of MachineGuid + app salt, never the raw id', async () => {
+    const { deviceHash, parseMachineGuid } = await import('../../agent/device.ts');
+    const out = '\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Cryptography\r\n    MachineGuid    REG_SZ    3f2504e0-4f89-11d3-9a0c-0305e82c3301\r\n';
+    const g = parseMachineGuid(out)!;
+    expect(g).toBe('3f2504e0-4f89-11d3-9a0c-0305e82c3301');
+    expect(deviceHash(g)).toMatch(/^[a-f0-9]{64}$/);
+    expect(deviceHash(g)).toBe(deviceHash(g.toUpperCase()));
+    expect(deviceHash(g)).not.toContain('3f2504e0');
+    expect(parseMachineGuid('nothing')).toBeNull();
+  });
+  test('modules of a plan are locked without the plan; KamiApps are not loaded as modules', async () => {
+    const { ModuleStore } = await import('../../agent/modules.ts');
+    const root = mkdtempSync(join(tmpdir(), 'kami-mods-'));
+    const mk = (id: string, extra: Record<string, unknown>) => {
+      mkdirSync(join(root, 'b', id), { recursive: true });
+      writeFileSync(join(root, 'b', id, 'manifest.json'), JSON.stringify({ id, version: '1.0.0', name: 'n', description: 'd', icon: 'x', entry: 'main.gd', minApp: '0.1.0', menu: [], ...extra }));
+      writeFileSync(join(root, 'b', id, 'main.gd'), 'extends RefCounted\n');
+    };
+    mk('karaoke', {});
+    mk('audio-tools', { plan: 'bandlab' });
+    mk('mixer', { kind: 'kamiapp' });
+    const store = new ModuleStore(join(root, 'b'), join(root, 'i'), join(root, 'state.json'));
+    const allowed = (owned: string[]) => Object.fromEntries(store.list(owned).map((m) => [m.manifest.id, m.allowed]));
+    expect(allowed([])).toEqual({ 'audio-tools': false, karaoke: true });
+    expect(allowed(['audio-tools'])).toEqual({ 'audio-tools': true, karaoke: true });
+  });
+});

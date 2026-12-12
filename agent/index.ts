@@ -1,7 +1,7 @@
 // KamiAIO agent — tiến trình chạy ngầm cạnh app KamiAIO.exe (đóng thành KamiAIO-agent.exe).
 // API cho app: tài khoản (giữ token, chuyển tiếp lên host), module, ngôn ngữ, ffmpeg, WebSocket nguồn thời gian,
 // cầu nối BandLab (mở trình duyệt thật + tiêm script qua CDP, xem bandlab/).
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync, copyFileSync, readFileSync } from 'node:fs';
 import { basename, join, normalize } from 'node:path';
 import type { ServerWebSocket } from 'bun';
 import type { AgentStatus, WsMessage } from '../src/shared/contracts.ts';
@@ -22,6 +22,7 @@ import { autostartArgs, cleanup, cleanupTargets, diskUsage, exportAgentSettings,
 import { BandlabBridge } from './bandlab/bridge.ts';
 import { downloadRelease, isNewer, parseLatest, runInstaller, setupFileName, type LatestRelease } from './update.ts';
 import { CONNECTOR_NAME, parseLayout, sanitizeDock } from './bandlab/logic.ts';
+import { deviceId } from './device.ts';
 
 interface WsData {
   role: 'ui' | 'connector' | 'unknown';
@@ -79,15 +80,18 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     }
     const scfg = loadServerConfig(join(kamiDir, 'testhost-config.txt'), { data_dir: dataDir, rate_limit_count: '400', auth_limit_per_min: '60' });
     scfg.dataDir = dataDir;
-    const happ = createApp(scfg);
+    // e2e: tua giờ của host thử (file chứa số ms cộng thêm) để thử gói hết hạn
+    const fakeNow = process.env.KAMI_FAKE_NOW_FILE;
+    const happ = createApp(scfg, fakeNow ? { now: () => Date.now() + (Number((() => { try { return readFileSync(fakeNow, 'utf8'); } catch { return '0'; } })()) || 0) } : {});
     const srv = await startServer(happ, 0, '127.0.0.1');
     hostUrl = `http://127.0.0.1:${srv.port}`;
     happ.cfg.publicUrl = hostUrl;
     embeddedStop = () => srv.stop();
     console.log(`[agent] embedded test host at ${hostUrl}`);
+    if (process.env.KAMI_E2E_HOST_FILE) writeFileSync(process.env.KAMI_E2E_HOST_FILE, hostUrl);
   }
 
-  const host = new HostLink(hostUrl, sessionFilePath(cfg.homeDir));
+  const host = new HostLink(hostUrl, sessionFilePath(cfg.homeDir), () => Date.now(), deviceId(cfg.homeDir));
   if (host.insecure) console.error(`[agent] host_url is not https:// — refusing to talk to it (only https or this computer is allowed)`);
   const modules = new ModuleStore(join(cfg.installDir, 'modules'), join(cfg.homeDir, 'modules'), join(kamiDir, 'modules.json'));
   const langs = new LangStore(join(cfg.installDir, 'lang'), join(cfg.homeDir, 'lang'), () =>
@@ -194,6 +198,9 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     lastOnlineAt: host.state.lastOnlineAt,
     appConfig: host.state.appConfig,
     hostError: host.insecure ? 'err.hostInsecure' : null,
+    plans: host.state.plans,
+    owned: host.state.owned,
+    suspendedUntil: host.state.suspendedUntil,
   });
 
   /** Sẵn sàng dùng tính năng: có mạng + đã đăng nhập + đã mở PIN. */
@@ -356,10 +363,10 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
     }
 
     // ---- tài khoản (chuyển tiếp tới host) ----
-    const am = p.match(/^\/api\/auth\/(register|login|pin|lock|logout|change-password|change-pin|me)$/);
+    const am = p.match(/^\/api\/auth\/(register|login|pin|lock|logout|change-password|change-pin|me|send-code|verify-email)$/);
     if (am) {
       const action = am[1]!;
-      if (action === 'me') return json({ user: host.state.user, unlocked: host.state.unlocked, owned: host.state.owned });
+      if (action === 'me') return json({ user: host.state.user, unlocked: host.state.unlocked, owned: host.state.owned, plans: host.state.plans });
       // trang web lạ gửi GET không có Origin (<img src=…>) → không được đăng xuất / khoá; POST lạ thì có Origin và bị chặn ở trên
       if (method !== 'POST') return err(405, 'method_not_allowed');
       const b = await body(req);
@@ -419,6 +426,29 @@ export async function startAgent(cfgIn?: AgentConfig): Promise<AgentHandle> {
       } catch (e) {
         return err(502, 'bad_package', 'store.err.badPackage', { detail: (e as Error).message });
       }
+    }
+
+    // ---- 0.8.0: gói thuê bao ----
+    if (p === '/api/plans' && method === 'GET') {
+      const r = await host.call('GET', '/api/plans');
+      return json(r.body, r.status || 503);
+    }
+    if (p === '/api/plan' && method === 'GET') {
+      if (!host.loggedIn) return err(401, 'unauthorized');
+      const r = await host.call('GET', '/api/plan/me');
+      return json(r.body, r.status || 503);
+    }
+    if (p === '/api/plan/order' && method === 'POST') {
+      const nr = ready();
+      if (nr) return nr;
+      const r = await host.call('POST', '/api/plan/order', await body(req));
+      return json(r.body, r.status || 503);
+    }
+    if (p === '/api/plan/trial' && method === 'POST') {
+      if (!host.loggedIn) return err(401, 'unauthorized');
+      const r = await host.call('POST', '/api/plan/trial', {});
+      if (r.status === 200) await host.tick();
+      return json(r.body, r.status || 503);
     }
 
     // ---- kho module + thanh toán ----

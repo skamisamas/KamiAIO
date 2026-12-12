@@ -88,7 +88,13 @@
       "badPin": "Sai mã PIN. Còn {tries} lần thử.",
       "pinLocked": "Nhập sai PIN quá nhiều lần. Thử lại sau {sec} giây.",
       "emailTaken": "Email này đã có tài khoản.",
-      "usernameTaken": "Tên người dùng này đã có người dùng."
+      "usernameTaken": "Tên người dùng này đã có người dùng.",
+      "limit": "Hiện không thể làm việc này từ mạng của bạn. Nếu bạn nghĩ là nhầm, hãy liên hệ hỗ trợ.",
+      "suspended": "Tài khoản này đang tạm khoá. Nếu bạn nghĩ là nhầm, hãy liên hệ hỗ trợ.",
+      "codeWait": "Vui lòng đợi một phút rồi hãy xin mã mới.",
+      "mailFailed": "Chưa gửi được email. Thử lại sau nhé.",
+      "badCode": "Mã chưa đúng.",
+      "codeExpired": "Mã đã hết hạn. Hãy gửi mã mới."
     }
   },
   "setup": {
@@ -171,7 +177,8 @@
       "main": "Studio",
       "tools": "Công cụ",
       "settings": "Ứng dụng"
-    }
+    },
+    "plan": "Gói của tôi"
   },
   "home": {
     "hello": "Chào {name}!",
@@ -180,11 +187,14 @@
     "locked": "Chưa sở hữu",
     "disabled": "Đang tắt",
     "moreTitle": "Thêm module",
-    "moreDesc": "Thêm công cụ mới cho KamiAIO từ kho module. Có thể bật, tắt, cập nhật hay gỡ module bất cứ lúc nào."
+    "moreDesc": "Thêm công cụ mới cho KamiAIO từ kho module. Có thể bật, tắt, cập nhật hay gỡ module bất cứ lúc nào.",
+    "planLocked": "Gói đã hết hạn — dữ liệu vẫn còn",
+    "renew": "Gia hạn",
+    "suspended": "Tài khoản đang tạm khoá nên các công cụ trả phí bị khoá. Nếu bạn nghĩ là nhầm, hãy liên hệ hỗ trợ."
   },
   "store": {
     "title": "Module",
-    "intro": "Mỗi module thêm một công cụ cho KamiAIO. Module miễn phí cài bằng một cú bấm. Module trả phí mua một lần, giữ mãi trong tài khoản.",
+    "intro": "Mỗi module thêm một công cụ cho KamiAIO. Gói BandLab mở mọi module có nhãn \"Trong gói BandLab\". Một số module cũng mua đứt được, dùng mãi.",
     "empty": "Hiện chưa có module nào.",
     "refresh": "Làm mới",
     "free": "Miễn phí",
@@ -200,7 +210,13 @@
     "uninstall": "Gỡ",
     "err": {
       "badPackage": "Gói module bị hỏng. Thử lại sau."
-    }
+    },
+    "modules": "Module",
+    "seePlan": "Xem gói",
+    "inPlan": "Trong gói BandLab",
+    "kamiapp": "KamiApp",
+    "kamiappTitle": "KamiApp",
+    "kamiappDesc": "Ứng dụng riêng nối vào KamiAIO (thời gian phát, file, BandLab). Bạn chọn mỗi app được dùng gì."
   },
   "pay": {
     "title": "Thanh toán chuyển khoản",
@@ -289,7 +305,11 @@
     "err": {
       "export": "Không lưu được file cài đặt.",
       "importKind": "Đây không phải file cài đặt của KamiAIO."
-    }
+    },
+    "planTitle": "Gói của tôi",
+    "planNone": "Chưa có gói.",
+    "planLeft": "Gói BandLab: còn {days} ngày (đến {date}).",
+    "planOpen": "Mở Gói của tôi"
   },
   "modules": {
     "err": {
@@ -440,6 +460,58 @@
         "# Không bảo hành",
         "- KamiAIO được cung cấp nguyên trạng. Hãy tự giữ bản sao các file quan trọng. Tính năng có thể thay đổi hoặc ngừng; chúng tôi sẽ cố báo trước trong app."
       ]
+    }
+  },
+  "plan": {
+    "title": "Gói của tôi",
+    "bandlab": "Gói BandLab",
+    "none": "Bạn chưa có gói. Tài khoản mới được dùng thử {days} ngày trong app — không cần thanh toán.",
+    "trialBadge": "Dùng thử",
+    "activeBadge": "Đang dùng",
+    "expiredBadge": "Gói đã hết hạn",
+    "left": "Còn {days} ngày · đến {date}",
+    "warn": "Còn {days} ngày là hết hạn. Gia hạn để tiếp tục dùng các công cụ trong gói.",
+    "expired": "Gói của bạn đã hết hạn ngày {date}.",
+    "dataKept": "Bài hát, ghi chú và cài đặt của bạn vẫn còn nguyên. Gia hạn lúc nào cũng được để mở lại công cụ.",
+    "startTrial": "Dùng thử miễn phí {days} ngày",
+    "trialStarted": "Đã bắt đầu dùng thử. Chúc bạn vui!",
+    "renewTitle": "Gia hạn",
+    "buyTitle": "Chọn gói",
+    "months": "Gói {n} tháng",
+    "perMonth": "{price} / tháng",
+    "total": "Trả một lần {price}",
+    "save": "Tiết kiệm {pct}%",
+    "buy": "Mua",
+    "renew": "Gia hạn",
+    "renewNow": "Gia hạn",
+    "renewed": "Cảm ơn bạn! Gói đã được gia hạn.",
+    "payIntro": "Quét mã QR bằng app ngân hàng để thêm {n} tháng với giá {price}. Nội dung chuyển khoản đã điền sẵn — đừng sửa.",
+    "noOptions": "Hiện chưa bán gói.",
+    "includes": "Gói BandLab mở các công cụ sau:",
+    "notes": "Trả trước: không tự gia hạn, không tự trừ tiền. 1 tháng = 30 ngày. Gia hạn sớm thì thời gian được cộng thêm vào phần còn lại. Hết hạn chỉ khoá công cụ — dữ liệu của bạn không bao giờ bị xoá.",
+    "tiersTitle": "Gói khác",
+    "tier": {
+      "pro": "Pro",
+      "proDesc": "Mọi module, thêm công cụ cho dự án lớn.",
+      "ultra": "Ultra",
+      "ultraDesc": "Mọi thứ trong Pro, thêm tính năng dùng sớm."
+    },
+    "comingSoon": "Sắp ra mắt",
+    "open": "Gói của tôi",
+    "storeDesc": "Một gói cho mọi công cụ BandLab. Dùng thử miễn phí, sau đó trả trước 1, 3 hoặc 6 tháng.",
+    "suspended": "Tài khoản tạm khoá đến {date}",
+    "verifyIntro": "Xác nhận email để bắt đầu dùng thử. Chúng tôi đã gửi mã 6 số tới {email}.",
+    "code": "Mã trong email",
+    "verify": "Xác nhận",
+    "resend": "Gửi mã mới",
+    "codeSent": "Đã gửi mã mới.",
+    "toastWarn": "Gói BandLab của bạn còn {days} ngày là hết hạn ({date}).",
+    "toastExpired": "Gói BandLab đã hết hạn. Dữ liệu vẫn còn — gia hạn để mở lại công cụ.",
+    "err": {
+      "needEmail": "Hãy xác nhận email trước.",
+      "trialUsed": "Tài khoản này hoặc máy này đã dùng thử rồi.",
+      "unknown": "Gói này không có.",
+      "comingSoon": "Gói này chưa mở bán."
     }
   }
 }

@@ -89,6 +89,8 @@ export interface MyPlanInfo extends PlansInfo {
   planModules: string[];
   /** còn ≤ 3 / ≤ 1 ngày thì 3 / 1, không thì 0 */
   warn: 0 | 1 | 3;
+  /** giờ của máy chủ (ms) — app tính "còn N ngày" theo giờ này, không theo đồng hồ máy người dùng */
+  now: number;
 }
 
 // ---- 0.8.0: KamiApp (nền, chưa chạy) — xem docs/kamiapp.md ----
@@ -204,6 +206,12 @@ export interface AgentStatus {
   appConfig: AppConfig | null;
   /** khoá i18n khi host_url không dùng được (vd. err.hostInsecure: không phải https) */
   hostError?: string | null;
+  /** 0.8.0: gói của tài khoản (kể cả đã hết hạn) */
+  plans?: PlanGrant[];
+  /** 0.8.0: module tài khoản dùng được lúc này (đổi khi gói hết hạn / gia hạn) */
+  owned?: string[];
+  /** 0.8.0: tài khoản bị khoá tạm đến lúc này (ms), 0 = không */
+  suspendedUntil?: number;
 }
 
 export interface ApiError {

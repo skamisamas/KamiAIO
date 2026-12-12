@@ -37,5 +37,6 @@
     "aiff",
     "m4a",
     "aac"
-  ]
+  ],
+  "plan": "bandlab"
 }

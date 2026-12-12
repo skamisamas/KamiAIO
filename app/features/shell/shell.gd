@@ -6,6 +6,7 @@ const COMPACT := 1000
 
 const CORE_MENU := [
 	{route = "home", label = "menu.home", icon = "home", order = 0, section = "main"},
+	{route = "plan", label = "menu.plan", icon = "star", order = 890, section = "settings"},
 	{route = "store", label = "menu.store", icon = "bag", order = 900, section = "settings"},
 	{route = "settings", label = "menu.settings", icon = "gear", order = 910, section = "settings"},
 ]
@@ -208,6 +209,9 @@ static func _icon_tex(name: String) -> Texture2D:
 ## Trang chủ: lời chào, thông báo của chủ, thẻ cho từng module.
 static func _render_home(page: Control) -> void:
 	page.add_child(Ui.page_head([Ui.text("home.hello", {name = Session.user_name()}, "H1")]))
+	var sus := float(Session.status.get("suspendedUntil", 0))
+	if sus > 0:
+		page.add_child(Ui.panel([Ui.wrapl(Ui.text("home.suspended"))], "note"))
 	var ann := str(Session.app_config().get("announcement", ""))
 	if ann != "":
 		page.add_child(Ui.panel([Ui.wrapl(Ui.raw(ann))], "note"))
@@ -216,7 +220,9 @@ static func _render_home(page: Control) -> void:
 		var id := str(m.manifest.id)
 		var usable: bool = not m.routes.is_empty()
 		var first_route := str(m.manifest.menu[0].get("route", "home")) if m.manifest.menu.size() else "home"
-		var state_key := "home.locked" if not m.allowed else ("home.disabled" if not m.enabled else str(m.error))
+		# 0.8.0: module của gói thuê bao bị khoá = gói hết hạn → nút Gia hạn (dữ liệu vẫn còn)
+		var in_plan: bool = str(m.manifest.get("plan", "")) != ""
+		var state_key := ("home.planLocked" if in_plan else "home.locked") if not m.allowed else ("home.disabled" if not m.enabled else str(m.error))
 		var desc := Ui.para(str(m.manifest.description), {}, "Small")
 		desc.add_theme_color_override("font_color", Color("#7a5248"))
 		var tile := PanelContainer.new()
@@ -228,8 +234,9 @@ static func _render_home(page: Control) -> void:
 		var body: Array = [Ui.row([tile, desc])]
 		if state_key != "":
 			body.append(Ui.wrapl(Ui.text(state_key, {}, "BadgeRed")))
-		body.append(Ui.button({label = "home.open" if usable else "home.manage", variant = "wood" if usable else "white", name = "open_" + id,
-			on_click = func() -> void: Router.go("%s/%s" % [id, first_route] if usable else "store")}))
+		var target := "%s/%s" % [id, first_route] if usable else ("plan" if in_plan and not m.allowed else "store")
+		body.append(Ui.button({label = "home.open" if usable else ("home.renew" if target == "plan" else "home.manage"), variant = "wood" if usable else ("red" if target == "plan" else "white"), name = "open_" + id,
+			on_click = func() -> void: Router.go(target)}))
 		grid.add_child(Ui.card([Ui.icon(str(m.manifest.icon)), Ui.text(str(m.manifest.name))], body, "wood" if m.allowed else "red"))
 	var more_desc := Ui.para("home.moreDesc", {}, "Small")
 	more_desc.add_theme_color_override("font_color", Color("#7a5248"))

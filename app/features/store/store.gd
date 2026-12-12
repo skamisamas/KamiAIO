@@ -2,22 +2,17 @@
 extends RefCounted
 
 const Version := preload("res://shared/version.gd")
+const Pay := preload("pay.gd")
+const Plan := preload("plan.gd")
 
 static func register() -> void:
 	Router.register("store", func(page: Control, _p: Dictionary) -> Variant:
 		_render(page)
 		return null)
+	Plan.register()
 
 static func money(n: float) -> String:
-	var s := str(int(n))
-	var out := ""
-	var c := 0
-	for i in range(s.length() - 1, -1, -1):
-		out = s[i] + out
-		c += 1
-		if c % 3 == 0 and i > 0:
-			out = "." + out
-	return out + "đ"
+	return Pay.money(n)
 
 static func _render(page: Control) -> void:
 	var grid := Ui.grid(250)
@@ -36,11 +31,20 @@ static func _render(page: Control) -> void:
 		if items.is_empty():
 			grid.add_child(Ui.empty("store.empty", "bag"))
 		for it in items:
-			grid.add_child(_card(it, ref.load))
+			if str(it.get("kind", "module")) != "kamiapp":
+				grid.add_child(_card(it, ref.load))
 	ref.load = load_fn
 	page.add_child(Ui.page_head([Ui.icon("bag", 3), Ui.text("store.title", {}, "H1"), Ui.button({icon = "sync", variant = "white", size = "sm", title = "store.refresh", on_click = load_fn})]))
 	page.add_child(Ui.para("store.intro", {}, "Muted"))
+	# 0.8.0: gói BandLab + Pro / Ultra (sắp ra mắt) ở đầu kho
+	page.add_child(Plan.store_strip())
+	page.add_child(Ui.text("store.modules", {}, "H2"))
 	page.add_child(grid)
+	# 0.8.0: KamiApp — ứng dụng riêng nối vào KamiAIO (chưa mở)
+	page.add_child(Ui.text("store.kamiapp", {}, "H2"))
+	var kgrid := Ui.grid(250)
+	kgrid.add_child(Plan.soon_card("store.kamiappTitle", "store.kamiappDesc", "window", "soon_kamiapp"))
+	page.add_child(kgrid)
 	load_fn.call()
 
 static func _card(it: Dictionary, reload: Callable) -> Control:
@@ -48,9 +52,13 @@ static func _card(it: Dictionary, reload: Callable) -> Control:
 	var lm: Variant = Modules.get_module(id)
 	var installed: Variant = it.get("installed")
 	var has_update: bool = installed != null and Version.compare(str(it.version), str(installed)) > 0
-	var actions := Ui.row([], 8)
+	var actions := Ui.flow([], 8)
+	var in_plan: bool = it.get("plan") != null and str(it.get("plan")) != ""
 	if not it.owned:
-		actions.add_child(Ui.button({label = "store.buy", params = {price = money(float(it.price))}, variant = "red", icon = "coin", name = "buy_" + id, on_click = func() -> void: _buy(it, reload)}))
+		if in_plan:
+			actions.add_child(Ui.button({label = "store.seePlan", variant = "wood", icon = "star", name = "plan_" + id, on_click = func() -> void: Router.go("plan")}))
+		if float(it.price) > 0:
+			actions.add_child(Ui.button({label = "store.buy", params = {price = money(float(it.price))}, variant = "red", icon = "coin", name = "buy_" + id, on_click = func() -> void: _buy(it, reload)}))
 	elif installed == null:
 		actions.add_child(Ui.button({label = "store.install", icon = "download", name = "install_" + id, on_click = func() -> void: _install(id, reload)}))
 	else:
@@ -66,10 +74,14 @@ static func _card(it: Dictionary, reload: Callable) -> Control:
 					await Api.post("/api/modules/%s/uninstall" % id, {})
 					await Modules.load_all()
 					reload.call()}))
-	var badges := Ui.row([Ui.raw("v" + str(it.version), "Badge")], 6)
-	if it.paid:
+	var badges := Ui.flow([Ui.raw("v" + str(it.version), "Badge")], 6)
+	if in_plan:
+		badges.add_child(Ui.text("store.inPlan", {}, "BadgeOk" if it.owned else "BadgeGold"))
+	if it.get("bought", false):
+		badges.add_child(Ui.text("store.owned", {}, "BadgeOk"))
+	elif it.paid and not in_plan:
 		badges.add_child(Ui.text("store.owned" if it.owned else "store.paid", {}, "BadgeOk" if it.owned else "BadgeGold"))
-	else:
+	elif not it.paid and not in_plan:
 		badges.add_child(Ui.text("store.free", {}, "BadgeOk"))
 	if installed != null:
 		badges.add_child(Ui.text("store.installedV", {v = installed}, "Badge"))
@@ -94,52 +106,5 @@ static func _buy(it: Dictionary, reload: Callable) -> void:
 		Ui.toast(r.key, "error")
 		return
 	var order: Dictionary = r.data
-	var status := Ui.para("pay.waiting", {}, "Small")
-	var qr := TextureRect.new()
-	qr.custom_minimum_size = Vector2(260, 260)
-	qr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	qr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	qr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var info := Ui.col([
-		Ui.row([Ui.text("pay.bank", {}, "Small"), Ui.raw(": " + str(order.get("bank", "")), "Small")], 4),
-		Ui.row([Ui.text("pay.account", {}, "Small"), Ui.raw(": %s %s" % [order.get("accountNumber", ""), order.get("accountName", "")], "Small")], 4),
-		Ui.row([Ui.text("pay.amount", {}, "Small"), Ui.raw(": " + money(float(order.get("amount", 0))), "Small")], 4),
-		Ui.row([Ui.text("pay.content", {}, "Small"), Ui.selectable(str(order.get("content", "")))], 4),
-	], 4)
-	var state := {open = true}
-	var m := Ui.modal({title = "pay.title", body = [Ui.para("pay.intro", {name = I18n.t(str(it.name)), price = money(float(order.get("amount", 0)))}), qr, info, Ui.para("pay.note", {}, "SmallMuted"), status],
-		actions = [{label = "common.close", variant = "white"}], on_close = func() -> void:
-			state.open = false
-			reload.call()})
-	if str(order.get("qrUrl", "")) != "":
-		_load_qr(qr, str(order.qrUrl))
-	while state.open:
-		await m.get_tree().create_timer(4.0).timeout
-		if not state.open:
-			break
-		var o := await Api.request("GET", "/api/store/order/" + str(order.code))
-		if o.ok and o.data.get("status") == "paid":
-			status.text = I18n.t("pay.done")
-			Sfx.play("purchase")
-			Ui.toast("pay.done", "ok")
-			await Session.refresh()
-			await _install(str(it.id), func() -> void: pass)
-			m.close()
-			break
-		elif o.ok and o.data.get("status") == "expired":
-			status.text = I18n.t("pay.expired")
-
-static func _load_qr(target: TextureRect, url: String) -> void:
-	var req := HTTPRequest.new()
-	target.add_child(req)
-	if req.request(url) != OK:
-		return
-	var res: Array = await req.request_completed
-	req.queue_free()
-	if res[1] != 200:
-		return
-	var img := Image.new()
-	var bytes: PackedByteArray = res[3]
-	if img.load_png_from_buffer(bytes) != OK and img.load_jpg_from_buffer(bytes) != OK:
-		return
-	target.texture = ImageTexture.create_from_image(img)
+	var on_paid := func() -> void: await _install(str(it.id), func() -> void: pass)
+	Pay.open(order, "pay.intro", {name = I18n.t(str(it.name)), price = money(float(order.get("amount", 0)))}, on_paid, reload)

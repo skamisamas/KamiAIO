@@ -7,10 +7,20 @@
   "entry": "main.gd",
   "minApp": "0.5.0",
   "menu": [
-    { "section": "main", "order": 60, "label": "projectNotes.menu", "route": "home" }
+    {
+      "section": "main",
+      "order": 60,
+      "label": "projectNotes.menu",
+      "route": "home"
+    }
   ],
-  "needs": { "connectors": ["bandlab"] },
+  "needs": {
+    "connectors": [
+      "bandlab"
+    ]
+  },
   "builtin": false,
   "paid": false,
-  "guide": "projectNotes.guide.body"
+  "guide": "projectNotes.guide.body",
+  "plan": "bandlab"
 }

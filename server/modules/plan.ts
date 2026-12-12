@@ -154,6 +154,7 @@ export function myPlanInfo(app: App, user: UserRow, deviceId: string | null): My
     emailVerified: !smtpOn(app) || !!user.email_verified,
     planModules: planModules(app),
     warn: main ? warnLevel(main.expiresAt, app.now()) : 0,
+    now: app.now(),
   };
 }
 

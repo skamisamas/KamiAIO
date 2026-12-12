@@ -30,5 +30,6 @@
     "m4a",
     "aac",
     "mp4"
-  ]
+  ],
+  "plan": "bandlab"
 }

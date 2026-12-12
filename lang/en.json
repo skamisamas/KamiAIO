@@ -88,7 +88,13 @@
       "badPin": "Wrong PIN. {tries} tries left.",
       "pinLocked": "Too many wrong PINs. Try again in {sec} seconds.",
       "emailTaken": "This email already has an account.",
-      "usernameTaken": "This username is already taken."
+      "usernameTaken": "This username is already taken.",
+      "limit": "We can't do that from this network right now. If you think this is a mistake, contact support.",
+      "suspended": "This account is suspended for now. If you think this is a mistake, contact support.",
+      "codeWait": "Please wait a minute before asking for a new code.",
+      "mailFailed": "We could not send the email. Try again later.",
+      "badCode": "That code is not right.",
+      "codeExpired": "That code has expired. Send a new one."
     }
   },
   "setup": {
@@ -171,7 +177,8 @@
       "main": "Studio",
       "tools": "Tools",
       "settings": "App"
-    }
+    },
+    "plan": "My plan"
   },
   "home": {
     "hello": "Hi, {name}!",
@@ -180,11 +187,14 @@
     "locked": "Not owned",
     "disabled": "Turned off",
     "moreTitle": "Get more modules",
-    "moreDesc": "Add new tools to KamiAIO from the module store. Modules can be turned on, off, updated or removed at any time."
+    "moreDesc": "Add new tools to KamiAIO from the module store. Modules can be turned on, off, updated or removed at any time.",
+    "planLocked": "Plan ended — your data is kept",
+    "renew": "Renew",
+    "suspended": "This account is suspended for now, so paid tools are locked. Contact support if you think this is a mistake."
   },
   "store": {
     "title": "Modules",
-    "intro": "Each module adds a tool to KamiAIO. Free modules install with one click. Paid modules are bought once and stay on your account.",
+    "intro": "Each module adds a tool to KamiAIO. The BandLab plan opens every module marked \"In the BandLab plan\". Some modules can also be bought once and kept forever.",
     "empty": "No modules are available right now.",
     "refresh": "Refresh",
     "free": "Free",
@@ -200,7 +210,13 @@
     "uninstall": "Remove",
     "err": {
       "badPackage": "The module package is damaged. Try again later."
-    }
+    },
+    "modules": "Modules",
+    "seePlan": "See the plan",
+    "inPlan": "In the BandLab plan",
+    "kamiapp": "KamiApps",
+    "kamiappTitle": "KamiApps",
+    "kamiappDesc": "Separate apps that plug into KamiAIO (transport, files, BandLab). You choose what each one may use."
   },
   "pay": {
     "title": "Pay by bank transfer",
@@ -289,7 +305,11 @@
     "err": {
       "export": "Could not save the settings file.",
       "importKind": "This is not a KamiAIO settings file."
-    }
+    },
+    "planTitle": "My plan",
+    "planNone": "No plan yet.",
+    "planLeft": "BandLab plan: {days} days left (until {date}).",
+    "planOpen": "Open My plan"
   },
   "modules": {
     "err": {
@@ -440,6 +460,58 @@
         "# No warranty",
         "- KamiAIO is provided as is. Keep your own copies of important files. We may change or stop features, and will try to give notice in the app."
       ]
+    }
+  },
+  "plan": {
+    "title": "My plan",
+    "bandlab": "BandLab plan",
+    "none": "You have no plan yet. New accounts get a {days}-day free trial in the app — no payment needed.",
+    "trialBadge": "Free trial",
+    "activeBadge": "Active",
+    "expiredBadge": "Plan ended",
+    "left": "{days} days left · until {date}",
+    "warn": "Ends in {days} day(s). Renew to keep using the plan tools.",
+    "expired": "Your plan ended on {date}.",
+    "dataKept": "Your songs, notes and settings are kept. Renew any time to unlock the tools again.",
+    "startTrial": "Start the {days}-day free trial",
+    "trialStarted": "Free trial started. Enjoy!",
+    "renewTitle": "Renew",
+    "buyTitle": "Choose a plan",
+    "months": "{n}-month plan",
+    "perMonth": "{price} / month",
+    "total": "{price} paid once",
+    "save": "Save {pct}%",
+    "buy": "Buy",
+    "renew": "Renew",
+    "renewNow": "Renew",
+    "renewed": "Thank you! Your plan is extended.",
+    "payIntro": "Scan the QR code with your banking app to add {n} month(s) for {price}. The transfer note is filled in for you — don't change it.",
+    "noOptions": "Plans are not on sale right now.",
+    "includes": "The BandLab plan opens these tools:",
+    "notes": "Prepaid: nothing renews or charges by itself. 1 month = 30 days. Renewing early adds time on top of what you have left. When a plan ends only the tools lock — your data is never deleted.",
+    "tiersTitle": "More plans",
+    "tier": {
+      "pro": "Pro",
+      "proDesc": "Every module, plus tools for bigger projects.",
+      "ultra": "Ultra",
+      "ultraDesc": "Everything in Pro, plus early features."
+    },
+    "comingSoon": "Coming soon",
+    "open": "My plan",
+    "storeDesc": "One plan for every BandLab tool. Try it free, then pay 1, 3 or 6 months ahead.",
+    "suspended": "Account suspended until {date}",
+    "verifyIntro": "Confirm your email to start the free trial. We sent a 6-digit code to {email}.",
+    "code": "Code from the email",
+    "verify": "Confirm",
+    "resend": "Send a new code",
+    "codeSent": "A new code is on its way.",
+    "toastWarn": "Your BandLab plan ends in {days} day(s) ({date}).",
+    "toastExpired": "Your BandLab plan has ended. Your data is kept — renew to unlock the tools.",
+    "err": {
+      "needEmail": "Confirm your email first.",
+      "trialUsed": "The free trial was already used on this account or this computer.",
+      "unknown": "This plan is not available.",
+      "comingSoon": "This plan is not on sale yet."
     }
   }
 }

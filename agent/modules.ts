@@ -64,9 +64,11 @@ export class ModuleStore {
         const dir = join(root, id);
         const manifest = readManifest(dir);
         if (!manifest || manifest.id !== id) continue;
+        // KamiApp là ứng dụng ngoài (docs/kamiapp.md), không nạp như module
+        if (manifest.kind === 'kamiapp') continue;
         const prev = found.get(id);
         if (prev && compareVersions(manifest.version, prev.manifest.version) <= 0) continue;
-        found.set(id, { manifest, source, dir, enabled: !disabled.has(id), allowed: !manifest.paid || owned.includes(id) });
+        found.set(id, { manifest, source, dir, enabled: !disabled.has(id), allowed: (!manifest.paid && !manifest.plan) || owned.includes(id) });
       }
     }
     return [...found.values()].sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));

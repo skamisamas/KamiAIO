@@ -1,7 +1,7 @@
 // Kết nối tới host tổng: giữ token, heartbeat, trạng thái online, chuyển tiếp các lệnh tài khoản.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { AppConfig, PublicUser } from '../src/shared/contracts.ts';
+import type { AppConfig, PlanGrant, PublicUser } from '../src/shared/contracts.ts';
 import { VERSION } from '../src/shared/app-version.ts';
 import { isTrustedHostUrl } from '../src/shared/hosturl.ts';
 
@@ -12,6 +12,10 @@ export interface HostState {
   unlocked: boolean;
   owned: string[];
   appConfig: AppConfig | null;
+  /** 0.8.0: gói đang có (dùng thử / đã mua), kể cả đã hết hạn */
+  plans: PlanGrant[];
+  /** 0.8.0: tài khoản bị khoá tạm đến lúc này (0 = không) */
+  suspendedUntil: number;
 }
 
 export interface HostReply {
@@ -21,7 +25,7 @@ export interface HostReply {
 }
 
 export class HostLink {
-  state: HostState = { online: false, lastOnlineAt: 0, user: null, unlocked: false, owned: [], appConfig: null };
+  state: HostState = { online: false, lastOnlineAt: 0, user: null, unlocked: false, owned: [], appConfig: null, plans: [], suspendedUntil: 0 };
   private token: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private listeners = new Set<() => void>();
@@ -32,6 +36,8 @@ export class HostLink {
     public hostUrl: string,
     private sessionFile: string,
     private now: () => number = () => Date.now(),
+    /** sha256 mã máy (agent/device.ts) */
+    private deviceId = '',
   ) {
     this.insecure = !isTrustedHostUrl(hostUrl);
     try {
@@ -71,6 +77,7 @@ export class HostLink {
     const headers: Record<string, string> = { 'x-app-version': VERSION };
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (this.token) headers.authorization = `Bearer ${this.token}`;
+    if (this.deviceId) headers['x-device-id'] = this.deviceId;
     try {
       const res = await fetch(this.hostUrl + path, {
         method,
@@ -88,6 +95,15 @@ export class HostLink {
         this.state.user = null;
         this.state.unlocked = false;
         this.emit();
+      }
+      // tài khoản bị khoá tạm: không đăng xuất (hết khoá dùng lại được), nhưng khoá mọi module trả phí ngay
+      if (res.status === 403 && (data as { error?: string } | null)?.error === 'suspended') {
+        const until = Number((data as { until?: number }).until ?? 0);
+        if (this.token && until !== this.state.suspendedUntil) {
+          this.state.suspendedUntil = until;
+          this.state.owned = [];
+          this.emit();
+        }
       }
       return { status: res.status, body: data, headers: res.headers };
     } catch {
@@ -112,8 +128,10 @@ export class HostLink {
   }
 
   /** Áp kết quả đăng nhập / đăng ký từ host. */
-  applyAuth(body: { token?: string; user?: PublicUser; unlocked?: boolean; owned?: string[] }) {
+  applyAuth(body: { token?: string; user?: PublicUser; unlocked?: boolean; owned?: string[]; plans?: PlanGrant[] }) {
     if (body.token) this.saveToken(body.token);
+    if (body.plans) this.state.plans = body.plans;
+    if (body.token) this.state.suspendedUntil = 0;
     if (body.user) this.state.user = body.user;
     if (body.unlocked !== undefined) this.state.unlocked = body.unlocked;
     if (body.owned) this.state.owned = body.owned;
@@ -125,6 +143,8 @@ export class HostLink {
     this.state.user = null;
     this.state.unlocked = false;
     this.state.owned = [];
+    this.state.plans = [];
+    this.state.suspendedUntil = 0;
     this.emit();
   }
 
@@ -138,10 +158,15 @@ export class HostLink {
     }
     const r = await this.call('POST', '/api/heartbeat', {}, 8000);
     if (r.status === 200) {
-      const b = r.body as { unlocked: boolean; owned: string[]; appConfig: AppConfig };
-      const changed = b.unlocked !== this.state.unlocked || b.owned.join() !== this.state.owned.join();
+      const b = r.body as { unlocked: boolean; owned: string[]; appConfig: AppConfig; plans?: PlanGrant[] };
+      const plans = b.plans ?? [];
+      const changed =
+        b.unlocked !== this.state.unlocked || b.owned.join() !== this.state.owned.join() ||
+        JSON.stringify(plans) !== JSON.stringify(this.state.plans) || this.state.suspendedUntil !== 0;
       this.state.unlocked = b.unlocked;
       this.state.owned = b.owned;
+      this.state.plans = plans;
+      this.state.suspendedUntil = 0;
       this.state.appConfig = b.appConfig;
       if (!this.state.user) {
         const me = await this.call('GET', '/api/auth/me');

@@ -9,6 +9,11 @@ const Legal := preload("legal.gd")
 static func register() -> void:
 	Router.register("settings", func(page: Control, _p: Dictionary) -> Variant: return _render(page))
 
+static func _date(ms: float) -> String:
+	var bias: int = int(Time.get_time_zone_from_system().get("bias", 0))
+	var d := Time.get_datetime_dict_from_unix_time(int(ms / 1000.0) + bias * 60)
+	return "%02d/%02d/%04d" % [d.day, d.month, d.year]
+
 static func _section(title_key: String, ic: String, children: Array) -> PanelContainer:
 	var head := Ui.row([Ui.icon(ic), Ui.text(title_key, {}, "H2")])
 	return Ui.panel([head] + children)
@@ -18,6 +23,35 @@ static func _render(page: Control) -> Variant:
 	page.add_child(Ui.page_head([Ui.icon("gear", 3), Ui.text("settings.title", {}, "H1")]))
 	var grid := Ui.grid(340)
 	page.add_child(grid)
+
+	# ---- 0.8.0: gói của tôi (chi tiết + gia hạn ở trang "plan") ----
+	var plan_box := Ui.col([], 8)
+	var draw_plan := func() -> void:
+		var r := await Api.request("GET", "/api/plan")
+		if not is_instance_valid(plan_box):
+			return
+		Ui.clear(plan_box)
+		if not r.ok:
+			plan_box.add_child(Ui.para(r.key, {}, "Small"))
+		else:
+			var main := {}
+			for p in r.data.get("mine", []):
+				if str(p.get("id", "")) == str(r.data.get("scope", "")):
+					main = p
+			var now := float(r.data.get("now", 0))
+			if main.is_empty():
+				plan_box.add_child(Ui.para("settings.planNone", {}, "Small"))
+			elif float(main.expiresAt) > now:
+				var days := int(ceil((float(main.expiresAt) - now) / 86400000.0))
+				plan_box.add_child(Ui.para("settings.planLeft", {days = days, date = _date(float(main.expiresAt))}, "Small"))
+				if int(r.data.get("warn", 0)) > 0:
+					plan_box.add_child(Ui.wrapl(Ui.text("plan.warn", {days = days}, "BadgeRed")))
+			else:
+				plan_box.add_child(Ui.wrapl(Ui.text("plan.expiredBadge", {}, "BadgeRed")))
+				plan_box.add_child(Ui.para("plan.dataKept", {}, "Small"))
+		plan_box.add_child(Ui.button({label = "settings.planOpen", icon = "star", variant = "white", size = "sm", name = "settings_plan", on_click = func() -> void: Router.go("plan")}))
+	draw_plan.call()
+	grid.add_child(_section("settings.planTitle", "star", [plan_box]))
 
 	# ---- ngôn ngữ ----
 	var lang_box := Ui.col([])
