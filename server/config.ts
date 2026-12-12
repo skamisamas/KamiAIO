@@ -38,6 +38,7 @@ export interface ServerConfig {
   trustProxy: string;
   /** IP của reverse proxy (nginx / tunnel); rỗng = tin header từ mọi kết nối (chỉ dùng khi cổng không mở ra ngoài) */
   trustedProxies: string[];
+  logRequests: boolean;
   backupHours: number;
   backupKeep: number;
   adminKey: string;
@@ -91,6 +92,7 @@ export function loadServerConfig(file?: string, overrides: Record<string, string
     orderExpireMinutes: cfgInt(m, 'order_expire_minutes', 30, 1, 1440),
     trustProxy: cfgStr(m, 'trust_proxy', 'no').toLowerCase(),
     trustedProxies: cfgList(m, 'trusted_proxies', []),
+    logRequests: cfgBool(m, 'log_requests', false),
     backupHours: cfgInt(m, 'backup_hours', 6, 1, 24 * 30),
     backupKeep: cfgInt(m, 'backup_keep', 28, 1, 1000),
     adminKey: cfgStr(m, 'admin_key', ''),

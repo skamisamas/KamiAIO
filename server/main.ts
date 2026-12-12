@@ -7,7 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { VERSION } from '../src/shared/app-version.ts';
-import { setConfigLine } from '../src/shared/configtxt.ts';
+import { cfgStr, parseConfig, setConfigLine } from '../src/shared/configtxt.ts';
 import { compareVersions, isValidModuleId, isValidVersion } from '../src/shared/version.ts';
 import { adminEnabled, MIN_ADMIN_KEY } from './admin.ts';
 import { listBackups, makeBackup, restoreBackup, scheduleBackups } from './backup.ts';
@@ -28,8 +28,8 @@ export function ensureConfig(root: string): boolean {
   if (existsSync(file)) {
     // thiếu admin_key (config cũ) → sinh thêm, chỉ thêm đúng một dòng
     const text = readFileSync(file, 'utf8');
-    const m = text.match(/^\s*admin_key\s*=\s*(.*)$/m);
-    if (!m || m[1]!.trim().length < MIN_ADMIN_KEY) {
+    // đọc bằng parseConfig: regex `\s*` sau "=" sẽ vượt xuống dòng sau khi `admin_key =` để trống
+    if (cfgStr(parseConfig(text), 'admin_key', '').length < MIN_ADMIN_KEY) {
       writeFileSync(file, setConfigLine(text, 'admin_key', randomToken(24)));
       console.log('[host] admin_key was missing: a new one was written to config.txt (open it in the file manager).');
     }

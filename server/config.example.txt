@@ -16,6 +16,8 @@ trust_proxy = no
 # IPs of the reverse proxy allowed to set those headers (comma separated). The server logs "peer <ip>" for the first
 # requests so you can copy it here. Empty = trust the header from anyone (only safe if the port is not public).
 trusted_proxies =
+# yes = print method + path + IP of every request (no headers / bodies) — for checking the proxy setup
+log_requests = no
 
 # ---- Brand / menu (sent to every app) ----
 brand_name = KamiAIO

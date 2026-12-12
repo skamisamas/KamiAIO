@@ -74,6 +74,8 @@ export function startServer(app: App, port = app.cfg.port, hostname = '0.0.0.0')
   const seen = new Set<string>();
   const hint = app.cfg.trustProxy !== 'no' && !app.cfg.trustedProxies.length;
   return listen((req, peer) => {
+    // log_requests = yes: ghi phương thức + đường dẫn + IP (không header, không body) để dò proxy
+    if (app.cfg.logRequests) console.log(`[host] ${req.method} ${new URL(req.url).pathname} from ${peer.replace(/^::ffff:/, '')}`);
     if (hint && seen.size < 5 && !seen.has(peer)) {
       seen.add(peer);
       console.log(`[host] peer ${peer.replace(/^::ffff:/, '')} (put your proxy's IP in trusted_proxies)`);

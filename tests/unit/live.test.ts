@@ -177,6 +177,11 @@ describe('deploy', () => {
     expect(text).toMatch(/^admin_key = [a-f0-9]{48}$/m);
     expect(ensureConfig(dir)).toBe(false);
     expect(readFileSync(join(dir, 'config.txt'), 'utf8')).toBe(text);
+    // config.txt chủ tự đặt sẵn với `admin_key =` trống và dòng dài ngay sau → vẫn phải sinh khoá
+    const own = tmp();
+    writeFileSync(join(own, 'config.txt'), 'admin_key =\n# a long comment line right after the empty key\nport = 1\n');
+    expect(ensureConfig(own)).toBe(false);
+    expect(readFileSync(join(own, 'config.txt'), 'utf8')).toMatch(/^admin_key = [a-f0-9]{48}$/m);
     mkdirSync(join(dir, 'packages'));
     writeFileSync(join(dir, 'packages', 'karaoke-0.6.0.kpkg.json'), '{}');
     writeFileSync(join(dir, 'packages', 'bad name.kpkg.json'), '{}');
