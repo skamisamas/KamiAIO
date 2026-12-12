@@ -1,0 +1,97 @@
+{
+  "audioTools": {
+    "name": "Audio Tools",
+    "description": "Quick fixes for your audio files: convert between mp3 / wav / flac / ogg, trim silence or cut start and end, normalize to −14 LUFS, and measure loudness with plain-language advice.",
+    "menu": "Audio Tools",
+    "title": "Audio Tools",
+    "guideBtn": "Guide",
+    "openFolder": "Open folder",
+    "files": "Files",
+    "add": "Add files",
+    "added": "Added {n} files.",
+    "empty": "No files yet. Press \"Add files\" and pick songs or recordings (wav, mp3, flac, ogg, aif, m4a, or a video).",
+    "inputs": "Your files",
+    "outputs": "Made here",
+    "delete": "Delete file",
+    "deleteTitle": "Delete this file?",
+    "deleteBody": "\"{name}\" will be removed from the Audio Tools folder.",
+    "tool": "Tool",
+    "op": "What to do",
+    "ops": {
+      "measure": "Measure loudness (LUFS, peak)",
+      "loudnorm": "Normalize loudness",
+      "convert": "Convert format",
+      "trim": "Trim start / end"
+    },
+    "selected": "File: {name}",
+    "noneSelected": "Pick a file on the left.",
+    "run": "Run",
+    "done": "Saved: {name}",
+    "listen": "Listen",
+    "send": "Send to BandLab",
+    "sent": "Added to BandLab at the playhead.",
+    "showFolder": "Show folder",
+    "measure": {
+      "intro": "Measures how loud the whole song feels (LUFS), its highest peak (True Peak) and its dynamic range (LRA), and tells you what it means.",
+      "lufs": "LUFS (loudness)",
+      "peak": "True Peak dBTP",
+      "lra": "LRA (range)"
+    },
+    "norm": {
+      "target": "Target",
+      "t14": "−14 LUFS — Spotify, YouTube, BandLab (recommended)",
+      "t16": "−16 LUFS — Apple Music, podcasts",
+      "t9": "−9 LUFS — loud (club, rap)",
+      "t23": "−23 LUFS — TV / broadcast",
+      "intro": "Makes the song as loud as the target without changing the mix (the whole file goes up or down) and keeps peaks under −1 dBTP. A new file is saved; the original stays.",
+      "result": "Was {before} LUFS, now about {after} LUFS."
+    },
+    "convert": {
+      "format": "New format",
+      "wav": "WAV — best quality, big files",
+      "mp3": "MP3 — small, plays everywhere",
+      "flac": "FLAC — best quality, smaller than WAV",
+      "ogg": "OGG — small, good for games"
+    },
+    "trim": {
+      "silence": "Remove silence at the start and the end",
+      "start": "Start at",
+      "end": "End at",
+      "timePh": "0:05 or 5",
+      "endPh": "empty = to the end"
+    },
+    "err": {
+      "noFfmpeg": "The audio tool (ffmpeg) is missing, so these tools cannot run. Reinstall KamiAIO to get it back.",
+      "time": "Write times like 1:23 or 83.5.",
+      "order": "The end must be after the start.",
+      "nothing": "Set a start or an end time, or tick \"Remove silence\".",
+      "sameFormat": "The file is already in that format.",
+      "play": "This file cannot be played here (only wav, mp3, ogg).",
+      "noBandlab": "Open BandLab Studio first (button at the top), then send again.",
+      "send": "BandLab did not accept the file."
+    },
+    "guide": {
+      "title": "Audio Tools guide",
+      "body": [
+        "# 1. Add a file",
+        "- \"Add files\" copies songs or recordings into the Audio Tools folder (your originals are not changed). You can also pick a video: its sound is used.",
+        "- Click a file in the list to choose it. Results appear under \"Made here\".",
+        "",
+        "# 2. Measure loudness",
+        "- LUFS is how loud the song feels. Streaming apps play everything at about −14 LUFS, so louder songs are turned down.",
+        "- True Peak is the highest point. Keep it under −1 dBTP so it does not crackle after MP3 conversion.",
+        "- You get a short explanation of what your numbers mean.",
+        "",
+        "# 3. Normalize",
+        "- Pick a target (−14 is right for most music) and Run. The whole song goes up or down; the mix does not change.",
+        "",
+        "# 4. Convert and trim",
+        "- Convert makes a copy in another format (mp3, wav, flac, ogg).",
+        "- Trim removes silence at both ends, or keeps only the part between two times (like 0:05 to 2:30).",
+        "",
+        "# 5. Back to BandLab",
+        "- \"Send to BandLab\" adds the new file as a track at the playhead. Recent results also show in the KamiAIO Dock inside BandLab."
+      ]
+    }
+  }
+}

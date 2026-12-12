@@ -256,5 +256,25 @@
       "needUpdate": "This module needs a newer KamiAIO. Update the app.",
       "loadFailed": "This module could not start. Try updating or reinstalling it."
     }
+  },
+  "tools": {
+    "advice": {
+      "silent": "This file is silent (or almost). Check that you picked the right file.",
+      "veryLoud": "Very loud ({lufs} LUFS). Streaming services will turn it down a lot, and it may sound squashed. Around −14 is enough.",
+      "loud": "Loud ({lufs} LUFS). Fine for club or rap, but streaming services will turn it down a little.",
+      "good": "Good loudness for streaming ({lufs} LUFS — the target is about −14).",
+      "quiet": "A bit quiet ({lufs} LUFS). \"Normalize to −14 LUFS\" brings it up to streaming level.",
+      "veryQuiet": "Very quiet ({lufs} LUFS). Normalize it, or turn up your master in BandLab before exporting.",
+      "peak": "Peaks reach {peak} dBTP — above −1 they can crackle after MP3 / streaming conversion. Normalize sets a safe −1 dBTP.",
+      "squashed": "Little difference between quiet and loud parts: the song may sound flat. Try less limiting on the master."
+    },
+    "err": {
+      "badRequest": "That tool request was not understood.",
+      "badPath": "The file is missing or outside this module's folder.",
+      "badFormat": "That output format is not supported.",
+      "measure": "Could not measure the loudness of this file.",
+      "tooShort": "The file is too short to analyze (less than 3 seconds of audio).",
+      "noFont": "The karaoke font is missing. Reinstall KamiAIO."
+    }
   }
 }

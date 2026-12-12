@@ -33,6 +33,7 @@ func _init() -> void:
 	beat(load(base.path_join("modules/tempo-key/beat.gd")))
 	samples(load(base.path_join("modules/sample-library/lib.gd")))
 	ab(load(base.path_join("modules/reference-ab/ab.gd")))
+	audio_tools(load(base.path_join("modules/audio-tools/tools.gd")))
 	print("%d checks, %d failed" % [count, fails])
 	quit(1 if fails else 0)
 
@@ -287,3 +288,18 @@ func ab(A: GDScript) -> void:
 	eq(A.diff_key(3.0), "refAb.diff.bLouder", "b louder")
 	eq(A.diff_key(-3.0), "refAb.diff.aLouder", "a louder")
 	eq(A.clock(125.7), "2:05", "clock")
+
+func audio_tools(T: GDScript) -> void:
+	eq(T.parse_time("83.5"), 83.5, "time seconds")
+	eq(T.parse_time("1:23,5"), 83.5, "time m:ss,d")
+	eq(T.parse_time("0:01:02"), 62.0, "time h:mm:ss")
+	eq(T.parse_time(""), 0.0, "time empty")
+	eq(T.parse_time("abc"), -1.0, "time bad")
+	eq(T.parse_time("1:-2"), -1.0, "time negative")
+	eq(T.out_name("Input/My Song.flac", "norm", "flac"), "My Song-norm.flac", "out name")
+	eq(T.same_format("a.m4a"), "wav", "same format fallback")
+	eq(T.same_format("a.MP3"), "mp3", "same format")
+	eq(T.check_trim("5", "2:30"), {ok = true, start = 5.0, end = 150.0}, "trim ok")
+	eq(T.check_trim("10", "5").error, "audioTools.err.order", "trim order")
+	eq(T.check_trim("", "").error, "audioTools.err.nothing", "trim nothing")
+	eq(T.check_trim("x", "").error, "audioTools.err.time", "trim bad")

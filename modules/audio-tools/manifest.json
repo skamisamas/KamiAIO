@@ -1,0 +1,17 @@
+{
+  "id": "audio-tools",
+  "version": "0.5.0",
+  "name": "audioTools.name",
+  "description": "audioTools.description",
+  "icon": "wave",
+  "entry": "main.gd",
+  "minApp": "0.5.0",
+  "menu": [
+    { "section": "main", "order": 20, "label": "audioTools.menu", "route": "home" }
+  ],
+  "needs": { "connectors": ["bandlab"], "tools": ["ffmpeg"] },
+  "dock": { "files": true },
+  "builtin": false,
+  "paid": false,
+  "guide": "audioTools.guide.body"
+}
