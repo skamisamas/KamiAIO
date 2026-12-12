@@ -28,6 +28,7 @@ func _init() -> void:
 	song(L, Song)
 	shared(V, Ver)
 	layout(load("res://shared/layout.gd"))
+	pad(load(base.path_join("modules/lyrics-pad/pad.gd")))
 	print("%d checks, %d failed" % [count, fails])
 	quit(1 if fails else 0)
 
@@ -190,3 +191,29 @@ func layout(Lay: GDScript) -> void:
 	eq(Lay.client_rect(Rect2i(911, 0, 455, 728), Vector2i(1, 31), Vector2i(2, 32)), Rect2i(912, 31, 453, 696), "client rect inside frame")
 	eq(Lay.screen_at(two, Vector2i(2000, 10)), 1, "screen at point")
 	eq(Lay.screen_at(two, Vector2i(-5, 10)), -1, "no screen at point")
+
+func pad(P: GDScript) -> void:
+	for w in [["hello", 2], ["world", 1], ["beautiful", 3], ["table", 2], ["make", 1], ["the", 1], ["singing", 2], ["lights", 1], ["wanted", 2], ["jumped", 1], ["whale", 1], ["Kami", 2], ["yêu", 1], ["thương", 1], ["", 0], ["...", 0]]:
+		eq(P.syllables(w[0]), w[1], "syllables " + w[0])
+	eq(P.line_syllables("Every word lights up"), 6, "line syllables")
+	ok(P.is_chord("Am7") and P.is_chord("F#m") and P.is_chord("Bbmaj7") and P.is_chord("G/B") and P.is_chord("Csus4"), "chords")
+	ok(not P.is_chord("Chorus") and not P.is_chord("H") and not P.is_chord("x"), "not chords")
+	var l: Dictionary = P.parse_line("[C]Sing a[G]long  with [Am]Kami")
+	eq(l.kind, "lyric", "lyric kind")
+	eq(l.text, "Sing along with Kami", "chords stripped")
+	eq(l.chords, [{at = 0, name = "C"}, {at = 6, name = "G"}, {at = 16, name = "Am"}], "chord positions")
+	eq(l.syllables, 6, "lyric syllables")
+	eq(P.parse_line("# Verse 1").kind, "section", "hash section")
+	eq(P.parse_line("[Chorus]").name, "Chorus", "bracket section")
+	eq(P.parse_line("[C]").kind, "lyric", "chord-only line is lyric")
+	var doc := "intro line\n# Verse\n[C]one two\n\n[Chorus]\nthree [G]four\n"
+	var secs: Array = P.parse(doc)
+	eq(secs.size(), 3, "sections")
+	eq(secs[1].name, "Verse", "section name")
+	eq(secs[2].lines[0].text, "three four", "section line")
+	eq(P.to_karaoke(doc), "intro line\none two\nthree four", "to karaoke")
+	eq(P.transpose_chord("Am7", 2), "Bm7", "transpose up")
+	eq(P.transpose_chord("Bb", 1), "B", "transpose flat")
+	eq(P.transpose_chord("G/B", -2), "F/A", "transpose slash")
+	eq(P.transpose_text("[C]la [Chorus] [F#m]", 1), "[C#]la [Chorus] [G]m".replace("[G]m", "[Gm]"), "transpose text")
+	eq(P.stats(doc), {lines = 3, words = 6, sections = 2}, "stats")
