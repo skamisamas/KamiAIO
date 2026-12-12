@@ -1,0 +1,53 @@
+{
+  "samples": {
+    "name": "Sample Library",
+    "description": "Keep your own samples and loops in one place: tag them, search, listen, find their BPM and key, and drop them into BandLab right at the playhead.",
+    "menu": "Samples",
+    "title": "Sample Library",
+    "guideBtn": "Guide",
+    "openFolder": "Open folder",
+    "add": "Add samples",
+    "adding": "Adding {n} of {total}…",
+    "added": "Added {n} samples ({bad} could not be added).",
+    "searchPh": "Search name, tag, key or BPM…",
+    "count": "{n} of {total} samples",
+    "empty": "Your library is empty. Press \"Add samples\" and pick wav, mp3, ogg, flac, aif or m4a files.",
+    "noMatch": "Nothing matches. Try another word or turn the tag off.",
+    "noTags": "no tags yet",
+    "preview": "Listen",
+    "send": "Send",
+    "sendHint": "Adds this sample as a new track in BandLab at the playhead.",
+    "sent": "\"{name}\" added to BandLab.",
+    "editTags": "Edit tags",
+    "tagsLabel": "Tags (comma separated)",
+    "tagsPh": "drums, kick, 808, dark",
+    "analyze": "Find BPM and key",
+    "analyzing": "Listening to {name}…",
+    "delete": "Delete",
+    "deleteTitle": "Delete this sample?",
+    "deleteBody": "\"{name}\" will be removed from your library folder. Tracks already in BandLab stay.",
+    "err": {
+      "play": "This file cannot be played here.",
+      "noFfmpeg": "The audio tool (ffmpeg) is missing. Reinstall KamiAIO to get it back.",
+      "noBandlab": "Open BandLab Studio first (button at the top), then send again.",
+      "send": "BandLab did not accept the file."
+    },
+    "guide": {
+      "title": "Sample Library guide",
+      "body": [
+        "# 1. Add samples",
+        "- \"Add samples\" copies the files you pick into your library folder (your originals are not touched).",
+        "- wav, mp3 and ogg are copied as they are; flac, aif and m4a are turned into wav so you can listen to them.",
+        "",
+        "# 2. Find them again",
+        "- Give each sample tags (the pencil button), like \"drums, kick, 808\".",
+        "- Type in the search box: name, tag, key (\"A minor\") or BPM (\"128\"). Click a tag to show only that tag.",
+        "- The bolt button finds the BPM and key of a sample.",
+        "",
+        "# 3. Use them in BandLab",
+        "- Open BandLab Studio, put the playhead where you want the sample, then press \"Send\". It arrives as a new track at that spot.",
+        "- The first 6 samples of your current search also show in the KamiAIO Dock inside BandLab, ready to send."
+      ]
+    }
+  }
+}

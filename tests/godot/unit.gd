@@ -31,6 +31,7 @@ func _init() -> void:
 	pad(load(base.path_join("modules/lyrics-pad/pad.gd")))
 	notes(load(base.path_join("modules/project-notes/notes.gd")))
 	beat(load(base.path_join("modules/tempo-key/beat.gd")))
+	samples(load(base.path_join("modules/sample-library/lib.gd")))
 	print("%d checks, %d failed" % [count, fails])
 	quit(1 if fails else 0)
 
@@ -258,3 +259,21 @@ func beat(B: GDScript) -> void:
 	eq(B.scale_bpm(70.0, 2.0), 140.0, "double")
 	eq(B.scale_bpm(200.0, 2.0), 200.0, "double out of range")
 	eq(B.click_pcm(1000.0).size(), 44100 * 45 / 1000 * 2, "click bytes")
+
+func samples(S: GDScript) -> void:
+	eq(S.norm_tags("Drum, kick  808,,Lo-Fi, drum"), ["drum", "kick 808", "lo-fi"], "tags")
+	ok(S.playable("a.WAV") and not S.playable("a.flac") and S.importable("a.flac") and not S.importable("a.exe"), "playable")
+	var idx: Dictionary = S.sync('{"items":{"kick.wav":{"tags":["Drum","drum"],"bpm":0,"key":"C minor","added":5},"gone.wav":{"tags":[]}}}', ["kick.wav", "new.mp3"], 100.0)
+	eq(idx.items.keys().size(), 2, "sync drops missing files")
+	eq(idx.items["kick.wav"], {tags = ["drum"], bpm = null, key = "C minor", added = 5.0}, "sync keeps data")
+	eq(idx.items["new.mp3"].added, 100.0, "sync adds new")
+	var list: Array = S.entries(idx)
+	eq(list[0].file, "new.mp3", "newest first")
+	list[1].bpm = 128.0
+	eq(S.search(list, "kick").size(), 1, "search name")
+	eq(S.search(list, "c min").size(), 1, "search key")
+	eq(S.search(list, "128").size(), 1, "search bpm")
+	eq(S.search(list, "", "drum").size(), 1, "filter tag")
+	eq(S.search(list, "new", "drum").size(), 0, "tag and query")
+	eq(S.all_tags(list), ["drum"], "all tags")
+	eq(S.sync("broken", ["a.wav"], 1.0).items.size(), 1, "bad index")

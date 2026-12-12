@@ -206,6 +206,13 @@ class TransportApi extends RefCounted:
 		Hub.select(src)
 	func current() -> Variant:
 		return Hub.current()
+	## state của một nguồn cụ thể (vd "bandlab"), null nếu chưa có
+	func state_of(src: String) -> Variant:
+		return Hub.state_of(src)
+	## giây playhead hiện tại của một nguồn (0 nếu chưa có)
+	func playhead(src: String) -> float:
+		var st: Variant = Hub.state_of(src)
+		return Hub.estimate(st) if st != null else 0.0
 	func publish_local(playing: bool, time_sec: float) -> void:
 		Hub.publish_local(playing, time_sec)
 	## giây ước lượng của state tại lúc này
