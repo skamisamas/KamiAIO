@@ -42,7 +42,8 @@ func load_all() -> void:
 			lm.routes = routes
 			lm.instance = inst
 			for name in routes:
-				if routes[name] is Callable:
+				# khoá "@..." không phải trang (vd "@inbox" nhận dữ liệu từ module khác)
+				if routes[name] is Callable and not str(name).begins_with("@"):
 					Router.register("%s/%s" % [info.manifest.id, name], routes[name])
 	loaded = out
 	modules_changed.emit()
@@ -52,3 +53,16 @@ func get_module(id: String) -> Variant:
 		if m.manifest.id == id:
 			return m
 	return null
+
+func has_inbox(id: String) -> bool:
+	var m: Variant = get_module(id)
+	return m != null and m.routes.get("@inbox") is Callable
+
+## Đưa dữ liệu từ module from sang "@inbox" của module id. {ok, error}
+func deliver(id: String, from: String, kind: String, data: Dictionary) -> Dictionary:
+	if not has_inbox(id):
+		return {ok = false, error = "err.notFound"}
+	var r: Variant = await (get_module(id).routes["@inbox"] as Callable).call(from, kind, data.duplicate(true))
+	if r is Dictionary:
+		return {ok = bool(r.get("ok", true)), error = str(r.get("error", ""))}
+	return {ok = true, error = ""}

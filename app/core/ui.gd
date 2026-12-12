@@ -587,6 +587,28 @@ func pick_file(filters: PackedStringArray) -> String:
 	d.queue_free()
 	return res[0]
 
+## Chọn nhiều file. Trả mảng rỗng nếu huỷ.
+func pick_files(filters: PackedStringArray) -> PackedStringArray:
+	if not e2e_pick.is_empty():
+		var one: Variant = e2e_pick.pop_front()
+		return PackedStringArray(one.split("|")) if str(one) != "" else PackedStringArray()
+	var d := FileDialog.new()
+	d.file_mode = FileDialog.FILE_MODE_OPEN_FILES
+	d.access = FileDialog.ACCESS_FILESYSTEM
+	d.use_native_dialog = true
+	d.filters = filters
+	d.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	get_tree().root.add_child(d)
+	var res := [PackedStringArray()]
+	d.files_selected.connect(func(p: PackedStringArray) -> void: res[0] = p)
+	d.popup_centered_ratio(0.6)
+	await d.visibility_changed
+	if d.visible:
+		await d.visibility_changed
+	await get_tree().process_frame
+	d.queue_free()
+	return res[0]
+
 ## Lưu file (hộp lưu của Windows). Trả "" nếu huỷ.
 func save_file(default_name: String, filters: PackedStringArray) -> String:
 	if not e2e_pick.is_empty():

@@ -14,6 +14,8 @@ signal bandlab_broken(list: Array)
 signal focus_requested
 ## kết quả Send từ Dock {ok, error, name}
 signal dock_sent(r: Dictionary)
+## project BandLab đang mở đổi ({id, name} hoặc {} khi không có)
+signal project_changed(p: Dictionary)
 
 class Waiter extends RefCounted:
 	signal done(result: Dictionary)
@@ -29,6 +31,8 @@ var _pending := {}
 var _seq := 0
 var selected_source := LOCAL
 var _dock: Variant = null
+## project BandLab đang mở: {id, name} hoặc {}
+var project: Dictionary = {}
 
 func _ready() -> void:
 	selected_source = str(Prefs.get_value("transport_source", LOCAL))
@@ -100,6 +104,12 @@ func _on_message(text: String) -> void:
 			bandlab_broken.emit(m.get("broken", []) if m.get("broken") is Array else [])
 		"focus":
 			focus_requested.emit()
+		"project":
+			var pr: Variant = m.get("project")
+			var np: Dictionary = {id = str(pr.get("id", "")), name = str(pr.get("name", ""))} if pr is Dictionary and str(pr.get("id", "")) != "" else {}
+			if np != project:
+				project = np
+				project_changed.emit(project)
 		"dockSent":
 			dock_sent.emit({ok = bool(m.get("ok", false)), error = str(m.get("error", "")) if m.get("error") != null else "", name = str(m.get("name", ""))})
 		"result":

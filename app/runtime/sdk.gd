@@ -2,9 +2,10 @@
 #   sdk.ui          bộ giao diện (Ui): button, panel, card, field, select, slider, modal, toast, pick_file…
 #   sdk.t(k, p)     chữ theo ngôn ngữ đang chọn
 #   sdk.files       file trong thư mục riêng của module (Documents/KamiAIO/<Tên module>/)
-#   sdk.tools       ffmpeg (tách nhạc / video)
+#   sdk.tools       ffmpeg (tách nhạc / video, đổi định dạng, cắt, chuẩn hoá, đo độ to, BPM + tông, video karaoke)
 #   sdk.transport   nguồn thời gian: "local" (phát trong app) hoặc connector (BandLab)
-#   sdk.connectors  gửi lệnh tới connector (BandLab), mở BandLab
+#   sdk.connectors  gửi lệnh tới connector (BandLab), mở BandLab, project BandLab đang mở
+#   sdk.share       gửi dữ liệu sang module khác (module đích nhận ở "@inbox")
 #   sdk.nav         chuyển trang trong module
 #   sdk.storage     lưu tuỳ chọn nhỏ của module
 #   sdk.dock        đưa câu karaoke / file lên KamiAIO Dock trong BandLab (manifest phải có "dock")
@@ -25,6 +26,7 @@ var connectors: ConnectorsApi
 var nav: NavApi
 var storage: StorageApi
 var dock: DockApi
+var share: ShareApi
 var _subs: Array = []
 
 func _init(m: Dictionary, module_dir: String) -> void:
@@ -35,10 +37,11 @@ func _init(m: Dictionary, module_dir: String) -> void:
 	files = FilesApi.new(id)
 	tools = ToolsApi.new(self)
 	transport = TransportApi.new(self)
-	connectors = ConnectorsApi.new()
+	connectors = ConnectorsApi.new(self)
 	nav = NavApi.new(id)
 	storage = StorageApi.new(id)
 	dock = DockApi.new(self)
+	share = ShareApi.new(self)
 
 func t(key: String, params: Dictionary = {}) -> String:
 	return I18n.t(key, params)
@@ -148,11 +151,28 @@ class ToolsApi extends RefCounted:
 		var r := await Api.post("/api/tools/extract-audio", {module = _sdk.id, input = o.input, outDir = o.out_dir, baseName = o.base_name, video = o.get("video", false)})
 		if not r.ok:
 			return {ok = false, error = r.key}
-		var job_id := str(r.data.id)
+		return await _wait(str(r.data.id), on_progress)
+	## Việc âm thanh trên file trong thư mục module (đường dẫn tương đối). op:
+	##   convert | trim | loudnorm | vocal-remove — o: input, output (đuôi .wav/.mp3/.flac/.ogg = định dạng ra), opts
+	##     trim opts: {start, end} (giây) hoặc {silence: true}; loudnorm opts: {target (-14), truePeak (-1)}
+	##   measure — o: input → result {lufs, lra, truePeak, advice: [khoá i18n], duration}
+	##   analyze — o: input → result {bpm, bpmConfidence, key, keyConfidence, duration}
+	##   karaoke-video — o: input (nhạc), output (.mp4), opts {lyrics {lines, offset_ms}, display, title, artist, background?}
+	## Trả {ok, result, error}; result.output là đường dẫn tương đối.
+	func audio(op: String, o: Dictionary, on_progress: Callable = Callable()) -> Dictionary:
+		var r := await Api.post("/api/tools/audio", {module = _sdk.id, op = op, input = o.get("input", ""), output = o.get("output", ""), opts = o.get("opts", {})})
+		if not r.ok:
+			return {ok = false, error = r.key}
+		return await _wait(str(r.data.id), on_progress)
+	func measure(input: String, on_progress: Callable = Callable()) -> Dictionary:
+		return await audio("measure", {input = input}, on_progress)
+	func analyze(input: String, on_progress: Callable = Callable()) -> Dictionary:
+		return await audio("analyze", {input = input}, on_progress)
+	func _wait(job_id: String, on_progress: Callable) -> Dictionary:
 		var tree := Engine.get_main_loop() as SceneTree
 		var last := -1.0
 		while true:
-			await tree.create_timer(0.4).timeout
+			await tree.create_timer(0.3).timeout
 			var j := await Api.request("GET", "/api/jobs/" + job_id)
 			if not j.ok:
 				return {ok = false, error = j.key}
@@ -194,6 +214,9 @@ class TransportApi extends RefCounted:
 
 # ---------------------------------------------------------------- connectors
 class ConnectorsApi extends RefCounted:
+	var _sdk
+	func _init(s) -> void:
+		_sdk = s
 	func list() -> Array:
 		return Hub.connector_names()
 	## {ok, error}; error là khoá i18n (err.*) hoặc chữ lỗi của connector
@@ -205,6 +228,12 @@ class ConnectorsApi extends RefCounted:
 			return {ok = false, error = "err.notFound"}
 		var r := await Studio.open_bandlab()
 		return {ok = r.ok, error = r.key}
+	## project BandLab đang mở: {id, name} hoặc {} (chưa mở / chưa kết nối)
+	func project() -> Dictionary:
+		return Hub.project
+	## cb(project) mỗi khi đổi project; trả hàm huỷ
+	func on_project(cb: Callable) -> Callable:
+		return _sdk._sub(Hub.project_changed, cb)
 
 # ---------------------------------------------------------------- nav
 class NavApi extends RefCounted:
@@ -249,3 +278,15 @@ class DockApi extends RefCounted:
 	## Dock đang bật trong Cài đặt
 	func enabled() -> bool:
 		return Studio.dock_on()
+
+# ---------------------------------------------------------------- share
+class ShareApi extends RefCounted:
+	var _sdk
+	func _init(s) -> void:
+		_sdk = s
+	## module đích đang chạy và nhận dữ liệu (có "@inbox")
+	func can_send(target: String) -> bool:
+		return Modules.has_inbox(target)
+	## Gửi dữ liệu (Dictionary) sang module khác; module đích nhận ở "@inbox"(from, kind, data). {ok, error}
+	func send(target: String, kind: String, data: Dictionary) -> Dictionary:
+		return await Modules.deliver(target, _sdk.id, kind, data)
